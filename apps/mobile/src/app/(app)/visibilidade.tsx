@@ -22,18 +22,32 @@ export default function Visibilidade() {
   }, [fid]);
   const [falha, setFalha] = useState<string | null>(null);
 
-  if (!ehAdmin) return <Tela titulo="Quem vê quem"><Faixa texto="Só o administrador da família vê esta tela." tom="alerta" /></Tela>;
+  if (!ehAdmin)
+    return (
+      <Tela titulo="Quem vê quem">
+        <Faixa texto="Só o administrador da família vê esta tela." tom="alerta" />
+      </Tela>
+    );
 
-  const ativo = (a: string, b: string) => !!dados?.pares.some((p) => p.quemVe === a && p.quemEVisto === b);
+  const ativo = (a: string, b: string) =>
+    !!dados?.pares.some((p) => p.quemVe === a && p.quemEVisto === b);
 
   async function mudar(a: string, b: string, permitido: boolean) {
     if (!dados) return;
     vibrar();
     setFalha(null);
     const antes = dados.pares;
-    setDados({ ...dados, pares: permitido ? [...antes, { quemVe: a, quemEVisto: b }] : antes.filter((p) => !(p.quemVe === a && p.quemEVisto === b)) });
+    setDados({
+      ...dados,
+      pares: permitido
+        ? [...antes, { quemVe: a, quemEVisto: b }]
+        : antes.filter((p) => !(p.quemVe === a && p.quemEVisto === b)),
+    });
     try {
-      await api(`/api/familias/${fid}/visibilidade`, { metodo: "PUT", corpo: { quemVe: a, quemEVisto: b, permitido } });
+      await api(`/api/familias/${fid}/visibilidade`, {
+        metodo: "PUT",
+        corpo: { quemVe: a, quemEVisto: b, permitido },
+      });
     } catch (e) {
       setDados({ ...dados, pares: antes });
       setFalha(e instanceof ErroApi ? e.message : "Não foi possível salvar.");
@@ -47,8 +61,12 @@ export default function Visibilidade() {
       <Tela semTopo aoRecarregar={recarregar}>
         <Faixa texto="Gastos da família são de todos. Gastos individuais são privados, a não ser que você libere aqui. A pessoa liberada é avisada no app." />
         {erro || falha ? <Faixa texto={(falha ?? erro)!} tom="perigo" /> : null}
-        {carregando ? <Carregando /> : membros.length < 2 ? (
-          <Grupo rodape="Cadastre mais alguém em Usuários para configurar."><Linha titulo="Só há uma pessoa na família" /></Grupo>
+        {carregando ? (
+          <Carregando />
+        ) : membros.length < 2 ? (
+          <Grupo rodape="Cadastre mais alguém em Usuários para configurar.">
+            <Linha titulo="Só há uma pessoa na família" />
+          </Grupo>
         ) : (
           membros.map((a) => (
             <Grupo key={a.id} titulo={`${a.nome.split(" ")[0]} vê os individuais de`}>
@@ -58,7 +76,13 @@ export default function Visibilidade() {
                   <Linha
                     key={b.id}
                     titulo={b.nome}
-                    direita={<Interruptor valor={ativo(a.id, b.id)} aoMudar={(v) => mudar(a.id, b.id, v)} acessibilidade={`${a.nome} vê ${b.nome}`} />}
+                    direita={
+                      <Interruptor
+                        valor={ativo(a.id, b.id)}
+                        aoMudar={(v) => mudar(a.id, b.id, v)}
+                        acessibilidade={`${a.nome} vê ${b.nome}`}
+                      />
+                    }
                   />
                 ))}
             </Grupo>

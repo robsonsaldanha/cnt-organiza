@@ -20,13 +20,20 @@ export function SenhaTemporaria({ senha, nome }: { senha: string; nome: string }
         }}
         accessibilityRole="button"
         accessibilityLabel="Copiar senha temporária"
-        style={({ pressed }) => [estilos.senha, { backgroundColor: cor.superficie, opacity: pressed ? 0.7 : 1 }]}
+        style={({ pressed }) => [
+          estilos.senha,
+          { backgroundColor: cor.superficie, opacity: pressed ? 0.7 : 1 },
+        ]}
       >
         <Texto variante="titulo2" style={{ fontFamily: "monospace", letterSpacing: 1 }} selectable>
           {senha}
         </Texto>
         <View style={estilos.copiar}>
-          <Ionicons name={copiada ? "checkmark-circle" : "copy-outline"} size={18} color={copiada ? cor.sucesso : cor.primaria} />
+          <Ionicons
+            name={copiada ? "checkmark-circle" : "copy-outline"}
+            size={18}
+            color={copiada ? cor.sucesso : cor.primaria}
+          />
           <Texto variante="nota" cor={copiada ? "sucesso" : "primaria"}>
             {copiada ? "Copiada" : "Toque para copiar"}
           </Texto>

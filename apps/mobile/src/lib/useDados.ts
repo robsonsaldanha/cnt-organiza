@@ -24,7 +24,8 @@ export function useDados<T>(buscar: () => Promise<T>, deps: unknown[]) {
           setErro(null);
         }
       } catch (e) {
-        if (id === atual.current) setErro(e instanceof ErroApi ? e.message : "Não foi possível carregar.");
+        if (id === atual.current)
+          setErro(e instanceof ErroApi ? e.message : "Não foi possível carregar.");
       } finally {
         if (id === atual.current) {
           setCarregando(false);
