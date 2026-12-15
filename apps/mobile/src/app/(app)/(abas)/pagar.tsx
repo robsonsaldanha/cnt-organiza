@@ -1,9 +1,287 @@
-import { Tela, Vazio } from "@organiza/ui";
+import {
+  Botao,
+  Carregando,
+  Faixa,
+  Folha,
+  Grupo,
+  Linha,
+  Selo,
+  Tela,
+  Texto,
+  Vazio,
+  useTema,
+} from "@organiza/ui";
+import { useEffect, useState } from "react";
+import { View } from "react-native";
+import { BotaoMais } from "../../../componentes/BotaoMais";
+import { CampoLinha, CampoValor } from "../../../componentes/CampoLinha";
+import { FormContaPagar } from "../../../componentes/FormContaPagar";
+import { Seletor } from "../../../componentes/Seletor";
+import { SeletorMes } from "../../../componentes/SeletorMes";
+import { api, ErroApi } from "../../../lib/api";
+import { confirmar, vibrar } from "../../../lib/dialogo";
+import { financas, NOMES_METODO, type ContaPagar, type Metodo } from "../../../lib/financas";
+import {
+  dataBr,
+  diaCurto,
+  hojeIso,
+  lerData,
+  lerReais,
+  mesAtual,
+  paraCampo,
+  reais,
+} from "../../../lib/formato";
+import { useCadastros } from "../../../lib/useCadastros";
+import { useSessao } from "../../../lib/sessao";
+import { useDados } from "../../../lib/useDados";
 
-export default function Aba() {
+export default function Pagar() {
+  const { familia } = useSessao();
+  const { cor } = useTema();
+  const fid = familia?.id ?? "";
+  const [mes, setMes] = useState(mesAtual());
+  const [nova, setNova] = useState(false);
+  const [editando, setEditando] = useState<ContaPagar | null>(null);
+  const [pagando, setPagando] = useState<ContaPagar | null>(null);
+  const { dados, erro, carregando, recarregando, recarregar } = useDados(async () => {
+    const [doMes, atrasadas] = await Promise.all([
+      financas.contasPagar(fid, mes),
+      financas.atrasadas(fid),
+    ]);
+    return { doMes, atrasadas };
+  }, [fid, mes]);
+
+  const hoje = hojeIso();
+  const pendentes = (dados?.doMes ?? [])
+    .filter((c) => c.status === "pendente" && c.vencimento >= hoje)
+    .sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+  const pagas = (dados?.doMes ?? []).filter((c) => c.status === "paga");
+  const atrasadas = dados?.atrasadas ?? [];
+  const totalPendente = pendentes.reduce((s, c) => s + (c.valorCentavos ?? 0), 0);
+
+  function linha(c: ContaPagar, atrasada = false) {
+    const extra =
+      c.parcelaTotal && c.parcelaTotal > 1
+        ? ` · ${c.parcelaNumero}/${c.parcelaTotal}`
+        : c.recorrencia !== "nenhuma"
+          ? " · recorrente"
+          : "";
+    return (
+      <Linha
+        key={c.id}
+        icone={c.status === "paga" ? "checkmark-circle" : atrasada ? "alert-circle" : "calendar"}
+        corIcone={c.status === "paga" ? "#34c759" : atrasada ? "#ff3b30" : "#ff9500"}
+        titulo={c.descricao}
+        subtitulo={`${atrasada ? "venceu" : "vence"} ${diaCurto(c.vencimento)}${extra}${c.favorecido ? ` · ${c.favorecido}` : ""}`}
+        valor={reais(c.valorCentavos)}
+        corValor={atrasada ? cor.perigo : c.valorCentavos == null ? cor.alerta : undefined}
+        aoTocar={() => (c.status === "pendente" ? setPagando(c) : setEditando(c))}
+      />
+    );
+  }
+
   return (
-    <Tela titulo="pagar">
-      <Vazio icone="time-outline" titulo="Em construção" />
+    <Tela
+      titulo="A pagar"
+      acao={<BotaoMais aoTocar={() => setNova(true)} rotulo="Nova conta a pagar" />}
+      recarregando={recarregando}
+      aoRecarregar={recarregar}
+    >
+      <SeletorMes mes={mes} aoMudar={setMes} />
+      {erro ? <Faixa texto={erro} tom="perigo" /> : null}
+      {carregando && !dados ? (
+        <Carregando />
+      ) : (
+        <>
+          {atrasadas.length > 0 ? (
+            <Grupo
+              titulo="Atrasadas"
+              rodape="Pague ou descarte as que não fazem mais sentido."
+              recuoSeparador={58}
+            >
+              {atrasadas.map((c) => linha(c, true))}
+            </Grupo>
+          ) : null}
+          {pendentes.length === 0 && pagas.length === 0 && atrasadas.length === 0 ? (
+            <Vazio
+              icone="calendar-outline"
+              titulo="Nenhuma conta neste mês"
+              texto="Toque em + para cadastrar aluguel, internet, parcelas de empréstimo..."
+            />
+          ) : (
+            <>
+              <Grupo titulo={`Pendentes · ${reais(totalPendente)}`} recuoSeparador={58}>
+                {pendentes.length
+                  ? pendentes.map((c) => linha(c))
+                  : [<Linha key="nada" titulo="Tudo pago neste mês" />]}
+              </Grupo>
+              {pagas.length > 0 ? (
+                <Grupo titulo="Pagas" recuoSeparador={58}>
+                  {pagas.map((c) => linha(c))}
+                </Grupo>
+              ) : null}
+            </>
+          )}
+        </>
+      )}
+
+      <FormContaPagar
+        visivel={nova}
+        aoFechar={() => setNova(false)}
+        aoSalvar={async (d) => {
+          await api(`${financas.base(fid)}/contas-pagar`, { corpo: d });
+          setNova(false);
+          void recarregar();
+        }}
+      />
+      <FormContaPagar
+        visivel={!!editando}
+        inicial={editando}
+        aoFechar={() => setEditando(null)}
+        aoSalvar={async (d, aplicar) => {
+          const { parcelas: _p, recorrencia: _r, ...corpo } = d;
+          void _p;
+          void _r;
+          await api(`${financas.base(fid)}/contas-pagar/${editando!.id}?aplicar=${aplicar}`, {
+            metodo: "PATCH",
+            corpo,
+          });
+          setEditando(null);
+          void recarregar();
+        }}
+      />
+      <FolhaPagar
+        conta={pagando}
+        fid={fid}
+        aoFechar={() => setPagando(null)}
+        aoEditar={() => {
+          setEditando(pagando);
+          setPagando(null);
+        }}
+        aoConcluir={() => {
+          setPagando(null);
+          void recarregar();
+        }}
+      />
     </Tela>
+  );
+}
+
+function FolhaPagar({
+  conta,
+  fid,
+  aoFechar,
+  aoEditar,
+  aoConcluir,
+}: {
+  conta: ContaPagar | null;
+  fid: string;
+  aoFechar: () => void;
+  aoEditar: () => void;
+  aoConcluir: () => void;
+}) {
+  const { contas } = useCadastros();
+  const [valor, setValor] = useState("");
+  const [data, setData] = useState(dataBr(hojeIso()));
+  const [contaId, setContaId] = useState<string | null>(null);
+  const [metodo, setMetodo] = useState<Metodo | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+
+  useEffect(() => {
+    if (!conta) return;
+    setValor(paraCampo(conta.valorCentavos));
+    setData(dataBr(hojeIso()));
+    setContaId(conta.contaId);
+    setMetodo(conta.metodo);
+    setErro(null);
+  }, [conta]);
+
+  async function pagar() {
+    const centavos = lerReais(valor);
+    const d = lerData(data);
+    if (!centavos || centavos <= 0) return setErro("Informe quanto foi pago.");
+    if (!d) return setErro("Data inválida.");
+    setOcupado(true);
+    try {
+      await api(`${financas.base(fid)}/contas-pagar/${conta!.id}/pagar`, {
+        corpo: { valorCentavos: centavos, data: d, contaId, metodo },
+      });
+      vibrar("sucesso");
+      aoConcluir();
+    } catch (e) {
+      setErro(e instanceof ErroApi ? e.message : "Não foi possível registrar o pagamento.");
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function descartar() {
+    if (
+      !(await confirmar(
+        "Descartar conta",
+        `"${conta!.descricao}" sai da lista de pendentes sem gerar lançamento.`,
+        "Descartar",
+        true,
+      ))
+    )
+      return;
+    setOcupado(true);
+    try {
+      await api(`${financas.base(fid)}/contas-pagar/${conta!.id}/descartar`, { metodo: "POST" });
+      aoConcluir();
+    } catch (e) {
+      setErro(e instanceof ErroApi ? e.message : "Não foi possível descartar.");
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <Folha
+      visivel={!!conta}
+      aoFechar={aoFechar}
+      titulo={conta?.descricao ?? ""}
+      acaoTitulo={ocupado ? "..." : "Pagar"}
+      aoAcao={pagar}
+      acaoDesativada={ocupado}
+    >
+      {erro ? <Faixa texto={erro} tom="perigo" /> : null}
+      {conta ? (
+        <View style={{ alignItems: "center", marginTop: 8, gap: 6 }}>
+          <Texto cor="suave">Vence em {dataBr(conta.vencimento)}</Texto>
+          {conta.valorCentavos == null ? <Selo texto="valor a definir" tom="alerta" /> : null}
+        </View>
+      ) : null}
+      <CampoValor valor={valor} aoMudar={setValor} />
+      <Grupo rodape="Pagar gera o lançamento automaticamente, com a categoria da conta.">
+        <CampoLinha
+          rotulo="Pago em"
+          value={data}
+          onChangeText={setData}
+          keyboardType="numbers-and-punctuation"
+        />
+        <Seletor
+          rotulo="Pago com"
+          valor={contaId}
+          aoMudar={setContaId}
+          opcoes={contas.map((c) => ({ valor: c.id, rotulo: c.nome }))}
+          permitirNenhum="Não informar"
+        />
+        <Seletor<Metodo>
+          rotulo="Forma"
+          valor={metodo}
+          aoMudar={setMetodo}
+          opcoes={(
+            ["pix", "boleto", "debito", "credito", "dinheiro", "transferencia"] as Metodo[]
+          ).map((m) => ({ valor: m, rotulo: NOMES_METODO[m] }))}
+          permitirNenhum="Não informar"
+        />
+      </Grupo>
+      <View style={{ marginHorizontal: 16, marginTop: 24, gap: 10 }}>
+        <Botao titulo="Editar conta" estilo="tingido" aoTocar={aoEditar} desativado={ocupado} />
+        <Botao titulo="Descartar" estilo="perigo" aoTocar={descartar} desativado={ocupado} />
+      </View>
+    </Folha>
   );
 }

@@ -1,0 +1,139 @@
+import { api } from "./api";
+
+export type TipoLanc = "despesa" | "receita" | "transferencia";
+export type Escopo = "familia" | "individual";
+export type Metodo = "pix" | "boleto" | "credito" | "debito" | "dinheiro" | "transferencia";
+export type TipoConta = "corrente" | "poupanca" | "carteira" | "dinheiro" | "cartao_credito";
+export type Banco = "nubank" | "itau" | "mercado_pago" | "c6" | "caixa" | "outro";
+
+export type Categoria = {
+  id: string;
+  nome: string;
+  tipo: "despesa" | "receita";
+  icone?: string | null;
+  cor?: string | null;
+  ordem?: number;
+};
+export type Conta = {
+  id: string;
+  nome: string;
+  tipo: TipoConta;
+  banco: Banco;
+  conjunta: boolean;
+  donoMembroId: string;
+  saldoInicialCentavos: number;
+  saldoCentavos: number;
+  limiteCentavos?: number | null;
+  diaFechamento?: number | null;
+  diaVencimento?: number | null;
+  usadoNoMesCentavos?: number | null;
+};
+export type Lancamento = {
+  id: string;
+  tipo: TipoLanc;
+  valorCentavos: number;
+  data: string;
+  descricao: string | null;
+  favorecido: string | null;
+  categoriaId: string | null;
+  contaId: string | null;
+  contaDestinoId?: string | null;
+  escopo: Escopo;
+  metodo: Metodo | null;
+  pagoPorMembroId?: string | null;
+  membroId: string;
+  origem: string;
+  parcelaNumero?: number | null;
+  parcelaTotal?: number | null;
+};
+export type ContaPagar = {
+  id: string;
+  descricao: string;
+  favorecido: string | null;
+  categoriaId: string | null;
+  valorCentavos: number | null;
+  vencimento: string;
+  status: "pendente" | "paga" | "descartada";
+  recorrencia: "nenhuma" | "mensal" | "anual";
+  parcelaNumero?: number | null;
+  parcelaTotal?: number | null;
+  contaId: string | null;
+  metodo: Metodo | null;
+  escopo: Escopo;
+};
+export type Sugestao = {
+  id: string;
+  banco: Banco;
+  tipo: "despesa" | "receita";
+  valorCentavos: number;
+  estabelecimento: string | null;
+  dataHora: string;
+  contaId: string | null;
+  metodo?: Metodo | null;
+  contaPagarProvavel?: {
+    id: string;
+    descricao: string;
+    valorCentavos: number | null;
+    vencimento: string;
+  } | null;
+};
+export type Totais = {
+  entradas: number;
+  saidas: number;
+  porCategoria: { categoriaId: string | null; nome: string; totalCentavos: number }[];
+};
+export type Resumo = {
+  familia: Totais;
+  individual: Totais;
+  aPagar: { totalCentavos: number; quantidade: number };
+  atrasadas: { totalCentavos: number; quantidade: number };
+  faturas: { contaId: string; nome: string; totalCentavos: number; vencimento: string | null }[];
+  contas: { id: string; nome: string; saldoCentavos: number; tipo?: TipoConta }[];
+};
+
+export const NOMES_METODO: Record<Metodo, string> = {
+  pix: "Pix",
+  boleto: "Boleto",
+  credito: "Crédito",
+  debito: "Débito",
+  dinheiro: "Dinheiro",
+  transferencia: "Transferência",
+};
+export const NOMES_TIPO_CONTA: Record<TipoConta, string> = {
+  corrente: "Conta corrente",
+  poupanca: "Poupança",
+  carteira: "Carteira digital",
+  dinheiro: "Dinheiro",
+  cartao_credito: "Cartão de crédito",
+};
+export const NOMES_BANCO: Record<Banco, string> = {
+  nubank: "Nubank",
+  itau: "Itaú",
+  mercado_pago: "Mercado Pago",
+  c6: "C6 Bank",
+  caixa: "Caixa",
+  outro: "Outro",
+};
+export const CORES_BANCO: Record<Banco, string> = {
+  nubank: "#820ad1",
+  itau: "#ec7000",
+  mercado_pago: "#00a6e6",
+  c6: "#242424",
+  caixa: "#005ca9",
+  outro: "#8e8e93",
+};
+
+const base = (fid: string) => `/api/familias/${fid}`;
+
+export const financas = {
+  categorias: (fid: string) => api<Categoria[]>(`${base(fid)}/categorias`),
+  contas: (fid: string) => api<Conta[]>(`${base(fid)}/contas`),
+  lancamentos: (fid: string, mes: string) =>
+    api<Lancamento[]>(`${base(fid)}/lancamentos?mes=${mes}`),
+  contasPagar: (fid: string, mes: string) =>
+    api<ContaPagar[]>(`${base(fid)}/contas-pagar?mes=${mes}`),
+  atrasadas: (fid: string) => api<ContaPagar[]>(`${base(fid)}/contas-pagar/atrasadas`),
+  resumo: (fid: string, mes: string) => api<Resumo>(`${base(fid)}/resumo?mes=${mes}`),
+  sugestoes: (fid: string) => api<Sugestao[]>(`${base(fid)}/sugestoes?status=pendente`),
+  base,
+};
