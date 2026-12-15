@@ -13,7 +13,7 @@ description: Use ao terminar uma sessão no CNT Organiza ou antes de trocar de c
    - Objetivo da sessão · Estado atual (o que funciona, o que não) · Arquivos tocados · Decisões tomadas (e quem decidiu) · O que foi tentado e não funcionou · Próximos passos numerados · Pendências criadas.
 4. Itens soltos que não serão feitos agora → `organiza-pendencia-nova`.
 5. Atualize `docs/sessoes/AAAA-MM-DD.md` com o resumo da sessão.
-6. **Commit e push** na branch atual (`docs: handoff <slug>`). Se estiver na main sem tarefa aberta, crie `docs/handoff-<data>` e entregue pela `organiza-tarefa-entregar` — nada vai direto para a main.
+6. **Commit e push** na branch atual (`docs: handoff <slug>`; `git push -u origin HEAD`). Se estiver na main sem tarefa aberta, crie `docs/handoff-<AAAA-MM-DD-HHMM>` e entregue pela `organiza-tarefa-entregar` — nada vai direto para a main.
 7. Confirme ao Robson o caminho do handoff.
 
 ## Nunca

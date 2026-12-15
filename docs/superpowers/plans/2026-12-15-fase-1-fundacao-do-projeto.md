@@ -69,7 +69,7 @@
 - `docs/decisoes/README.md` + `docs/decisoes/0001-app-nativo-expo.md`, `0002-chave-por-familia.md`, `0003-npm-workspaces.md` (formato ADR: contexto, decisão, consequências, quem decidiu).
 - `docs/handoffs/README.md` + `docs/handoffs/_modelo.md`.
 - `docs/pendencias/README.md` + `docs/pendencias/_modelo.md` (frontmatter: `titulo`, `status: aberta|em-andamento|fechada`, `prioridade: alta|media|baixa`, `criada`, `modulo`, `branch`).
-- `docs/pendencias/2026-12-15-1200-mysql-porta-exposta.md` — pendência real: porta 3306 do MySQL em 0.0.0.0 na VPS.
+- `docs/pendencias/2026-12-15-1200-revisar-exposicao-mysql.md` — pendência real: revisar exposição de rede do MySQL (detalhes em `_privado/`).
 - `docs/sessoes/README.md` — log curto por sessão (usado pelo relatório).
 
 - [ ] **Step 1:** Escrever os arquivos acima. Conteúdo derivado do spec — não duplicar o spec inteiro; cada doc linka a seção do spec de origem.

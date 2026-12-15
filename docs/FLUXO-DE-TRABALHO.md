@@ -24,7 +24,7 @@ O Claude conduz todo o fluxo git sem pedir autorização ao Robson.
 ## Pull requests
 
 - Título no formato do commit; descrição com resumo, como testar e docs atualizados; termina com `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
-- CI verde é obrigatório. Merge **squash**, apagando a branch.
+- CI verde é obrigatório: a `main` é protegida e exige o check `verificar`. Merge **squash**, apagando a branch.
 
 ## Planos e specs
 

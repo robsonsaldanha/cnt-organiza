@@ -30,7 +30,7 @@ Tudo é excluído logicamente (`excluido_em`, `excluido_por`). Só a conta dev r
 ## Infra
 
 - HTTPS obrigatório.
-- MySQL: não alterar configuração global; usuário do projeto só `@'localhost'` com privilégios só no banco do projeto. Porta 3306 exposta: ver [pendência](pendencias/2026-12-15-1200-mysql-porta-exposta.md).
+- MySQL: não alterar configuração global; usuário do projeto só `@'localhost'` com privilégios só no banco do projeto. Exposição de rede: ver [pendência](pendencias/2026-12-15-1200-revisar-exposicao-mysql.md).
 - Logs sem dado sensível. Backup diário do banco, cifrado.
 - Repo público: nenhum segredo versionado.
 
