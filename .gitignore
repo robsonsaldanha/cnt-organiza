@@ -29,3 +29,8 @@ Thumbs.db
 !.vscode/extensions.json
 .idea/
 *.log
+
+# Worktrees dos agentes e pastas nativas geradas pelo Expo (CNG)
+.claude/worktrees/
+apps/mobile/android/
+apps/mobile/ios/
