@@ -145,7 +145,7 @@ Consequências no modelo **[Claude]**:
 - Busca/relatório por valor: totais calculados na API após decifrar (volume de família é pequeno). E-mail de login guardado com **hash de busca (HMAC)** + versão cifrada.
 - Chave por família (e não por pessoa) porque o admin pode tornar individuais visíveis e o dev precisa dar suporte; a **privacidade entre adultos é garantida por permissão + auditoria**, não por chave. **[Claude]**
 - Modelo de cifra **[Claude]**: HTTPS em trânsito + campos cifrados em repouso com a chave da família; a **API decifra** (não é ponta-a-ponta), o que permite totais, suporte do dev e visibilidade configurável.
-- HTTPS obrigatório. MySQL: **não alterar configuração global** da VPS (outros sistemas usam o mesmo MySQL). O usuário MySQL do projeto é criado `@'localhost'`, com privilégios só no banco do projeto. A exposição da porta 3306 vira pendência separada para avaliar com o Robson. **[Claude]**
+- HTTPS obrigatório. MySQL: **não alterar configuração global** da VPS (outros sistemas usam o mesmo MySQL). O usuário MySQL do projeto é criado `@'localhost'`, com privilégios só no banco do projeto. A exposição de rede do MySQL vira pendência separada para avaliar com o Robson. **[Claude]**
 - **Auditoria**: toda inclusão, edição, exclusão, reativação, login, reset de senha, mudança de permissão e **todo acesso do dev a dados de uma família** gera registro (quem, quando, o quê, antes/depois — com antes/depois cifrados).
 - **Exclusão lógica em tudo**: `excluido_em`, `excluido_por`. Só o **dev reativa** (painel). **[Claude]** (proposto, não contestado)
 - Logs da aplicação sem dados sensíveis. Backup diário do banco (cifrado) na VPS.
