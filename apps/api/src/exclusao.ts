@@ -1,0 +1,55 @@
+import { eq, isNull, type SQL } from "drizzle-orm";
+import { registrarAuditoria } from "./auditoria.js";
+import type { Db } from "./db/cliente.js";
+import { aviso, familia, membro, usuario, visibilidade } from "./db/schema.js";
+import { erros } from "./erros.js";
+
+/** Tabelas de domínio que aceitam exclusão lógica e reativação. */
+export const TABELAS_DOMINIO = { usuario, familia, membro, visibilidade, aviso } as const;
+export type NomeTabelaDominio = keyof typeof TABELAS_DOMINIO;
+
+type ComExclusao = { excluidoEm: (typeof membro)["excluidoEm"] };
+
+/** Condição padrão de leitura: esconde o que foi excluído. */
+export function naoExcluido(tabela: ComExclusao): SQL {
+  return isNull(tabela.excluidoEm);
+}
+
+type Alvo = { tabela: NomeTabelaDominio; id: string; usuarioId: string; familiaId?: string };
+
+async function marcar(db: Db, alvo: Alvo, excluir: boolean): Promise<void> {
+  // As tabelas de domínio compartilham as colunas de rastreio; o cast mantém a chamada tipada.
+  const t = TABELAS_DOMINIO[alvo.tabela] as unknown as typeof membro;
+  const [r] = await db
+    .update(t)
+    .set({
+      excluidoEm: excluir ? new Date() : null,
+      excluidoPor: excluir ? alvo.usuarioId : null,
+      atualizadoEm: new Date(),
+      atualizadoPor: alvo.usuarioId,
+    })
+    .where(eq(t.id, alvo.id));
+  if (r.affectedRows === 0) throw erros.naoEncontrado();
+}
+
+export async function excluirLogico(db: Db, chave: Buffer, alvo: Alvo): Promise<void> {
+  await marcar(db, alvo, true);
+  await registrarAuditoria(db, chave, {
+    acao: "excluir",
+    entidade: alvo.tabela,
+    entidadeId: alvo.id,
+    usuarioId: alvo.usuarioId,
+    familiaId: alvo.familiaId,
+  });
+}
+
+export async function reativar(db: Db, chave: Buffer, alvo: Alvo): Promise<void> {
+  await marcar(db, alvo, false);
+  await registrarAuditoria(db, chave, {
+    acao: "reativar",
+    entidade: alvo.tabela,
+    entidadeId: alvo.id,
+    usuarioId: alvo.usuarioId,
+    familiaId: alvo.familiaId,
+  });
+}
