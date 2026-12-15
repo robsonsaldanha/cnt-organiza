@@ -1,6 +1,6 @@
 # Módulo Finanças
 
-Origem: [design §7 e §7.1](../superpowers/specs/2026-12-15-cnt-organiza-design.md#7-modelo-de-domínio). Estado: **API no ar (Fase 4)** — telas no app em andamento. Contrato: plano `2026-12-15-fases-3-a-7-app-utilizavel.md`, seção "Contrato da API de finanças (frente C)".
+Origem: [design §7 e §7.1](../superpowers/specs/2026-12-15-cnt-organiza-design.md#7-modelo-de-domínio). Estado: **no ar (Fase 4)** — API e telas (Android e web). Contrato: plano `2026-12-15-fases-3-a-7-app-utilizavel.md`, seção "Contrato da API de finanças (frente C)".
 
 ## Conceitos
 
@@ -59,13 +59,29 @@ Rotas do dev: `GET /api/dev/familias` (famílias com membros), `GET /api/dev/lix
 
 Despesa em cartão repassado que deixa o uso do mês do membro **acima** do limite do repasse gera aviso (`tipo=limite_cartao`) para o membro e para os admins — a cada despesa acima do limite. Não bloqueia.
 
+## Telas
+
+| Aba / tela | O que faz |
+|---|---|
+| **Início** | Saldo nas contas, entradas e saídas do mês, contas atrasadas e a pagar, faturas, gastos por categoria (barras). Alterna Família / Meus individuais. Botão + lança. |
+| **Lançamentos** | Lista do mês agrupada por dia, filtro Todos/Família/Individuais. Toque edita ou exclui. |
+| **A confirmar** | Sugestões vindas das notificações dos bancos. Toque abre o formulário preenchido; Salvar confirma, Descartar descarta. Se parecer pagamento de uma conta a pagar, oferece "Marcar essa conta como paga". |
+| **A pagar** | Atrasadas, pendentes e pagas do mês. Toque em pendente: Pagar (gera o lançamento), Editar, Descartar. Nova conta: valor a definir, repete todo mês/ano ou em parcelas. |
+| Ajustes › Contas e cartões | Contas com saldo; cartões com limite, fechamento, vencimento e repasses por membro. |
+| Ajustes › Categorias | Despesas e receitas; criar, renomear, excluir. |
+
 ## Visão do mês
 
 Entradas, saídas, por categoria, o que falta pagar, fatura a pagar — família e individual separados (individual respeita [visibilidade](../PERMISSOES.md)).
 
 ## Importação da planilha
 
-Script único (não é tela) que importa histórico, recorrentes e parcelas em aberto da planilha do Robson (cópia em `_privado/`, fora do git), normalizando grafias e separando categoria × favorecido. Revisão do Robson antes de gravar.
+Script único (não é tela), em duas etapas:
+
+1. **No computador:** `python scripts/importacao/planilha-para-json.py <planilha.xlsx> <mapeamento.json> <linhas.json>` converte a cópia da planilha (em `_privado/`, nunca a original do OneDrive) em linhas normalizadas. As regras pessoais (grafias, categoria × favorecido, quais são parcelados) ficam em `_privado/importacao/mapeamento.json`, fora do git.
+2. **Na VPS:** `npm run importar-planilha -w apps/api -- <familiaId> <linhas.json>` mostra a **prévia** (totais, pessoas, categorias novas) sem gravar. Com `--gravar`, importa numa transação.
+
+O que vira o quê: cada linha é uma conta a pagar (paga ou em aberto, valor pode ser "a definir"); as pagas com valor ganham lançamento de origem `importacao`; parcelas da mesma dívida ficam no mesmo grupo. A pessoa da coluna "Responsável" é o membro de mesmo primeiro nome (cadastre antes). Recusa rodar duas vezes na mesma família. Um registro de auditoria resume o lote. Apague o `linhas.json` da VPS depois.
 
 ## Futuro
 
