@@ -1,5 +1,6 @@
 import {
   Carregando,
+  Colunas,
   Faixa,
   Grupo,
   Linha,
@@ -112,98 +113,100 @@ export default function Inicio() {
             />
           </View>
 
-          {dados.atrasadas.quantidade > 0 || dados.aPagar.quantidade > 0 ? (
-            <Grupo titulo="Contas">
-              {dados.atrasadas.quantidade > 0 ? (
-                <Linha
-                  icone="alert-circle"
-                  corIcone="#ff3b30"
-                  titulo={`${dados.atrasadas.quantidade} atrasada(s)`}
-                  valor={reais(dados.atrasadas.totalCentavos)}
-                  corValor={cor.perigo}
-                  aoTocar={() => router.push("/pagar")}
-                />
-              ) : null}
-              {dados.aPagar.quantidade > 0 ? (
-                <Linha
-                  icone="calendar"
-                  corIcone="#ff9500"
-                  titulo={`${dados.aPagar.quantidade} a pagar no mês`}
-                  subtitulo={
-                    dados.aPagar.semValor
-                      ? `${dados.aPagar.semValor} com valor a definir`
-                      : undefined
-                  }
-                  valor={reais(dados.aPagar.totalCentavos)}
-                  aoTocar={() => router.push("/pagar")}
-                />
-              ) : null}
-              {dados.faturas.map((f) => (
-                <Linha
-                  key={f.contaId}
-                  icone="card"
-                  corIcone="#5856d6"
-                  titulo={`Fatura ${f.nome}`}
-                  valor={reais(f.totalCentavos)}
-                  aoTocar={() => router.push("/pagar")}
-                />
-              ))}
+          <Colunas minima={380}>
+            {dados.atrasadas.quantidade > 0 || dados.aPagar.quantidade > 0 ? (
+              <Grupo titulo="Contas">
+                {dados.atrasadas.quantidade > 0 ? (
+                  <Linha
+                    icone="alert-circle"
+                    corIcone="#ff3b30"
+                    titulo={`${dados.atrasadas.quantidade} atrasada(s)`}
+                    valor={reais(dados.atrasadas.totalCentavos)}
+                    corValor={cor.perigo}
+                    aoTocar={() => router.push("/pagar")}
+                  />
+                ) : null}
+                {dados.aPagar.quantidade > 0 ? (
+                  <Linha
+                    icone="calendar"
+                    corIcone="#ff9500"
+                    titulo={`${dados.aPagar.quantidade} a pagar no mês`}
+                    subtitulo={
+                      dados.aPagar.semValor
+                        ? `${dados.aPagar.semValor} com valor a definir`
+                        : undefined
+                    }
+                    valor={reais(dados.aPagar.totalCentavos)}
+                    aoTocar={() => router.push("/pagar")}
+                  />
+                ) : null}
+                {dados.faturas.map((f) => (
+                  <Linha
+                    key={f.contaId}
+                    icone="card"
+                    corIcone="#5856d6"
+                    titulo={`Fatura ${f.nome}`}
+                    valor={reais(f.totalCentavos)}
+                    aoTocar={() => router.push("/pagar")}
+                  />
+                ))}
+              </Grupo>
+            ) : null}
+
+            <Grupo titulo="Gastos por categoria">
+              {gastos.length === 0 ? (
+                <Linha titulo="Nenhum gasto neste mês" />
+              ) : (
+                gastos
+                  .slice()
+                  .sort((a, b) => b.totalCentavos - a.totalCentavos)
+                  .map((c) => (
+                    <View key={c.categoriaId ?? "sem"} style={estilos.categoria}>
+                      <View style={estilos.categoriaTopo}>
+                        <Texto style={{ flex: 1 }} numberOfLines={1}>
+                          {nomeCategoria(c.categoriaId)}
+                        </Texto>
+                        <Texto cor="suave" style={{ fontVariant: ["tabular-nums"] }}>
+                          {reais(c.totalCentavos)}
+                        </Texto>
+                      </View>
+                      <View style={[estilos.trilho, { backgroundColor: cor.superficie2 }]}>
+                        <View
+                          style={[
+                            estilos.barra,
+                            {
+                              width: `${Math.max(3, (c.totalCentavos / maiorCategoria) * 100)}%`,
+                              backgroundColor: cor.primaria,
+                            },
+                          ]}
+                        />
+                      </View>
+                    </View>
+                  ))
+              )}
             </Grupo>
-          ) : null}
 
-          <Grupo titulo="Gastos por categoria">
-            {gastos.length === 0 ? (
-              <Linha titulo="Nenhum gasto neste mês" />
-            ) : (
-              gastos
-                .slice()
-                .sort((a, b) => b.totalCentavos - a.totalCentavos)
-                .map((c) => (
-                  <View key={c.categoriaId ?? "sem"} style={estilos.categoria}>
-                    <View style={estilos.categoriaTopo}>
-                      <Texto style={{ flex: 1 }} numberOfLines={1}>
-                        {nomeCategoria(c.categoriaId)}
-                      </Texto>
-                      <Texto cor="suave" style={{ fontVariant: ["tabular-nums"] }}>
-                        {reais(c.totalCentavos)}
-                      </Texto>
-                    </View>
-                    <View style={[estilos.trilho, { backgroundColor: cor.superficie2 }]}>
-                      <View
-                        style={[
-                          estilos.barra,
-                          {
-                            width: `${Math.max(3, (c.totalCentavos / maiorCategoria) * 100)}%`,
-                            backgroundColor: cor.primaria,
-                          },
-                        ]}
-                      />
-                    </View>
-                  </View>
-                ))
-            )}
-          </Grupo>
-
-          <Grupo titulo="Contas e cartões">
-            {dados.contas.length === 0 ? (
-              <Linha
-                titulo="Cadastre suas contas"
-                icone="add-circle"
-                corIcone="#34c759"
-                aoTocar={() => router.push("/contas")}
-              />
-            ) : (
-              dados.contas.map((c) => (
+            <Grupo titulo="Contas e cartões">
+              {dados.contas.length === 0 ? (
                 <Linha
-                  key={c.id}
-                  titulo={c.nome}
-                  valor={reais(c.saldoCentavos)}
-                  corValor={c.saldoCentavos < 0 ? cor.perigo : undefined}
+                  titulo="Cadastre suas contas"
+                  icone="add-circle"
+                  corIcone="#34c759"
                   aoTocar={() => router.push("/contas")}
                 />
-              ))
-            )}
-          </Grupo>
+              ) : (
+                dados.contas.map((c) => (
+                  <Linha
+                    key={c.id}
+                    titulo={c.nome}
+                    valor={reais(c.saldoCentavos)}
+                    corValor={c.saldoCentavos < 0 ? cor.perigo : undefined}
+                    aoTocar={() => router.push("/contas")}
+                  />
+                ))
+              )}
+            </Grupo>
+          </Colunas>
         </>
       ) : null}
 

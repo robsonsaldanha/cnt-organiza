@@ -21,7 +21,9 @@ Tokens portados (nomes mantidos, sem o prefixo `--cnt-`):
 | Componente | Uso |
 |---|---|
 | `ProvedorTema`, `useTema()` | Tema claro/escuro seguindo o sistema; `cor` = paleta ativa |
-| `Tela` | Tela com large title, ação à direita, puxar para atualizar, largura máxima 720 (web) |
+| `Tela` | Tela com large title, ação à direita, puxar para atualizar. Celular e site estreito: largura máxima 720; site no PC: ocupa a janela toda |
+| `Colunas` | Divide o conteúdo em colunas no site em tela de PC (quantas couberem, mínimo por coluna); empilhado no celular |
+| `useLayout` | Forma da tela: `largo` (site ≥ 900 px: barra lateral só com ícones) e `amplo` (≥ 1280 px: barra lateral com nomes) |
 | `Grupo`, `Linha` | Lista agrupada inset; linha com ícone em quadrado colorido, subtítulo, valor, seta, ação destrutiva |
 | `Botao` | Estilos `cheio`, `tingido`, `simples`, `perigo`; estado carregando |
 | `Campo` | Campo com rótulo, ajuda e erro |
@@ -45,3 +47,13 @@ Mesmo visual e mesmo código (react-native-web). Telas centralizadas com largura
 ## Estado
 
 No ar (Fase 3).
+
+## Site no PC
+
+- Abaixo de 900 px o site é igual ao app (abas embaixo).
+- A partir de 900 px: **barra lateral fixa** à esquerda em todas as telas logadas ([`BarraLateral`](../apps/mobile/src/componentes/BarraLateral.tsx)), com as abas principais e atalhos de cadastros; o conteúdo ocupa o resto da janela e se divide em colunas (`Colunas`).
+- O site pode ser instalado como app no PC (Chrome/Edge › Instalar), com o ícone e janela própria (`apps/mobile/public/manifest.webmanifest`).
+
+## Ícone
+
+Gerado a partir da logo CNT (selo dourado sobre azul-marinho `#004267`) por [`scripts/icones/gerar-icones.py`](../scripts/icones/gerar-icones.py): ícone do app, ícone adaptativo e monocromático do Android, favicon e ícones do site. Trocou a logo? Substitua `scripts/icones/cnt-logo*.png` e rode o script. Ícone do Android é parte nativa: exige APK novo (suba `expo.version`).
