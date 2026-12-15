@@ -1,6 +1,6 @@
 # Fase 2 — API, banco, criptografia, login e famílias · Plano de Implementação
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** API rodando na VPS com banco próprio, campos sensíveis cifrados, conta dev ativada por código de uso único, login com senha temporária e troca obrigatória, sessões com refresh rotativo, famílias/membros/papéis, visibilidade "A vê B" com avisos, auditoria de tudo e exclusão lógica com reativação pelo dev.
 
@@ -49,11 +49,11 @@
 **Interfaces:**
 - Produces: `carregarConfig(env: NodeJS.ProcessEnv): Config` (lança `Error` listando variáveis faltando/inválidas); `type Config = { databaseUrl; chaveMestra: Buffer; chaveHmac: Buffer; jwtSegredo: Buffer; devEmail: string; porta: number; host: string }`; `criarApp(deps: Deps): FastifyInstance`; `type Deps = { config: Config; db: Db }` (Db vem da Task 4; até lá `db?: Db`); `class ErroApi extends Error { constructor(status: number, codigo: string, mensagem: string) }` com error handler que serializa no formato de Global Constraints.
 
-- [ ] **Step 1: Testes.** `config.test.ts`: `recusa config sem CHAVE_MESTRA` (mensagem contém `CHAVE_MESTRA`); `recusa CHAVE_MESTRA com tamanho errado` (base64 de 16 bytes → erro); `aplica padrões de PORTA e HOST` (4100, `127.0.0.1`). `saude.test.ts`: `GET /api/saude responde 200 { ok: true }` via `app.inject`; `rota inexistente responde 404 { erro: { codigo: "nao_encontrado" } }`.
-- [ ] **Step 2:** `npm test -w apps/api` → FAIL (módulos não existem).
-- [ ] **Step 3:** Implementar. `servidor.ts` = entrypoint (`carregarConfig(process.env)` → `criarApp` → `listen`). Fastify com `logger.redact` de Global Constraints.
-- [ ] **Step 4:** `npm test -w apps/api && npm run typecheck && npm run lint` → PASS.
-- [ ] **Step 5:** Commit `feat(api): base Fastify, config validada e checagem de tipos no CI`.
+- [x] **Step 1: Testes.** `config.test.ts`: `recusa config sem CHAVE_MESTRA` (mensagem contém `CHAVE_MESTRA`); `recusa CHAVE_MESTRA com tamanho errado` (base64 de 16 bytes → erro); `aplica padrões de PORTA e HOST` (4100, `127.0.0.1`). `saude.test.ts`: `GET /api/saude responde 200 { ok: true }` via `app.inject`; `rota inexistente responde 404 { erro: { codigo: "nao_encontrado" } }`.
+- [x] **Step 2:** `npm test -w apps/api` → FAIL (módulos não existem).
+- [x] **Step 3:** Implementar. `servidor.ts` = entrypoint (`carregarConfig(process.env)` → `criarApp` → `listen`). Fastify com `logger.redact` de Global Constraints.
+- [x] **Step 4:** `npm test -w apps/api && npm run typecheck && npm run lint` → PASS.
+- [x] **Step 5:** Commit `feat(api): base Fastify, config validada e checagem de tipos no CI`.
 
 ### Task 2: Serviço de cifra
 
@@ -62,11 +62,11 @@
 **Interfaces:**
 - Produces: `cifrar(chave: Buffer, texto: string): Buffer`; `decifrar(chave: Buffer, dado: Buffer): string` (lança `ErroCifra` se tag/versão inválida); `gerarChave(): Buffer` (32 bytes); `embrulharChave(mestra: Buffer, chave: Buffer): Buffer` e `desembrulharChave(mestra: Buffer, embrulhada: Buffer): Buffer` (mesmo formato de `cifrar`, sobre bytes); `chaveDoSistema(mestra: Buffer): Buffer` (HKDF de Global Constraints); `hashEmail(chaveHmac: Buffer, email: string): string` (hex, normaliza antes); `normalizarEmail(email: string): string`; `cifrarJson`/`decifrarJson` (para antes/depois da auditoria).
 
-- [ ] **Step 1: Testes.** `ida e volta preserva texto com acentos e emoji`; `dois cifrados do mesmo texto são diferentes` (IV aleatório); `decifrar com chave errada lança ErroCifra`; `dado adulterado (1 byte do meio trocado) lança ErroCifra`; `primeiro byte é a versão 1`; `embrulhar/desembrulhar devolve a mesma chave`; `chaveDoSistema é determinística e tem 32 bytes`; `hashEmail ignora caixa e espaços` (`" A@B.com "` = `"a@b.com"`).
-- [ ] **Step 2:** Rodar → FAIL.
-- [ ] **Step 3:** Implementar com `node:crypto` (`createCipheriv('aes-256-gcm')`, `hkdfSync`, `createHmac`).
-- [ ] **Step 4:** Rodar → PASS.
-- [ ] **Step 5:** Commit `feat(api): serviço de cifra AES-256-GCM com envelope e hash de e-mail`.
+- [x] **Step 1: Testes.** `ida e volta preserva texto com acentos e emoji`; `dois cifrados do mesmo texto são diferentes` (IV aleatório); `decifrar com chave errada lança ErroCifra`; `dado adulterado (1 byte do meio trocado) lança ErroCifra`; `primeiro byte é a versão 1`; `embrulhar/desembrulhar devolve a mesma chave`; `chaveDoSistema é determinística e tem 32 bytes`; `hashEmail ignora caixa e espaços` (`" A@B.com "` = `"a@b.com"`).
+- [x] **Step 2:** Rodar → FAIL.
+- [x] **Step 3:** Implementar com `node:crypto` (`createCipheriv('aes-256-gcm')`, `hkdfSync`, `createHmac`).
+- [x] **Step 4:** Rodar → PASS.
+- [x] **Step 5:** Commit `feat(api): serviço de cifra AES-256-GCM com envelope e hash de e-mail`.
 
 ### Task 3: Senhas e códigos
 
@@ -75,9 +75,9 @@
 **Interfaces:**
 - Produces: `hashSenha(senha: string): Promise<string>`; `verificarSenha(hash: string, senha: string): Promise<boolean>`; `gerarSenhaTemporaria(): string`; `gerarCodigoAtivacao(): string` (formato `XXXX-XXXX-XXXX`); `hashToken(valor: string): string` (SHA-256 hex; para refresh e código, este normalizado sem `-` e em maiúsculas); `validarSenhaNova(senha: string): void` (lança `ErroApi(400,'dados_invalidos', …)` se < 10).
 
-- [ ] **Step 1: Testes.** `hash argon2id verifica a senha certa e recusa a errada`; `hash começa com $argon2id$`; `senha temporária tem 12 caracteres só do alfabeto permitido`; `100 senhas temporárias são todas diferentes`; `código de ativação casa /^[A-Za-z2-9]{4}-[A-Za-z2-9]{4}-[A-Za-z2-9]{4}$/` e só usa o alfabeto; `validarSenhaNova recusa 9 caracteres e aceita 10`.
-- [ ] **Step 2–4:** FAIL → implementar (`@node-rs/argon2`, `crypto.randomInt` para sortear do alfabeto) → PASS.
-- [ ] **Step 5:** Commit `feat(api): hash de senha argon2id, senha temporária e código de ativação`.
+- [x] **Step 1: Testes.** `hash argon2id verifica a senha certa e recusa a errada`; `hash começa com $argon2id$`; `senha temporária tem 12 caracteres só do alfabeto permitido`; `100 senhas temporárias são todas diferentes`; `código de ativação casa /^[A-Za-z2-9]{4}-[A-Za-z2-9]{4}-[A-Za-z2-9]{4}$/` e só usa o alfabeto; `validarSenhaNova recusa 9 caracteres e aceita 10`.
+- [x] **Step 2–4:** FAIL → implementar (`@node-rs/argon2`, `crypto.randomInt` para sortear do alfabeto) → PASS.
+- [x] **Step 5:** Commit `feat(api): hash de senha argon2id, senha temporária e código de ativação`.
 
 ### Task 4: Banco — schema, migrações, banco de teste, CI
 
@@ -98,14 +98,14 @@
 | `ativacao_dev` | `id`, `codigo_hash` UNIQUE, `expira_em`, `usado_em` null, `criado_em` |
 | `auditoria` | `id`, `quando`, `usuario_id` null, `familia_id` null, `acao` (`incluir`,`editar`,`excluir`,`reativar`,`login`,`login_falhou`,`trocar_senha`,`resetar_senha`,`visibilidade`,`acesso_dev`,`ativar_dev`), `entidade`, `entidade_id` null, `antes_cifrado` null, `depois_cifrado` null, `ip_hash` null |
 
-- [ ] **Step 1: Apoio de teste.** `test/apoio/banco.ts`: `bancoDeTeste(): Promise<{ db: Db; limpar(): Promise<void>; fechar(): Promise<void> }>` — usa `DATABASE_URL_TESTE`; **recusa** rodar se o nome do banco não terminar em `_teste`; aplica migrações uma vez; `limpar` faz `TRUNCATE` de todas as tabelas (só permitido no banco `_teste`). Sem `DATABASE_URL_TESTE` → testes de integração falham com mensagem "rode scripts/tunel-banco.sh ou defina DATABASE_URL_TESTE".
-- [ ] **Step 2: Teste.** `schema.test.ts`: `migrações criam todas as tabelas` (consulta `information_schema.tables` e compara com as 8); `email_hash é único` (segundo insert com mesmo hash → erro de duplicidade).
-- [ ] **Step 3:** Rodar → FAIL.
-- [ ] **Step 4:** `schema.ts` (Drizzle `mysqlTable`), `cliente.ts` (`criarDb(url: string): { db: Db; fechar(): Promise<void> }`), `npm run db:generate -w apps/api`. Ler o SQL gerado.
-- [ ] **Step 5: Banco de teste na VPS** (skill `organiza-banco`, sem alterar config do MySQL): `sudo mysql` → `CREATE DATABASE cnt_organiza_teste CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; CREATE USER 'cnt_organiza_teste'@'localhost' IDENTIFIED BY '<aleatória>'; GRANT ALL ON cnt_organiza_teste.* TO 'cnt_organiza_teste'@'localhost';`. Senha guardada em `_privado/contas.txt` e no `.env.teste` local (ignorado).
-- [ ] **Step 6:** `scripts/tunel-banco.sh`: `ssh -N -L 3307:127.0.0.1:3306 cnt-vps`. Local: `DATABASE_URL_TESTE=mysql://cnt_organiza_teste:<senha>@127.0.0.1:3307/cnt_organiza_teste`. `vitest.config.ts` carrega `.env.teste` se existir.
-- [ ] **Step 7:** Rodar (túnel aberto) → PASS. CI: service `mysql:8.0` com `MYSQL_DATABASE=cnt_organiza_teste`, health check, `DATABASE_URL_TESTE` apontando para ele.
-- [ ] **Step 8:** `docs/BANCO.md`: tabelas, banco de teste, túnel, histórico (migração 0000). Commit `feat(api): schema do banco, migrações e banco de teste`.
+- [x] **Step 1: Apoio de teste.** `test/apoio/banco.ts`: `bancoDeTeste(): Promise<{ db: Db; limpar(): Promise<void>; fechar(): Promise<void> }>` — usa `DATABASE_URL_TESTE`; **recusa** rodar se o nome do banco não terminar em `_teste`; aplica migrações uma vez; `limpar` faz `TRUNCATE` de todas as tabelas (só permitido no banco `_teste`). Sem `DATABASE_URL_TESTE` → testes de integração falham com mensagem "rode scripts/tunel-banco.sh ou defina DATABASE_URL_TESTE".
+- [x] **Step 2: Teste.** `schema.test.ts`: `migrações criam todas as tabelas` (consulta `information_schema.tables` e compara com as 8); `email_hash é único` (segundo insert com mesmo hash → erro de duplicidade).
+- [x] **Step 3:** Rodar → FAIL.
+- [x] **Step 4:** `schema.ts` (Drizzle `mysqlTable`), `cliente.ts` (`criarDb(url: string): { db: Db; fechar(): Promise<void> }`), `npm run db:generate -w apps/api`. Ler o SQL gerado.
+- [x] **Step 5: Banco de teste na VPS** (skill `organiza-banco`, sem alterar config do MySQL): `sudo mysql` → `CREATE DATABASE cnt_organiza_teste CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; CREATE USER 'cnt_organiza_teste'@'localhost' IDENTIFIED BY '<aleatória>'; GRANT ALL ON cnt_organiza_teste.* TO 'cnt_organiza_teste'@'localhost';`. Senha guardada em `_privado/contas.txt` e no `.env.teste` local (ignorado).
+- [x] **Step 6:** `scripts/tunel-banco.sh`: `ssh -N -L 3307:127.0.0.1:3306 cnt-vps`. Local: `DATABASE_URL_TESTE=mysql://cnt_organiza_teste:<senha>@127.0.0.1:3307/cnt_organiza_teste`. `vitest.config.ts` carrega `.env.teste` se existir.
+- [x] **Step 7:** Rodar (túnel aberto) → PASS. CI: service `mysql:8.0` com `MYSQL_DATABASE=cnt_organiza_teste`, health check, `DATABASE_URL_TESTE` apontando para ele.
+- [x] **Step 8:** `docs/BANCO.md`: tabelas, banco de teste, túnel, histórico (migração 0000). Commit `feat(api): schema do banco, migrações e banco de teste`.
 
 ### Task 5: Auditoria, contexto de requisição e exclusão lógica
 
@@ -114,9 +114,9 @@
 **Interfaces:**
 - Produces: `registrarAuditoria(tx: Db, e: { usuarioId?: string; familiaId?: string; acao: AcaoAuditoria; entidade: string; entidadeId?: string; antes?: unknown; depois?: unknown; ip?: string }, chave: Buffer): Promise<void>` (cifra antes/depois com `cifrarJson`; `ip_hash` = HMAC do IP); `chaveDaFamilia(db: Db, mestra: Buffer, familiaId: string): Promise<Buffer>` (com cache em memória por processo); `naoExcluido(tabela)` = condição Drizzle `isNull(tabela.excluidoEm)`; `excluirLogico(tx, tabela, id, usuarioId)` e `reativar(tx, tabela, id, usuarioId)` (ambos auditam).
 
-- [ ] **Step 1: Testes.** `auditoria grava antes/depois cifrados e legíveis com a chave certa`; `auditoria não contém o texto em claro` (busca o nome no binário → não acha); `excluirLogico preenche excluido_em/por e linha continua no banco`; `naoExcluido esconde a linha excluída`; `reativar limpa excluido_em e audita reativar`.
-- [ ] **Step 2–4:** FAIL → implementar → PASS.
-- [ ] **Step 5:** Commit `feat(api): auditoria cifrada e exclusão lógica`.
+- [x] **Step 1: Testes.** `auditoria grava antes/depois cifrados e legíveis com a chave certa`; `auditoria não contém o texto em claro` (busca o nome no binário → não acha); `excluirLogico preenche excluido_em/por e linha continua no banco`; `naoExcluido esconde a linha excluída`; `reativar limpa excluido_em e audita reativar`.
+- [x] **Step 2–4:** FAIL → implementar → PASS.
+- [x] **Step 5:** Commit `feat(api): auditoria cifrada e exclusão lógica`.
 
 ### Task 6: Ativação da conta dev
 
@@ -126,9 +126,9 @@
 - Produces: `gerarAtivacao(db: Db): Promise<string>` (devolve o código em claro uma única vez; grava hash); `POST /api/dev/ativar` body `{ codigo: string, senha: string }` → cria usuário dev com e-mail `config.devEmail` (se não existe) ou redefine a senha dele; responde 201 `{ ok: true }`. Erros: código inexistente/usado/expirado → 400 `codigo_invalido` (mesma mensagem nos três casos).
 - CLI: `npm run dev:gerar-ativacao -w apps/api` imprime só o código.
 
-- [ ] **Step 1: Testes.** `ativa dev com código válido e senha forte`; `código só vale uma vez`; `código expirado é recusado` (expira_em no passado); `código aceita minúsculas e sem hífen`; `senha curta é recusada e não consome o código`; `ativação é auditada (ativar_dev) sem o código no registro`; `11ª tentativa no mesmo minuto responde 429`.
-- [ ] **Step 2–4:** FAIL → implementar → PASS.
-- [ ] **Step 5:** Commit `feat(api): ativação da conta dev por código de uso único`.
+- [x] **Step 1: Testes.** `ativa dev com código válido e senha forte`; `código só vale uma vez`; `código expirado é recusado` (expira_em no passado); `código aceita minúsculas e sem hífen`; `senha curta é recusada e não consome o código`; `ativação é auditada (ativar_dev) sem o código no registro`; `11ª tentativa no mesmo minuto responde 429`.
+- [x] **Step 2–4:** FAIL → implementar → PASS.
+- [x] **Step 5:** Commit `feat(api): ativação da conta dev por código de uso único`.
 
 ### Task 7: Login, sessões e troca de senha
 
@@ -144,9 +144,9 @@
   - `guarda(opcoes?: { permitirTrocaSenha?: boolean; somenteDev?: boolean })`: preHandler que valida JWT e põe `req.usuario = { id, eDev, trocaSenha }`; se `trocaSenha` e rota não permite → 403 `troca_senha_obrigatoria`.
 - Regras de Global Constraints: bloqueio 5/15min, temporária 48h (`senha_expirada`), mensagens de credencial idênticas para e-mail inexistente e senha errada.
 
-- [ ] **Step 1: Testes.** `login com senha certa devolve tokens`; `login ignora caixa e espaços`; `e-mail inexistente e senha errada dão a mesma resposta 401`; `5 falhas bloqueiam por 15 minutos (423) e login certo depois do prazo funciona` (controlar relógio com `vi.setSystemTime`); `senha temporária expirada responde senha_expirada`; `bloqueia rotas até trocar senha` (GET `/api/familias/x/membros` com token `trocaSenha` → 403 `troca_senha_obrigatoria`; `/api/eu` → 200); `trocar senha exige senha atual correta`; `renovar gira o refresh`; `reuso de refresh revoga todas as sessões`; `sair revoga o refresh`; `token expirado responde 401 nao_autenticado`; `login e falha de login são auditados sem senha`.
-- [ ] **Step 2–4:** FAIL → implementar (`jose` `SignJWT`/`jwtVerify` HS256) → PASS.
-- [ ] **Step 5:** Commit `feat(api): login, sessões com refresh rotativo e troca obrigatória de senha`.
+- [x] **Step 1: Testes.** `login com senha certa devolve tokens`; `login ignora caixa e espaços`; `e-mail inexistente e senha errada dão a mesma resposta 401`; `5 falhas bloqueiam por 15 minutos (423) e login certo depois do prazo funciona` (controlar relógio com `vi.setSystemTime`); `senha temporária expirada responde senha_expirada`; `bloqueia rotas até trocar senha` (GET `/api/familias/x/membros` com token `trocaSenha` → 403 `troca_senha_obrigatoria`; `/api/eu` → 200); `trocar senha exige senha atual correta`; `renovar gira o refresh`; `reuso de refresh revoga todas as sessões`; `sair revoga o refresh`; `token expirado responde 401 nao_autenticado`; `login e falha de login são auditados sem senha`.
+- [x] **Step 2–4:** FAIL → implementar (`jose` `SignJWT`/`jwtVerify` HS256) → PASS.
+- [x] **Step 5:** Commit `feat(api): login, sessões com refresh rotativo e troca obrigatória de senha`.
 
 ### Task 8: Famílias e membros
 
@@ -162,9 +162,9 @@
   - `acessoFamilia(req, fid, papelMinimo: 'membro'|'admin_familia'): Promise<{ membroId?: string; viaDev: boolean }>` — dev passa sempre e **audita `acesso_dev`**; outros precisam ser membro não excluído com o papel exigido; senão 403 `proibido` (família inexistente também 403, não 404).
 - Papel `dependente` existe no enum mas **não** é aceito nas rotas nesta fase (400).
 
-- [ ] **Step 1: Testes.** `dev cria família com admin e senha temporária`; `não-dev não cria família (403)`; `admin cadastra adulto e recebe senha temporária`; `não duplica membro por variação de e-mail` (409); `nega acesso a outra família` (admin A → família B: 403 em listar, cadastrar, resetar, excluir); `adulto não cadastra membro (403)`; `resetar senha gera temporária nova, marca troca obrigatória e derruba sessões`; `excluir membro é lógico e ele some da lista`; `admin não exclui a si mesmo`; `acesso do dev a família é auditado como acesso_dev`; `nome e e-mail ficam cifrados no banco` (SELECT bruto não contém o texto).
-- [ ] **Step 2–4:** FAIL → implementar → PASS.
-- [ ] **Step 5:** Commit `feat(api): famílias, membros, reset de senha e acesso por papel`.
+- [x] **Step 1: Testes.** `dev cria família com admin e senha temporária`; `não-dev não cria família (403)`; `admin cadastra adulto e recebe senha temporária`; `não duplica membro por variação de e-mail` (409); `nega acesso a outra família` (admin A → família B: 403 em listar, cadastrar, resetar, excluir); `adulto não cadastra membro (403)`; `resetar senha gera temporária nova, marca troca obrigatória e derruba sessões`; `excluir membro é lógico e ele some da lista`; `admin não exclui a si mesmo`; `acesso do dev a família é auditado como acesso_dev`; `nome e e-mail ficam cifrados no banco` (SELECT bruto não contém o texto).
+- [x] **Step 2–4:** FAIL → implementar → PASS.
+- [x] **Step 5:** Commit `feat(api): famílias, membros, reset de senha e acesso por papel`.
 
 ### Task 9: Visibilidade "A vê B" e avisos
 
@@ -177,9 +177,9 @@
   - `PUT /api/familias/:fid/visibilidade` (admin) `{ quemVe, quemEVisto, permitido: boolean }` → 200. Liga = insere (ou reativa); desliga = exclusão lógica. Audita `visibilidade`. Cria `aviso` para **quem é visto**: "Seus gastos individuais agora estão visíveis para <nome>" / "...deixaram de estar visíveis para <nome>".
   - `GET /api/avisos` → avisos do usuário, mais recentes primeiro; `POST /api/avisos/:id/lido` → 204.
 
-- [ ] **Step 1: Testes.** `por padrão adulto não vê individuais de outro adulto`; `admin liga A vê B e podeVer passa a ser true só nessa direção`; `desligar volta a false e linha continua no banco (excluída)`; `ligar de novo reativa`; `pessoa vista recebe aviso ao ligar e ao desligar`; `mudança de visibilidade é auditada`; `adulto não altera visibilidade (403)`; `membros de outra família são recusados (400 dados_invalidos)`.
-- [ ] **Step 2–4:** FAIL → implementar → PASS.
-- [ ] **Step 5:** Commit `feat(api): visibilidade A vê B com avisos`.
+- [x] **Step 1: Testes.** `por padrão adulto não vê individuais de outro adulto`; `admin liga A vê B e podeVer passa a ser true só nessa direção`; `desligar volta a false e linha continua no banco (excluída)`; `ligar de novo reativa`; `pessoa vista recebe aviso ao ligar e ao desligar`; `mudança de visibilidade é auditada`; `adulto não altera visibilidade (403)`; `membros de outra família são recusados (400 dados_invalidos)`.
+- [x] **Step 2–4:** FAIL → implementar → PASS.
+- [x] **Step 5:** Commit `feat(api): visibilidade A vê B com avisos`.
 
 ### Task 10: Rotas mínimas do dev (auditoria e lixeira)
 
@@ -191,26 +191,26 @@
   - `POST /api/dev/reativar` `{ entidade: 'membro'|'visibilidade'|'usuario', id }` (só dev) → 200; usa `reativar` da Task 5.
   - Telas completas ficam para a Fase 6.
 
-- [ ] **Step 1: Testes.** `não-dev recebe 403 em auditoria e reativar`; `auditoria filtra por família e ação e devolve antes/depois legíveis`; `paginação de 50 com temMais`; `dev reativa membro excluído e ele volta à lista`.
-- [ ] **Step 2–4:** FAIL → implementar → PASS.
-- [ ] **Step 5:** Commit `feat(api): auditoria e reativação para a conta dev`.
+- [x] **Step 1: Testes.** `não-dev recebe 403 em auditoria e reativar`; `auditoria filtra por família e ação e devolve antes/depois legíveis`; `paginação de 50 com temMais`; `dev reativa membro excluído e ele volta à lista`.
+- [x] **Step 2–4:** FAIL → implementar → PASS.
+- [x] **Step 5:** Commit `feat(api): auditoria e reativação para a conta dev`.
 
 ### Task 11: Deploy na VPS e docs
 
 **Files:** Create `apps/api/ecosystem.config.cjs` (pm2, nome `cnt-organiza-api`, `node dist/servidor.js`), Modify `docs/DEPLOY.md`, `docs/SEGURANCA.md`, `docs/PERMISSOES.md`, `docs/modulos/usuarios.md`, `docs/modulos/painel-dev.md`, `docs/ARQUITETURA.md`, `docs/VISAO.md` (Base → implementada), `.claude/skills/organiza-deploy/SKILL.md` e `organiza-banco/SKILL.md` (caminhos e comandos reais).
 
-- [ ] **Step 1: Banco de produção** (sem alterar config do MySQL): `CREATE DATABASE cnt_organiza …; CREATE USER 'cnt_organiza'@'localhost' …; GRANT ALL ON cnt_organiza.* …`.
-- [ ] **Step 2: Código na VPS:** `git clone` em `/var/www/cnt-organiza`; `.env` em `apps/api/.env` com chaves geradas na própria VPS (`openssl rand -base64 32`), `chmod 600`; cópia das chaves em `_privado/` **não** (só na VPS) — registrar onde estão.
-- [ ] **Step 3:** `npm ci && npm run build -w apps/api && npm run db:migrate -w apps/api`.
-- [ ] **Step 4:** `pm2 start apps/api/ecosystem.config.cjs && pm2 save`.
-- [ ] **Step 5: Backup diário:** script `scripts/backup-banco.sh` (versionado, sem segredos: lê `BACKUP_PASS` e credenciais do `.env` da VPS) — `mysqldump --single-transaction cnt_organiza | gzip | openssl enc -aes-256-cbc -pbkdf2 -pass env:BACKUP_PASS` em `~/backups/organiza/AAAAMMDD.sql.gz.enc`, mantém 30 dias; agendado no `crontab` do usuário `robson` às 03:30. Rodar uma vez à mão e conferir arquivo > 0 bytes e restauração num banco temporário `cnt_organiza_restore_teste` (apagado depois).
-- [ ] **Step 6: Verificar:** na VPS `curl -fsS http://127.0.0.1:4100/api/saude` → `{"ok":true}`; `pm2 logs cnt-organiza-api --lines 20` sem erro; porta 4100 **não** acessível de fora (teste de conexão externa recusado).
-- [ ] **Step 7: Código de ativação:** `npm run dev:gerar-ativacao -w apps/api` na VPS; entregar ao Robson **só pelo chat**, nunca em arquivo do repo. (Ativação de fato acontece quando houver tela — Fase 3; até lá pode ser feita por `curl` via túnel.)
-- [ ] **Step 8:** Atualizar docs listados (estado "implementado" onde couber; comandos reais). `npm run verificar`.
-- [ ] **Step 9:** Commit `docs: deploy da API na VPS e docs da Fase 2`.
+- [x] **Step 1: Banco de produção** (sem alterar config do MySQL): `CREATE DATABASE cnt_organiza …; CREATE USER 'cnt_organiza'@'localhost' …; GRANT ALL ON cnt_organiza.* …`.
+- [x] **Step 2: Código na VPS:** `git clone` em `/var/www/cnt-organiza`; `.env` em `apps/api/.env` com chaves geradas na própria VPS (`openssl rand -base64 32`), `chmod 600`; cópia das chaves em `_privado/` **não** (só na VPS) — registrar onde estão.
+- [x] **Step 3:** `npm ci && npm run build -w apps/api && npm run db:migrate -w apps/api`.
+- [x] **Step 4:** `pm2 start apps/api/ecosystem.config.cjs && pm2 save`.
+- [x] **Step 5: Backup diário:** script `scripts/backup-banco.sh` (versionado, sem segredos: lê `BACKUP_PASS` e credenciais do `.env` da VPS) — `mysqldump --single-transaction cnt_organiza | gzip | openssl enc -aes-256-cbc -pbkdf2 -pass env:BACKUP_PASS` em `~/backups/organiza/AAAAMMDD.sql.gz.enc`, mantém 30 dias; agendado no `crontab` do usuário `robson` às 03:30. Rodar uma vez à mão e conferir arquivo > 0 bytes e restauração num banco temporário `cnt_organiza_restore_teste` (apagado depois).
+- [x] **Step 6: Verificar:** na VPS `curl -fsS http://127.0.0.1:4100/api/saude` → `{"ok":true}`; `pm2 logs cnt-organiza-api --lines 20` sem erro; porta 4100 **não** acessível de fora (teste de conexão externa recusado).
+- [x] **Step 7: Código de ativação:** `npm run dev:gerar-ativacao -w apps/api` na VPS; entregar ao Robson **só pelo chat**, nunca em arquivo do repo. (Ativação de fato acontece quando houver tela — Fase 3; até lá pode ser feita por `curl` via túnel.)
+- [x] **Step 8:** Atualizar docs listados (estado "implementado" onde couber; comandos reais). `npm run verificar`.
+- [x] **Step 9:** Commit `docs: deploy da API na VPS e docs da Fase 2`.
 
 ### Task 12: Entrega
 
-- [ ] **Step 1:** Revisão final independente da branch (focando Review Focus e `organiza-seguranca`).
-- [ ] **Step 2:** `organiza-tarefa-entregar` (PR, CI verde, merge).
-- [ ] **Step 3:** `organiza-handoff`.
+- [x] **Step 1:** Revisão final independente da branch (focando Review Focus e `organiza-seguranca`).
+- [x] **Step 2:** `organiza-tarefa-entregar` (PR, CI verde, merge).
+- [x] **Step 3:** `organiza-handoff`.
