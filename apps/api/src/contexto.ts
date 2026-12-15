@@ -40,3 +40,11 @@ export function ipHash(ctx: Contexto, req: FastifyRequest): string {
 }
 
 export const LIMITE_SENSIVEL = { rateLimit: { max: 10, timeWindow: "1 minute" } } as const;
+
+/**
+ * Executa várias escritas como uma só: se qualquer passo falhar, nada fica gravado
+ * (evita família sem admin, usuário órfão ou escrita sem auditoria).
+ */
+export function emTransacao<T>(ctx: Contexto, fn: (ctx: Contexto) => Promise<T>): Promise<T> {
+  return ctx.db.transaction((tx) => fn({ ...ctx, db: tx as unknown as Db }));
+}

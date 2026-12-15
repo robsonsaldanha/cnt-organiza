@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { registrarAuditoria } from "../../auditoria.js";
@@ -12,6 +12,7 @@ import { guarda } from "../auth/guarda.js";
 import { criarAviso } from "../avisos/rotas.js";
 import { nomeDe } from "../usuarios.js";
 import { acessoFamilia } from "./acesso.js";
+import { listarMembros } from "./servico.js";
 
 /**
  * Regra única de visibilidade de dados individuais (usada por todos os módulos):
@@ -23,7 +24,23 @@ export async function podeVer(
   quemVeMembroId: string,
   quemEVistoMembroId: string,
 ): Promise<boolean> {
+  // As duas pessoas precisam ser membros ativos (não excluídos) da família.
+  const ativos = await db
+    .select({ id: membro.id, papel: membro.papel, responsavel: membro.responsavelId })
+    .from(membro)
+    .innerJoin(usuario, eq(usuario.id, membro.usuarioId))
+    .where(
+      and(
+        eq(membro.familiaId, familiaId),
+        inArray(membro.id, [quemVeMembroId, quemEVistoMembroId]),
+        naoExcluido(membro),
+        naoExcluido(usuario),
+      ),
+    );
+  const visto = ativos.find((m) => m.id === quemEVistoMembroId);
+  if (!visto || !ativos.some((m) => m.id === quemVeMembroId)) return false;
   if (quemVeMembroId === quemEVistoMembroId) return true;
+  if (visto.papel === "dependente" && visto.responsavel === quemVeMembroId) return true;
   const [par] = await db
     .select({ id: visibilidade.id })
     .from(visibilidade)
@@ -35,14 +52,7 @@ export async function podeVer(
         naoExcluido(visibilidade),
       ),
     );
-  if (par) return true;
-  const [visto] = await db
-    .select({ papel: membro.papel, responsavel: membro.responsavelId })
-    .from(membro)
-    .where(
-      and(eq(membro.id, quemEVistoMembroId), eq(membro.familiaId, familiaId), naoExcluido(membro)),
-    );
-  return visto?.papel === "dependente" && visto.responsavel === quemVeMembroId;
+  return Boolean(par);
 }
 
 const corpo = z.object({
@@ -61,7 +71,8 @@ export function rotasVisibilidade(app: FastifyInstance, ctx: Contexto) {
         .select({ quemVe: visibilidade.quemVeId, quemEVisto: visibilidade.quemEVistoId })
         .from(visibilidade)
         .where(and(eq(visibilidade.familiaId, req.params.fid), naoExcluido(visibilidade)));
-      return linhas;
+      const ativos = new Set((await listarMembros(ctx, req.params.fid)).map((m) => m.id));
+      return linhas.filter((l) => ativos.has(l.quemVe) && ativos.has(l.quemEVisto));
     },
   );
 

@@ -12,6 +12,17 @@ import { rotasVisibilidade } from "./modulos/familias/visibilidade.js";
 
 export type Deps = { ctx: Contexto };
 
+/** Código de erro do MySQL (ex.: ER_DUP_ENTRY), procurado na cadeia de causas. */
+function codigoDeBanco(erro: unknown): string | undefined {
+  let atual: unknown = erro;
+  for (let i = 0; atual && i < 5; i++) {
+    const codigo = (atual as { code?: unknown }).code;
+    if (typeof codigo === "string") return codigo;
+    atual = (atual as { cause?: unknown }).cause;
+  }
+  return undefined;
+}
+
 /** Monta a aplicação Fastify com todas as rotas. Não abre porta: use listen() fora. */
 export function criarApp(deps: Deps): FastifyInstance {
   const app = Fastify({
@@ -19,7 +30,8 @@ export function criarApp(deps: Deps): FastifyInstance {
       process.env.NODE_ENV === "test" || process.env.VITEST
         ? false
         : { redact: ["req.headers.authorization", "req.body", "res.body"] },
-    trustProxy: true,
+    // Só aceita X-Forwarded-For vindo do nginx local: o cliente não consegue forjar o IP.
+    trustProxy: "127.0.0.1",
   });
 
   app.setErrorHandler((erro, _req, reply) => {
@@ -44,8 +56,15 @@ export function criarApp(deps: Deps): FastifyInstance {
         .status(status)
         .send({ erro: { codigo: "dados_invalidos", mensagem: "Requisição inválida." } });
     }
-    const e = erro instanceof Error ? erro : new Error(String(erro));
-    app.log.error({ err: { message: e.message, stack: e.stack } }, "erro interno");
+    const codigoBanco = codigoDeBanco(erro);
+    if (codigoBanco === "ER_DUP_ENTRY") {
+      return reply
+        .status(409)
+        .send({ erro: { codigo: "conflito", mensagem: "Registro duplicado." } });
+    }
+    // Nunca logar a mensagem: erros de consulta trazem os parâmetros (hashes, dados cifrados).
+    const nome = erro instanceof Error ? erro.name : "Erro";
+    app.log.error({ err: { nome, codigo: codigoBanco } }, "erro interno");
     return reply.status(500).send({ erro: { codigo: "erro_interno", mensagem: "Erro interno." } });
   });
 

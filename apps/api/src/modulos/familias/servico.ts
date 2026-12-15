@@ -27,7 +27,7 @@ export async function listarMembros(ctx: Contexto, familiaId: string) {
     })
     .from(membro)
     .innerJoin(usuario, eq(usuario.id, membro.usuarioId))
-    .where(and(eq(membro.familiaId, familiaId), naoExcluido(membro)))
+    .where(and(eq(membro.familiaId, familiaId), naoExcluido(membro), naoExcluido(usuario)))
     .orderBy(membro.criadoEm, membro.id);
   return linhas.map((l) => ({
     id: l.id,

@@ -11,8 +11,9 @@
     "dev": "tsx watch --env-file-if-exists=.env src/servidor.ts",
     "start": "node --env-file-if-exists=.env dist/servidor.js",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx --env-file-if-exists=.env src/cli/migrar.ts",
-    "dev:gerar-ativacao": "tsx --env-file-if-exists=.env src/cli/gerar-ativacao.ts"
+    "db:migrate": "node --env-file-if-exists=.env dist/cli/migrar.js",
+    "dev:gerar-ativacao": "node --env-file-if-exists=.env dist/cli/gerar-ativacao.js",
+    "db:migrate:dev": "tsx --env-file-if-exists=.env src/cli/migrar.ts"
   },
   "dependencies": {
     "@fastify/rate-limit": "^11.3.0",

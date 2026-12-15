@@ -4,7 +4,8 @@ import { z } from "zod";
 import { registrarAuditoria } from "../../auditoria.js";
 import { ipHash, LIMITE_SENSIVEL, type Contexto } from "../../contexto.js";
 import { ativacaoDev, usuario } from "../../db/schema.js";
-import { ErroApi } from "../../erros.js";
+import { ErroApi, erros } from "../../erros.js";
+import { revogarTodas } from "../auth/tokens.js";
 import { novoId } from "../../ids.js";
 import { cifrar, hashEmail, normalizarEmail } from "../../seguranca/cifra.js";
 import {
@@ -39,6 +40,12 @@ export function rotasAtivacao(app: FastifyInstance, ctx: Contexto) {
     const { codigo, senha } = corpo.parse(req.body);
     validarSenhaNova(senha);
     const agora = ctx.agora();
+    const email = normalizarEmail(ctx.config.devEmail);
+    const existente = await buscarPorEmail(ctx, email);
+    // Nunca promove uma conta comum a dev: o e-mail do dev precisa ser exclusivo.
+    if (existente && !existente.eDev) {
+      throw erros.conflito("O e-mail configurado para o dev já é usado por outra conta.");
+    }
     const hash = hashToken(normalizarCodigo(codigo));
     const [r] = await ctx.db
       .update(ativacaoDev)
@@ -52,9 +59,7 @@ export function rotasAtivacao(app: FastifyInstance, ctx: Contexto) {
       );
     if (r.affectedRows !== 1) throw codigoInvalido();
 
-    const email = normalizarEmail(ctx.config.devEmail);
     const senhaHash = await hashSenha(senha);
-    const existente = await buscarPorEmail(ctx, email);
     let id: string;
     if (existente) {
       id = existente.id;
@@ -72,6 +77,8 @@ export function rotasAtivacao(app: FastifyInstance, ctx: Contexto) {
           atualizadoEm: agora,
         })
         .where(eq(usuario.id, id));
+      // Reativar é também o caminho de recuperar uma conta dev comprometida.
+      await revogarTodas(ctx, id);
     } else {
       id = novoId();
       await ctx.db.insert(usuario).values({

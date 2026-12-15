@@ -3,7 +3,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { emailEntrada } from "../../validacao.js";
 import { registrarAuditoria } from "../../auditoria.js";
-import { ipHash, usuarioDe, type Contexto } from "../../contexto.js";
+import { emTransacao, ipHash, usuarioDe, type Contexto } from "../../contexto.js";
 import { membro, usuario } from "../../db/schema.js";
 import { erros } from "../../erros.js";
 import { excluirLogico } from "../../exclusao.js";
@@ -35,11 +35,10 @@ export function rotasFamilias(app: FastifyInstance, ctx: Contexto) {
     const { chave } = await acessoFamilia(ctx, req, fid, "admin_familia");
     const dados = corpoMembro.parse(req.body);
     const autor = usuarioDe(req).id;
-    const { id: usuarioId, senhaTemporaria } = await criarUsuario(ctx, dados, autor);
     const membroId = novoId();
-    await ctx.db
-      .insert(membro)
-      .values({
+    const { usuarioId, senhaTemporaria } = await emTransacao(ctx, async (ctx) => {
+      const { id: usuarioId, senhaTemporaria } = await criarUsuario(ctx, dados, autor);
+      await ctx.db.insert(membro).values({
         id: membroId,
         familiaId: fid,
         usuarioId,
@@ -47,14 +46,16 @@ export function rotasFamilias(app: FastifyInstance, ctx: Contexto) {
         criadoPor: autor,
         atualizadoPor: autor,
       });
-    await registrarAuditoria(ctx.db, chave, {
-      acao: "incluir",
-      entidade: "membro",
-      entidadeId: membroId,
-      familiaId: fid,
-      usuarioId: autor,
-      depois: { nome: dados.nome, email: dados.email, papel: dados.papel },
-      ipHash: ipHash(ctx, req),
+      await registrarAuditoria(ctx.db, chave, {
+        acao: "incluir",
+        entidade: "membro",
+        entidadeId: membroId,
+        familiaId: fid,
+        usuarioId: autor,
+        depois: { nome: dados.nome, email: dados.email, papel: dados.papel },
+        ipHash: ipHash(ctx, req),
+      });
+      return { usuarioId, senhaTemporaria };
     });
     return reply.status(201).send({ membroId, usuarioId, senhaTemporaria });
   });
@@ -68,18 +69,20 @@ export function rotasFamilias(app: FastifyInstance, ctx: Contexto) {
       const alvo = await membroDaFamilia(ctx, fid, mid);
       const autor = usuarioDe(req).id;
       const { senha, campos } = await dadosSenhaTemporaria(ctx);
-      await ctx.db
-        .update(usuario)
-        .set({ ...campos, atualizadoEm: ctx.agora(), atualizadoPor: autor })
-        .where(eq(usuario.id, alvo.usuarioId));
-      await revogarTodas(ctx, alvo.usuarioId);
-      await registrarAuditoria(ctx.db, chave, {
-        acao: "resetar_senha",
-        entidade: "usuario",
-        entidadeId: alvo.usuarioId,
-        familiaId: fid,
-        usuarioId: autor,
-        ipHash: ipHash(ctx, req),
+      await emTransacao(ctx, async (ctx) => {
+        await ctx.db
+          .update(usuario)
+          .set({ ...campos, atualizadoEm: ctx.agora(), atualizadoPor: autor })
+          .where(eq(usuario.id, alvo.usuarioId));
+        await revogarTodas(ctx, alvo.usuarioId);
+        await registrarAuditoria(ctx.db, chave, {
+          acao: "resetar_senha",
+          entidade: "usuario",
+          entidadeId: alvo.usuarioId,
+          familiaId: fid,
+          usuarioId: autor,
+          ipHash: ipHash(ctx, req),
+        });
       });
       return { senhaTemporaria: senha };
     },

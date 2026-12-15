@@ -3,7 +3,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { emailEntrada } from "../../validacao.js";
 import { lerAuditoria } from "../../auditoria.js";
-import { usuarioDe, type Contexto } from "../../contexto.js";
+import { emTransacao, usuarioDe, type Contexto } from "../../contexto.js";
 import { ACOES, auditoria, familia, membro, visibilidade } from "../../db/schema.js";
 import { erros } from "../../erros.js";
 import { novoId } from "../../ids.js";
@@ -42,29 +42,32 @@ export function rotasDev(app: FastifyInstance, ctx: Contexto) {
     const autor = usuarioDe(req).id;
     const { chave, embrulhada } = ctx.chaves.nova();
     const familiaId = novoId();
-    await ctx.db.insert(familia).values({
-      id: familiaId,
-      nomeCifrado: cifrar(chave, dados.nome),
-      chaveCifrada: embrulhada,
-      criadoPor: autor,
-      atualizadoPor: autor,
-    });
-    const admin = await criarUsuario(ctx, dados.admin, autor);
-    await ctx.db.insert(membro).values({
-      id: novoId(),
-      familiaId,
-      usuarioId: admin.id,
-      papel: "admin_familia",
-      criadoPor: autor,
-      atualizadoPor: autor,
-    });
-    await registrarAuditoria(ctx.db, chave, {
-      acao: "incluir",
-      entidade: "familia",
-      entidadeId: familiaId,
-      familiaId,
-      usuarioId: autor,
-      depois: { nome: dados.nome, admin: { nome: dados.admin.nome, email: dados.admin.email } },
+    const admin = await emTransacao(ctx, async (ctx) => {
+      await ctx.db.insert(familia).values({
+        id: familiaId,
+        nomeCifrado: cifrar(chave, dados.nome),
+        chaveCifrada: embrulhada,
+        criadoPor: autor,
+        atualizadoPor: autor,
+      });
+      const admin = await criarUsuario(ctx, dados.admin, autor);
+      await ctx.db.insert(membro).values({
+        id: novoId(),
+        familiaId,
+        usuarioId: admin.id,
+        papel: "admin_familia",
+        criadoPor: autor,
+        atualizadoPor: autor,
+      });
+      await registrarAuditoria(ctx.db, chave, {
+        acao: "incluir",
+        entidade: "familia",
+        entidadeId: familiaId,
+        familiaId,
+        usuarioId: autor,
+        depois: { nome: dados.nome, admin: { nome: dados.admin.nome, email: dados.admin.email } },
+      });
+      return admin;
     });
     return reply
       .status(201)
@@ -73,6 +76,13 @@ export function rotasDev(app: FastifyInstance, ctx: Contexto) {
 
   app.get("/api/dev/auditoria", soDev, async (req) => {
     const f = filtros.parse(req.query);
+    // Consultar a auditoria decifra dados de famílias: o próprio acesso fica registrado.
+    await registrarAuditoria(ctx.db, ctx.chaves.sistema, {
+      acao: "acesso_dev",
+      entidade: "auditoria",
+      usuarioId: usuarioDe(req).id,
+      depois: { filtros: { ...f, desde: f.desde?.toISOString(), ate: f.ate?.toISOString() } },
+    });
     const cond: SQL[] = [];
     if (f.familiaId) cond.push(eq(auditoria.familiaId, f.familiaId));
     if (f.usuarioId) cond.push(eq(auditoria.usuarioId, f.usuarioId));

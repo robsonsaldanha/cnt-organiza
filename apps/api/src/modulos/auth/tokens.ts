@@ -2,7 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { jwtVerify, SignJWT } from "jose";
 import { randomBytes } from "node:crypto";
 import type { Contexto } from "../../contexto.js";
-import { sessao } from "../../db/schema.js";
+import { sessao, usuario } from "../../db/schema.js";
 import { erros } from "../../erros.js";
 import { novoId } from "../../ids.js";
 import { hashToken } from "../../seguranca/senhas.js";
@@ -66,8 +66,8 @@ export async function revogarTodas(
 }
 
 /**
- * Troca um refresh por um novo (rotação). Reuso de refresh já usado ou revogado
- * indica roubo: revoga todas as sessões do usuário.
+ * Troca um refresh por um novo (rotação). Reuso de refresh já usado indica roubo:
+ * revoga todas as sessões do usuário.
  */
 export async function girarSessao(
   ctx: Contexto,
@@ -78,11 +78,25 @@ export async function girarSessao(
     .from(sessao)
     .where(eq(sessao.refreshHash, hashToken(refresh)));
   if (!s) throw erros.naoAutenticado();
-  if (s.usadoEm || s.revogadoEm) {
+  // Já usado = alguém guardou um refresh antigo (roubo): derruba todas as sessões.
+  // Só revogado (saiu, trocou ou resetou a senha) = apenas recusa.
+  if (s.usadoEm) {
     await revogarTodas(ctx, s.usuarioId);
     throw erros.naoAutenticado();
   }
-  if (s.expiraEm.getTime() <= ctx.agora().getTime()) throw erros.naoAutenticado();
+  if (s.revogadoEm) throw erros.naoAutenticado();
+  const agora = ctx.agora().getTime();
+  if (s.expiraEm.getTime() <= agora) throw erros.naoAutenticado();
+  const [u] = await ctx.db
+    .select({
+      excluido: usuario.excluidoEm,
+      temporaria: usuario.senhaTemporaria,
+      expira: usuario.senhaExpiraEm,
+    })
+    .from(usuario)
+    .where(eq(usuario.id, s.usuarioId));
+  const tempExpirada = u?.temporaria && u.expira && u.expira.getTime() <= agora;
+  if (!u || u.excluido || tempExpirada) throw erros.naoAutenticado();
   const [r] = await ctx.db
     .update(sessao)
     .set({ usadoEm: ctx.agora() })

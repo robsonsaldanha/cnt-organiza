@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { registrarAuditoria } from "../../auditoria.js";
@@ -25,6 +25,18 @@ const corpoLogin = z.object({ email: z.string().max(320), senha: z.string().max(
 const corpoRefresh = z.object({ refresh: z.string().min(1).max(200) });
 const corpoTroca = z.object({ senhaAtual: z.string().max(200), senhaNova: z.string().max(200) });
 
+/** Soma uma falha de forma atômica (tentativas paralelas não se perdem) e bloqueia no limite. */
+async function contarFalha(ctx: Contexto, id: string, agora: Date): Promise<void> {
+  await ctx.db
+    .update(usuario)
+    .set({ falhasLogin: sql`${usuario.falhasLogin} + 1` })
+    .where(eq(usuario.id, id));
+  await ctx.db
+    .update(usuario)
+    .set({ falhasLogin: 0, bloqueadoAte: new Date(agora.getTime() + BLOQUEIO_MS) })
+    .where(and(eq(usuario.id, id), sql`${usuario.falhasLogin} >= ${MAX_FALHAS}`));
+}
+
 export function rotasAuth(app: FastifyInstance, ctx: Contexto) {
   app.post("/api/auth/login", { config: LIMITE_SENSIVEL }, async (req) => {
     const { email, senha } = corpoLogin.parse(req.body);
@@ -34,23 +46,12 @@ export function rotasAuth(app: FastifyInstance, ctx: Contexto) {
       await verificarSenha(await hashFalso, senha);
       throw credenciaisInvalidas();
     }
-    if (u.bloqueadoAte && u.bloqueadoAte.getTime() > agora.getTime()) {
-      throw new ErroApi(
-        423,
-        "conta_bloqueada",
-        "Muitas tentativas erradas. Tente de novo em alguns minutos.",
-      );
-    }
-    if (!(await verificarSenha(u.senhaHash, senha))) {
-      const falhas = u.falhasLogin + 1;
-      const bloquear = falhas >= MAX_FALHAS;
-      await ctx.db
-        .update(usuario)
-        .set({
-          falhasLogin: bloquear ? 0 : falhas,
-          bloqueadoAte: bloquear ? new Date(agora.getTime() + BLOQUEIO_MS) : u.bloqueadoAte,
-        })
-        .where(eq(usuario.id, u.id));
+    // Sempre verifica a senha primeiro (mesmo tempo em todos os casos) e só revela o
+    // bloqueio para quem acertou a senha: senha errada responde igual a e-mail inexistente.
+    const correta = await verificarSenha(u.senhaHash, senha);
+    const bloqueado = u.bloqueadoAte !== null && u.bloqueadoAte.getTime() > agora.getTime();
+    if (!correta) {
+      if (!bloqueado) await contarFalha(ctx, u.id, agora);
       await registrarAuditoria(ctx.db, ctx.chaves.sistema, {
         acao: "login_falhou",
         entidade: "usuario",
@@ -59,6 +60,13 @@ export function rotasAuth(app: FastifyInstance, ctx: Contexto) {
         ipHash: ipHash(ctx, req),
       });
       throw credenciaisInvalidas();
+    }
+    if (bloqueado) {
+      throw new ErroApi(
+        423,
+        "conta_bloqueada",
+        "Muitas tentativas erradas. Tente de novo em alguns minutos.",
+      );
     }
     if (u.senhaTemporaria && u.senhaExpiraEm && u.senhaExpiraEm.getTime() <= agora.getTime()) {
       throw new ErroApi(
@@ -103,6 +111,9 @@ export function rotasAuth(app: FastifyInstance, ctx: Contexto) {
       if (!u?.senhaHash || !(await verificarSenha(u.senhaHash, senhaAtual)))
         throw credenciaisInvalidas();
       validarSenhaNova(senhaNova);
+      if (await verificarSenha(u.senhaHash, senhaNova)) {
+        throw new ErroApi(400, "dados_invalidos", "A nova senha precisa ser diferente da atual.");
+      }
       await ctx.db
         .update(usuario)
         .set({
