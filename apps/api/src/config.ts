@@ -18,6 +18,7 @@ const esquema = z.object({
   DEV_EMAIL: z.email({ error: "DEV_EMAIL ausente ou inválido" }),
   PORTA: z.coerce.number().int().positive().default(4100),
   HOST: z.string().default("127.0.0.1"),
+  APK_DIR: z.string().default("/var/www/cnt-organiza-web/apk"),
 });
 
 export type Config = {
@@ -28,6 +29,8 @@ export type Config = {
   devEmail: string;
   porta: number;
   host: string;
+  /** Pasta com cnt-organiza.apk e versao.json (fora do site estático: download só logado). */
+  apkDir: string;
 };
 
 /** Lê e valida as variáveis de ambiente. Lança listando todas as que faltam ou são inválidas. */
@@ -46,5 +49,6 @@ export function carregarConfig(env: NodeJS.ProcessEnv): Config {
     devEmail: e.DEV_EMAIL,
     porta: e.PORTA,
     host: e.HOST,
+    apkDir: e.APK_DIR,
   };
 }

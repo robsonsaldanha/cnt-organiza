@@ -3,6 +3,7 @@ import Fastify, { type FastifyInstance } from "fastify";
 import { ZodError } from "zod";
 import type { Contexto } from "./contexto.js";
 import { ErroApi } from "./erros.js";
+import { rotasApp } from "./modulos/app/rotas.js";
 import { rotasAuth } from "./modulos/auth/rotas.js";
 import { rotasAvisos } from "./modulos/avisos/rotas.js";
 import { rotasAtivacao } from "./modulos/dev/ativacao.js";
@@ -77,6 +78,7 @@ export function criarApp(deps: Deps): FastifyInstance {
   // Limite só onde a rota pede (config.rateLimit); chave = IP.
   void app.register(rateLimit, { global: false });
   void app.register(async (rotas) => {
+    rotasApp(rotas, deps.ctx);
     rotasAuth(rotas, deps.ctx);
     rotasAtivacao(rotas, deps.ctx);
     rotasAvisos(rotas, deps.ctx);
