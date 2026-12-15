@@ -3,11 +3,13 @@ import Fastify, { type FastifyInstance } from "fastify";
 import { ZodError } from "zod";
 import type { Contexto } from "./contexto.js";
 import { ErroApi } from "./erros.js";
+import { rotasApp } from "./modulos/app/rotas.js";
 import { rotasAuth } from "./modulos/auth/rotas.js";
 import { rotasAvisos } from "./modulos/avisos/rotas.js";
 import { rotasAtivacao } from "./modulos/dev/ativacao.js";
 import { rotasDev } from "./modulos/dev/rotas.js";
 import { rotasFamilias } from "./modulos/familias/rotas.js";
+import { rotasFinancas } from "./modulos/financas/index.js";
 import { rotasVisibilidade } from "./modulos/familias/visibilidade.js";
 
 export type Deps = { ctx: Contexto };
@@ -68,6 +70,12 @@ export function criarApp(deps: Deps): FastifyInstance {
     return reply.status(500).send({ erro: { codigo: "erro_interno", mensagem: "Erro interno." } });
   });
 
+  // Respostas da API trazem dados pessoais e financeiros: nenhum cache (navegador ou proxy) guarda.
+  app.addHook("onSend", async (req, reply, corpo) => {
+    if (req.url.startsWith("/api")) void reply.header("cache-control", "no-store");
+    return corpo;
+  });
+
   app.setNotFoundHandler((_req, reply) =>
     reply.status(404).send({ erro: { codigo: "nao_encontrado", mensagem: "Não encontrado." } }),
   );
@@ -77,12 +85,14 @@ export function criarApp(deps: Deps): FastifyInstance {
   // Limite só onde a rota pede (config.rateLimit); chave = IP.
   void app.register(rateLimit, { global: false });
   void app.register(async (rotas) => {
+    rotasApp(rotas, deps.ctx);
     rotasAuth(rotas, deps.ctx);
     rotasAtivacao(rotas, deps.ctx);
     rotasAvisos(rotas, deps.ctx);
     rotasDev(rotas, deps.ctx);
     rotasFamilias(rotas, deps.ctx);
     rotasVisibilidade(rotas, deps.ctx);
+    rotasFinancas(rotas, deps.ctx);
   });
 
   return app;

@@ -22,6 +22,12 @@ describe("schema", () => {
       "sessao",
       "ativacao_dev",
       "auditoria",
+      "categoria",
+      "conta",
+      "cartao_repasse",
+      "lancamento",
+      "conta_pagar",
+      "sugestao",
     ]) {
       expect(nomes).toContain(t);
     }

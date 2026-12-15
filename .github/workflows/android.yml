@@ -1,0 +1,95 @@
+name: APK Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "apps/mobile/**"
+      - "packages/ui/**"
+      - "packages/shared/**"
+      - ".github/workflows/android.yml"
+  pull_request:
+    paths:
+      - "apps/mobile/**"
+      - "packages/ui/**"
+      - "packages/shared/**"
+      - ".github/workflows/android.yml"
+
+concurrency:
+  group: apk-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - run: npm ci
+
+      - name: Gerar projeto Android (Expo prebuild)
+        working-directory: apps/mobile
+        env:
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
+        run: npx expo prebuild --platform android --no-install --clean
+
+      - name: Compilar APK
+        working-directory: apps/mobile/android
+        env:
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+
+      # Sem chave aqui: este job roda npm ci e Gradle (código de dependências).
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-sem-assinatura
+          path: apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 3
+
+  assinar:
+    # Só fora de PR, num job que não instala nem executa nada do projeto: a chave nunca
+    # fica na mesma máquina que rodou scripts de dependências.
+    if: github.event_name != 'pull_request'
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk-sem-assinatura
+
+      - name: Assinar com a chave do projeto
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_SENHA: ${{ secrets.ANDROID_KEYSTORE_SENHA }}
+        run: |
+          set -euo pipefail
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/organiza.p12"
+          "$BT/zipalign" -f -p 4 app-release.apk "$RUNNER_TEMP/alinhado.apk"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/organiza.p12" --ks-type PKCS12 --ks-key-alias organiza \
+            --ks-pass env:KEYSTORE_SENHA --key-pass env:KEYSTORE_SENHA \
+            --out cnt-organiza.apk "$RUNNER_TEMP/alinhado.apk"
+          "$BT/apksigner" verify --print-certs cnt-organiza.apk | head -3
+          rm -f "$RUNNER_TEMP/organiza.p12"
+          echo "versao=${{ github.run_number }}" > cnt-organiza.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cnt-organiza-apk
+          path: |
+            cnt-organiza.apk
+            cnt-organiza.txt
+          retention-days: 30

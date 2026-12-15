@@ -3,6 +3,7 @@ import {
   boolean,
   char,
   customType,
+  date,
   datetime,
   index,
   int,
@@ -11,6 +12,18 @@ import {
   uniqueIndex,
   varchar,
 } from "drizzle-orm/mysql-core";
+import {
+  BANCOS,
+  ESCOPOS,
+  METODOS,
+  ORIGENS,
+  RECORRENCIAS,
+  STATUS_CONTA_PAGAR,
+  STATUS_SUGESTAO,
+  TIPOS_CATEGORIA,
+  TIPOS_CONTA,
+  TIPOS_LANCAMENTO,
+} from "../modulos/financas/listas.js";
 
 /** Coluna binária para dados cifrados (Buffer). */
 const cifrado = customType<{ data: Buffer; driverData: Buffer; config: { tamanho?: "medio" } }>({
@@ -158,5 +171,142 @@ export const auditoria = mysqlTable(
   (t) => [
     index("auditoria_familia_quando").on(t.familiaId, t.quando),
     index("auditoria_usuario_quando").on(t.usuarioId, t.quando),
+  ],
+);
+
+// ---------------------------------------------------------------- Finanças (Fase 4)
+
+export const categoria = mysqlTable(
+  "categoria",
+  {
+    id: id(),
+    familiaId: char("familia_id", { length: 36 }).notNull(),
+    nomeCifrado: cifrado("nome_cifrado").notNull(),
+    tipo: mysqlEnum("tipo", TIPOS_CATEGORIA).notNull(),
+    icone: varchar("icone", { length: 40 }).notNull(),
+    cor: varchar("cor", { length: 9 }).notNull(),
+    ordem: int("ordem").notNull().default(0),
+    ...rastreio,
+  },
+  (t) => [index("categoria_familia").on(t.familiaId)],
+);
+
+export const conta = mysqlTable(
+  "conta",
+  {
+    id: id(),
+    familiaId: char("familia_id", { length: 36 }).notNull(),
+    donoMembroId: char("dono_membro_id", { length: 36 }).notNull(),
+    conjunta: boolean("conjunta").notNull().default(false),
+    tipo: mysqlEnum("tipo", TIPOS_CONTA).notNull(),
+    banco: mysqlEnum("banco", BANCOS).notNull(),
+    nomeCifrado: cifrado("nome_cifrado").notNull(),
+    saldoInicialCifrado: cifrado("saldo_inicial_cifrado").notNull(),
+    limiteCifrado: cifrado("limite_cifrado"),
+    diaFechamento: int("dia_fechamento"),
+    diaVencimento: int("dia_vencimento"),
+    ...rastreio,
+  },
+  (t) => [index("conta_familia").on(t.familiaId)],
+);
+
+export const cartaoRepasse = mysqlTable(
+  "cartao_repasse",
+  {
+    id: id(),
+    familiaId: char("familia_id", { length: 36 }).notNull(),
+    contaId: char("conta_id", { length: 36 }).notNull(),
+    membroId: char("membro_id", { length: 36 }).notNull(),
+    limiteCifrado: cifrado("limite_cifrado").notNull(),
+    ...rastreio,
+  },
+  (t) => [uniqueIndex("cartao_repasse_conta_membro").on(t.contaId, t.membroId)],
+);
+
+export const lancamento = mysqlTable(
+  "lancamento",
+  {
+    id: id(),
+    familiaId: char("familia_id", { length: 36 }).notNull(),
+    membroId: char("membro_id", { length: 36 }).notNull(),
+    tipo: mysqlEnum("tipo", TIPOS_LANCAMENTO).notNull(),
+    valorCifrado: cifrado("valor_cifrado").notNull(),
+    data: date("data", { mode: "string" }).notNull(),
+    descricaoCifrado: cifrado("descricao_cifrado"),
+    favorecidoCifrado: cifrado("favorecido_cifrado"),
+    categoriaId: char("categoria_id", { length: 36 }),
+    contaId: char("conta_id", { length: 36 }),
+    contaDestinoId: char("conta_destino_id", { length: 36 }),
+    escopo: mysqlEnum("escopo", ESCOPOS).notNull(),
+    metodo: mysqlEnum("metodo", METODOS),
+    pagoPorMembroId: char("pago_por_membro_id", { length: 36 }),
+    origem: mysqlEnum("origem", ORIGENS).notNull(),
+    parcelaNumero: int("parcela_numero"),
+    parcelaTotal: int("parcela_total"),
+    grupoId: char("grupo_id", { length: 36 }),
+    contaPagarId: char("conta_pagar_id", { length: 36 }),
+    ...rastreio,
+  },
+  (t) => [
+    index("lancamento_familia_data").on(t.familiaId, t.data),
+    index("lancamento_conta").on(t.contaId),
+    index("lancamento_conta_destino").on(t.contaDestinoId),
+    index("lancamento_grupo").on(t.grupoId),
+  ],
+);
+
+export const contaPagar = mysqlTable(
+  "conta_pagar",
+  {
+    id: id(),
+    familiaId: char("familia_id", { length: 36 }).notNull(),
+    membroId: char("membro_id", { length: 36 }).notNull(),
+    descricaoCifrado: cifrado("descricao_cifrado").notNull(),
+    favorecidoCifrado: cifrado("favorecido_cifrado"),
+    categoriaId: char("categoria_id", { length: 36 }),
+    /** Nulo = valor a definir. */
+    valorCifrado: cifrado("valor_cifrado"),
+    vencimento: date("vencimento", { mode: "string" }).notNull(),
+    status: mysqlEnum("status", STATUS_CONTA_PAGAR).notNull().default("pendente"),
+    recorrencia: mysqlEnum("recorrencia", RECORRENCIAS).notNull().default("nenhuma"),
+    grupoId: char("grupo_id", { length: 36 }),
+    parcelaNumero: int("parcela_numero"),
+    parcelaTotal: int("parcela_total"),
+    contaId: char("conta_id", { length: 36 }),
+    metodo: mysqlEnum("metodo", METODOS),
+    pagoPorMembroId: char("pago_por_membro_id", { length: 36 }),
+    escopo: mysqlEnum("escopo", ESCOPOS).notNull(),
+    lancamentoId: char("lancamento_id", { length: 36 }),
+    lembreteDias: int("lembrete_dias").notNull().default(2),
+    ...rastreio,
+  },
+  (t) => [
+    index("conta_pagar_familia_vencimento").on(t.familiaId, t.vencimento),
+    index("conta_pagar_grupo").on(t.grupoId),
+  ],
+);
+
+export const sugestao = mysqlTable(
+  "sugestao",
+  {
+    id: id(),
+    familiaId: char("familia_id", { length: 36 }).notNull(),
+    membroId: char("membro_id", { length: 36 }).notNull(),
+    banco: mysqlEnum("banco", BANCOS).notNull(),
+    tipo: mysqlEnum("tipo", TIPOS_CATEGORIA).notNull(),
+    valorCifrado: cifrado("valor_cifrado").notNull(),
+    estabelecimentoCifrado: cifrado("estabelecimento_cifrado").notNull(),
+    dataHora: quando("data_hora").notNull(),
+    contaId: char("conta_id", { length: 36 }),
+    status: mysqlEnum("status", STATUS_SUGESTAO).notNull().default("pendente"),
+    lancamentoId: char("lancamento_id", { length: 36 }),
+    contaPagarId: char("conta_pagar_id", { length: 36 }),
+    /** HMAC de banco + valor + janela de 10 min + conta: a mesma notificação não vira duas. */
+    chaveDedup: char("chave_dedup", { length: 64 }).notNull(),
+    ...rastreio,
+  },
+  (t) => [
+    uniqueIndex("sugestao_familia_dedup").on(t.familiaId, t.chaveDedup),
+    index("sugestao_familia_status").on(t.familiaId, t.status),
   ],
 );

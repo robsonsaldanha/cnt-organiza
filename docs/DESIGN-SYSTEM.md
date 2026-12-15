@@ -16,14 +16,32 @@ Tokens portados (nomes mantidos, sem o prefixo `--cnt-`):
 - Tipografia, espaçamento, raio, sombra, movimento (de `_fundacao/nucleo/tokens.css`).
 - Tema `auto` segue o sistema.
 
-## Componentes previstos (Fase 3)
+## Componentes (`packages/ui`)
 
-Tab bar inferior com blur · navegação em pilha com gesto de voltar · large titles · listas agrupadas (inset grouped) · toggle iOS · folha (bottom sheet) com alça · swipe-to-action em linhas (editar/excluir) · haptics · campos e teclado numérico de valor · selos de status.
+| Componente | Uso |
+|---|---|
+| `ProvedorTema`, `useTema()` | Tema claro/escuro seguindo o sistema; `cor` = paleta ativa |
+| `Tela` | Tela com large title, ação à direita, puxar para atualizar, largura máxima 720 (web) |
+| `Grupo`, `Linha` | Lista agrupada inset; linha com ícone em quadrado colorido, subtítulo, valor, seta, ação destrutiva |
+| `Botao` | Estilos `cheio`, `tingido`, `simples`, `perigo`; estado carregando |
+| `Campo` | Campo com rótulo, ajuda e erro |
+| `Interruptor` | Toggle iOS (verde) |
+| `Selo` | Selo de status por tom |
+| `Folha` | Bottom sheet com alça, "Cancelar" e ação; na web vira painel centralizado |
+| `Segmentos` | Controle segmentado |
+| `Carregando`, `Vazio`, `Faixa` | Estados de carregamento, vazio e faixa de aviso (info/alerta/perigo/sucesso) |
+| `Texto` | Escala tipográfica iOS (`titulo1`, `destaque`, `corpo`, `nota`...) |
+
+No app (`apps/mobile/src/componentes`): `Seletor` (lista de escolha numa folha), `CampoLinha`/`CampoValor` (campos em linha e valor grande em R$), `FormLancamento`, `FormContaPagar`, `SeletorMes`, `BotaoMais`, `SenhaTemporaria`.
+
+## Navegação
+
+Tab bar inferior (Início, Lançamentos, A confirmar com contador, A pagar, Ajustes) e pilha com gesto de voltar para as telas internas (contas, categorias, usuários, visibilidade, notificações, painel de suporte).
 
 ## Web
 
-Mesmo visual; em tela larga, painéis (dev, usuários) usam layout de desktop com sidebar inspirada no `base-sidebar` do cnt-front-end.
+Mesmo visual e mesmo código (react-native-web). Telas centralizadas com largura máxima; o painel de suporte usa 980 px.
 
 ## Estado
 
-Planejado (Fase 3).
+No ar (Fase 3).
