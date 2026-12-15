@@ -77,9 +77,12 @@ function finalCartao(texto: string): string | null {
   return /final\s*(\d{4})/i.exec(texto)?.[1] ?? null;
 }
 
-const RECEITA = /(recebeu|recebid[oa]|recebemos|entrou|cr[eé]dito em conta|caiu na sua conta|dep[oó]sito recebido|estorno|reembolso|devolu[cç][aã]o)/i;
-const DESPESA = /(compra|pagou|pagamento|enviad[oa]|enviou|transfer[eê]ncia enviada|saque|d[eé]bito|debitad[oa]|pix (enviado|realizado|feito)|fatura paga)/i;
-const IGNORAR = /(fatura (fechou|fechada|dispon[ií]vel|vence)|limite (dispon[ií]vel|aumentou)|oferta|cashback dispon[ií]vel|empr[eé]stimo pr[eé]-aprovado|investimento|rendeu|token|c[oó]digo de (seguran[cç]a|verifica[cç][aã]o)|tentativa (de compra )?(negada|recusada)|n[aã]o aprovad[ao]|recusad[ao])/i;
+const RECEITA =
+  /(recebeu|recebid[oa]|recebemos|entrou|cr[eé]dito em conta|caiu na sua conta|dep[oó]sito recebido|estorno|reembolso|devolu[cç][aã]o)/i;
+const DESPESA =
+  /(compra|pagou|pagamento|enviad[oa]|enviou|transfer[eê]ncia enviada|saque|d[eé]bito|debitad[oa]|pix (enviado|realizado|feito)|fatura paga)/i;
+const IGNORAR =
+  /(fatura (fechou|fechada|dispon[ií]vel|vence)|limite (dispon[ií]vel|aumentou)|oferta|cashback dispon[ií]vel|empr[eé]stimo pr[eé]-aprovado|investimento|rendeu|token|c[oó]digo de (seguran[cç]a|verifica[cç][aã]o)|tentativa (de compra )?(negada|recusada)|n[aã]o aprovad[ao]|recusad[ao])/i;
 
 function metodoDe(texto: string): MetodoLido | null {
   const t = sem(texto);
@@ -98,10 +101,25 @@ const PADROES_ESTABELECIMENTO: Record<BancoLido, RegExp[]> = {
     /transfer[eê]ncia de R\$\s?[\d.,]+ de (.+?)(?:\.|$)/i,
     /\b(?:para|a) (.+?)(?: foi| com sucesso|\.|$)/i,
   ],
-  itau: [/ em (.+?)(?: em \d{1,2}\/| [àa]s |\.|$)/i, /recebido de (.+?)(?: no valor|\.|$)/i, /para (.+?)(?: no valor|\.|$)/i],
-  mercado_pago: [/pagou R\$\s?[\d.,]+ (?:a|para|em) (.+?)(?:\.|$)/i, /recebeu R\$\s?[\d.,]+ de (.+?)(?:\.|$)/i, /para (.+?)(?:\.|$)/i],
-  c6: [/ em (.+?)(?: no cart[aã]o| em \d{1,2}\/|\.|$)/i, / de (?!R\$)(.+?)(?:\.|$)/i, /para (.+?)(?:\.|$)/i],
-  caixa: [/R\$\s?[\d.,]+\s+(?:em\s+)?([A-Z0-9*][A-Z0-9 *&.'-]{2,}?)(?:\s+\d{1,2}\/\d{1,2}| cart[aã]o|$)/, /(?:de|para) (.+?)(?:\.|$)/i],
+  itau: [
+    / em (.+?)(?: em \d{1,2}\/| [àa]s |\.|$)/i,
+    /recebido de (.+?)(?: no valor|\.|$)/i,
+    /para (.+?)(?: no valor|\.|$)/i,
+  ],
+  mercado_pago: [
+    /pagou R\$\s?[\d.,]+ (?:a|para|em) (.+?)(?:\.|$)/i,
+    /recebeu R\$\s?[\d.,]+ de (.+?)(?:\.|$)/i,
+    /para (.+?)(?:\.|$)/i,
+  ],
+  c6: [
+    / em (.+?)(?: no cart[aã]o| em \d{1,2}\/|\.|$)/i,
+    / de (?!R\$)(.+?)(?:\.|$)/i,
+    /para (.+?)(?:\.|$)/i,
+  ],
+  caixa: [
+    /R\$\s?[\d.,]+\s+(?:em\s+)?([A-Z0-9*][A-Z0-9 *&.'-]{2,}?)(?:\s+\d{1,2}\/\d{1,2}| cart[aã]o|$)/,
+    /(?:de|para) (.+?)(?:\.|$)/i,
+  ],
   outro: [/ em (.+?)(?:\.|$)/i, /para (.+?)(?:\.|$)/i, / de (?!R\$)(.+?)(?:\.|$)/i],
 };
 
@@ -118,7 +136,12 @@ export function lerNotificacao(n: Notificacao): Leitura | null {
 
   const ehReceita = RECEITA.test(texto);
   const ehDespesa = DESPESA.test(texto);
-  const tipo: TipoLido | null = ehReceita && !/(compra|pagou|enviou|enviad)/i.test(texto) ? "receita" : ehDespesa ? "despesa" : null;
+  const tipo: TipoLido | null =
+    ehReceita && !/(compra|pagou|enviou|enviad)/i.test(texto)
+      ? "receita"
+      : ehDespesa
+        ? "despesa"
+        : null;
 
   let estabelecimento: string | null = null;
   for (const re of PADROES_ESTABELECIMENTO[banco]) {
