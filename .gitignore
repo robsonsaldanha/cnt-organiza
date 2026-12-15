@@ -8,6 +8,7 @@ _privado/
 *.keystore
 *.jks
 *.pem
+!apps/mobile/certs/certificate.pem
 *.p12
 
 # Dependências e builds
