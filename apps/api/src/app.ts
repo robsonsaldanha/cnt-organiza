@@ -1,9 +1,13 @@
+import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance } from "fastify";
 import { ZodError } from "zod";
-import type { Config } from "./config.js";
+import type { Contexto } from "./contexto.js";
 import { ErroApi } from "./erros.js";
+import { rotasAuth } from "./modulos/auth/rotas.js";
+import { rotasAvisos } from "./modulos/avisos/rotas.js";
+import { rotasAtivacao } from "./modulos/dev/ativacao.js";
 
-export type Deps = { config: Config };
+export type Deps = { ctx: Contexto };
 
 /** Monta a aplicação Fastify com todas as rotas. Não abre porta: use listen() fora. */
 export function criarApp(deps: Deps): FastifyInstance {
@@ -48,6 +52,13 @@ export function criarApp(deps: Deps): FastifyInstance {
 
   app.get("/api/saude", async () => ({ ok: true }));
 
-  void deps;
+  // Limite só onde a rota pede (config.rateLimit); chave = IP.
+  void app.register(rateLimit, { global: false });
+  void app.register(async (rotas) => {
+    rotasAuth(rotas, deps.ctx);
+    rotasAtivacao(rotas, deps.ctx);
+    rotasAvisos(rotas, deps.ctx);
+  });
+
   return app;
 }

@@ -1,4 +1,5 @@
 import { eq, isNull, type SQL } from "drizzle-orm";
+import type { MySqlColumn } from "drizzle-orm/mysql-core";
 import { registrarAuditoria } from "./auditoria.js";
 import type { Db } from "./db/cliente.js";
 import { aviso, familia, membro, usuario, visibilidade } from "./db/schema.js";
@@ -8,7 +9,7 @@ import { erros } from "./erros.js";
 export const TABELAS_DOMINIO = { usuario, familia, membro, visibilidade, aviso } as const;
 export type NomeTabelaDominio = keyof typeof TABELAS_DOMINIO;
 
-type ComExclusao = { excluidoEm: (typeof membro)["excluidoEm"] };
+type ComExclusao = { excluidoEm: MySqlColumn };
 
 /** Condição padrão de leitura: esconde o que foi excluído. */
 export function naoExcluido(tabela: ComExclusao): SQL {
