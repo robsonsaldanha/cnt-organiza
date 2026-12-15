@@ -1,0 +1,50 @@
+import { z } from "zod";
+
+const base64DeBytes = (nome: string, minimo: number, exato = false) =>
+  z
+    .string({ error: `${nome} ausente` })
+    .transform((v) => Buffer.from(v, "base64"))
+    .refine((b) => (exato ? b.length === minimo : b.length >= minimo), {
+      message: `${nome} deve ter ${exato ? "" : "pelo menos "}${minimo} bytes em base64`,
+    });
+
+const esquema = z.object({
+  DATABASE_URL: z
+    .string({ error: "DATABASE_URL ausente" })
+    .startsWith("mysql://", "DATABASE_URL deve começar com mysql://"),
+  CHAVE_MESTRA: base64DeBytes("CHAVE_MESTRA", 32, true),
+  CHAVE_HMAC: base64DeBytes("CHAVE_HMAC", 32, true),
+  JWT_SEGREDO: base64DeBytes("JWT_SEGREDO", 32),
+  DEV_EMAIL: z.email({ error: "DEV_EMAIL ausente ou inválido" }),
+  PORTA: z.coerce.number().int().positive().default(4100),
+  HOST: z.string().default("127.0.0.1"),
+});
+
+export type Config = {
+  databaseUrl: string;
+  chaveMestra: Buffer;
+  chaveHmac: Buffer;
+  jwtSegredo: Buffer;
+  devEmail: string;
+  porta: number;
+  host: string;
+};
+
+/** Lê e valida as variáveis de ambiente. Lança listando todas as que faltam ou são inválidas. */
+export function carregarConfig(env: NodeJS.ProcessEnv): Config {
+  const r = esquema.safeParse(env);
+  if (!r.success) {
+    const problemas = r.error.issues.map((i) => `${String(i.path[0])}: ${i.message}`).join("; ");
+    throw new Error(`Configuração inválida — ${problemas}`);
+  }
+  const e = r.data;
+  return {
+    databaseUrl: e.DATABASE_URL,
+    chaveMestra: e.CHAVE_MESTRA,
+    chaveHmac: e.CHAVE_HMAC,
+    jwtSegredo: e.JWT_SEGREDO,
+    devEmail: e.DEV_EMAIL,
+    porta: e.PORTA,
+    host: e.HOST,
+  };
+}

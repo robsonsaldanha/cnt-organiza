@@ -14,7 +14,8 @@
     "test": "npm test --workspaces --if-present",
     "lint": "eslint . && prettier --check \"**/*.{ts,tsx,js,mjs,json}\"",
     "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json}\"",
-    "verificar": "node scripts/verificar-links.mjs && node scripts/verificar-skills.mjs"
+    "verificar": "node scripts/verificar-links.mjs && node scripts/verificar-skills.mjs",
+    "typecheck": "npm run typecheck --workspaces --if-present"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

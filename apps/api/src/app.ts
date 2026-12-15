@@ -1,0 +1,55 @@
+import Fastify, { type FastifyInstance } from "fastify";
+import { ZodError } from "zod";
+import type { Config } from "./config.js";
+import { ErroApi } from "./erros.js";
+
+export type Deps = { config: Config };
+
+/** Monta a aplicação Fastify com todas as rotas. Não abre porta: use listen() fora. */
+export function criarApp(deps: Deps): FastifyInstance {
+  const app = Fastify({
+    logger:
+      process.env.NODE_ENV === "test" || process.env.VITEST
+        ? false
+        : { redact: ["req.headers.authorization", "req.body", "res.body"] },
+    trustProxy: true,
+  });
+
+  app.setErrorHandler((erro, _req, reply) => {
+    if (erro instanceof ErroApi) {
+      return reply
+        .status(erro.status)
+        .send({ erro: { codigo: erro.codigo, mensagem: erro.message } });
+    }
+    if (erro instanceof ZodError) {
+      return reply
+        .status(400)
+        .send({ erro: { codigo: "dados_invalidos", mensagem: "Dados inválidos." } });
+    }
+    const status = (erro as { statusCode?: number }).statusCode;
+    if (status === 429) {
+      return reply
+        .status(429)
+        .send({
+          erro: { codigo: "muitas_tentativas", mensagem: "Muitas tentativas. Aguarde um pouco." },
+        });
+    }
+    if (status && status < 500) {
+      return reply
+        .status(status)
+        .send({ erro: { codigo: "dados_invalidos", mensagem: "Requisição inválida." } });
+    }
+    const e = erro instanceof Error ? erro : new Error(String(erro));
+    app.log.error({ err: { message: e.message, stack: e.stack } }, "erro interno");
+    return reply.status(500).send({ erro: { codigo: "erro_interno", mensagem: "Erro interno." } });
+  });
+
+  app.setNotFoundHandler((_req, reply) =>
+    reply.status(404).send({ erro: { codigo: "nao_encontrado", mensagem: "Não encontrado." } }),
+  );
+
+  app.get("/api/saude", async () => ({ ok: true }));
+
+  void deps;
+  return app;
+}
