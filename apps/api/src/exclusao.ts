@@ -2,11 +2,35 @@ import { eq, isNull, type SQL } from "drizzle-orm";
 import type { MySqlColumn } from "drizzle-orm/mysql-core";
 import { registrarAuditoria } from "./auditoria.js";
 import type { Db } from "./db/cliente.js";
-import { aviso, familia, membro, usuario, visibilidade } from "./db/schema.js";
+import {
+  aviso,
+  cartaoRepasse,
+  categoria,
+  conta,
+  contaPagar,
+  familia,
+  lancamento,
+  membro,
+  sugestao,
+  usuario,
+  visibilidade,
+} from "./db/schema.js";
 import { erros } from "./erros.js";
 
 /** Tabelas de domínio que aceitam exclusão lógica e reativação. */
-export const TABELAS_DOMINIO = { usuario, familia, membro, visibilidade, aviso } as const;
+export const TABELAS_DOMINIO = {
+  usuario,
+  familia,
+  membro,
+  visibilidade,
+  aviso,
+  categoria,
+  conta,
+  cartao_repasse: cartaoRepasse,
+  lancamento,
+  conta_pagar: contaPagar,
+  sugestao,
+} as const;
 export type NomeTabelaDominio = keyof typeof TABELAS_DOMINIO;
 
 type ComExclusao = { excluidoEm: MySqlColumn };

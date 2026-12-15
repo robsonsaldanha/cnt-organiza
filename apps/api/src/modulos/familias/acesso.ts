@@ -2,11 +2,11 @@ import { and, eq } from "drizzle-orm";
 import type { FastifyRequest } from "fastify";
 import { registrarAuditoria } from "../../auditoria.js";
 import { ipHash, usuarioDe, type Contexto } from "../../contexto.js";
-import { familia, membro } from "../../db/schema.js";
+import { familia, membro, type Papel } from "../../db/schema.js";
 import { erros } from "../../erros.js";
 import { naoExcluido } from "../../exclusao.js";
 
-export type Acesso = { membroId?: string; viaDev: boolean; chave: Buffer };
+export type Acesso = { membroId?: string; papel?: Papel; viaDev: boolean; chave: Buffer };
 
 /**
  * Garante que o usuário pode agir na família. Dev passa sempre e o acesso é auditado.
@@ -45,5 +45,5 @@ export async function acessoFamilia(
     .where(and(eq(membro.familiaId, familiaId), eq(membro.usuarioId, u.id), naoExcluido(membro)));
   if (!m) throw erros.proibido();
   if (exige === "admin_familia" && m.papel !== "admin_familia") throw erros.proibido();
-  return { membroId: m.id, viaDev: false, chave };
+  return { membroId: m.id, papel: m.papel, viaDev: false, chave };
 }

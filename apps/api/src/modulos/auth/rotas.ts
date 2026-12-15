@@ -140,14 +140,24 @@ export function rotasAuth(app: FastifyInstance, ctx: Contexto) {
     const logado = usuarioDe(req);
     const [u] = await ctx.db.select().from(usuario).where(eq(usuario.id, logado.id));
     const vinculos = await ctx.db
-      .select({ familiaId: familia.id, nome: familia.nomeCifrado, papel: membro.papel })
+      .select({
+        familiaId: familia.id,
+        nome: familia.nomeCifrado,
+        papel: membro.papel,
+        membroId: membro.id,
+      })
       .from(membro)
       .innerJoin(familia, eq(familia.id, membro.familiaId))
       .where(and(eq(membro.usuarioId, logado.id), naoExcluido(membro), naoExcluido(familia)));
     const familias = [];
     for (const v of vinculos) {
       const chave = await ctx.chaves.daFamilia(v.familiaId);
-      familias.push({ id: v.familiaId, nome: decifrar(chave, v.nome), papel: v.papel });
+      familias.push({
+        id: v.familiaId,
+        nome: decifrar(chave, v.nome),
+        papel: v.papel,
+        membroId: v.membroId,
+      });
     }
     return {
       id: logado.id,

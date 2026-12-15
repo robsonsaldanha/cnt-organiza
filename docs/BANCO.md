@@ -18,6 +18,7 @@ Ferramenta de migração: **Drizzle Kit** (`apps/api/drizzle/`). Schema em `apps
 - **Colunas cifradas** terminam em `_cifrado` (`VARBINARY(2048)`, ou `MEDIUMBLOB` na auditoria), contendo `versao(1) | iv(12) | tag(16) | dado`.
 - Colunas de busca sobre dado cifrado terminam em `_hash` (HMAC).
 - Toda escrita grava linha em `auditoria`.
+- **Dinheiro:** sempre inteiro em centavos, cifrado como texto (`valor_cifrado`); somas e saldos são calculados na API.
 
 ## Tabelas
 
@@ -31,6 +32,12 @@ Ferramenta de migração: **Drizzle Kit** (`apps/api/drizzle/`). Schema em `apps
 | `sessao` | Refresh tokens (hash SHA-256), rotação e revogação |
 | `ativacao_dev` | Códigos de ativação da conta dev (hash, validade, uso único) |
 | `auditoria` | Quem fez o quê, quando; antes/depois cifrados |
+| `categoria` | Categorias de despesa/receita da família: nome cifrado, ícone (estilo SF Symbols), cor, ordem. Família nova recebe a lista padrão |
+| `conta` | Contas e cartões: dono (`membro`), `conjunta`, tipo, banco, nome e saldo inicial cifrados; cartão: limite cifrado, dias de fechamento e vencimento |
+| `cartao_repasse` | Cartão repassado a outro membro com limite próprio (cifrado); único por cartão + membro |
+| `lancamento` | Despesa, receita ou transferência: valor, descrição e favorecido cifrados, `data` (`DATE`, em claro para filtro por mês), categoria, conta(s), escopo, método, origem, parcela/grupo, conta a pagar de origem |
+| `conta_pagar` | Contas a pagar: descrição, favorecido e valor cifrados (valor nulo = a definir), vencimento, status, recorrência/parcelas (grupo), lançamento gerado ao pagar |
+| `sugestao` | Gasto/recebimento vindo de notificação, aguardando confirmação humana; `chave_dedup` (HMAC de banco + valor + janela de 10 min + conta) única por família |
 
 ## Testes de integração
 
@@ -54,3 +61,4 @@ Use a skill `organiza-banco`: backup antes, migração versionada, aplicar, regi
 | Data | Migração | Descrição |
 |---|---|---|
 | 2026-12-15 | `0000_inicial` | Tabelas da Fase 2: usuario, familia, membro, visibilidade, aviso, sessao, ativacao_dev, auditoria |
+| 2026-12-15 | `0001_financas` | Tabelas da Fase 4 (só `CREATE TABLE`/`CREATE INDEX`): categoria, conta, cartao_repasse, lancamento, conta_pagar, sugestao |
