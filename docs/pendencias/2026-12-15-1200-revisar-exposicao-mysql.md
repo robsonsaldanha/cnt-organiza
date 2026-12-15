@@ -12,10 +12,14 @@ fechada_em:
 
 O MySQL da VPS é compartilhado com outros sistemas. Antes de colocar dados do CNT Organiza nele, a exposição de rede precisa ser revisada. Detalhes técnicos ficam fora do repo (público), em `_privado/`.
 
+## Decisões do Robson (2026-12-15)
+
+- **Nenhum sistema conecta no MySQL de fora da VPS.**
+- **Proibido alterar qualquer configuração do MySQL** (outros sistemas dependem dele).
+
 ## O que precisa ser feito
 
-1. Revisar, com o Robson, a exposição de rede do MySQL e quais sistemas dependem dela.
-2. Restringir ao mínimo necessário (firewall/bind) sem quebrar os outros sistemas.
-3. Independente disso: o usuário MySQL do CNT Organiza é só `@'localhost'`.
+1. Usuário MySQL do CNT Organiza só `@'localhost'`, privilégios só no banco do projeto (não altera configuração do MySQL).
+2. Opção que não toca o MySQL: regra de firewall da VPS bloqueando o acesso externo à porta — **aguarda aprovação do Robson**.
 
 ## Resolução
