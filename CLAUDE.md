@@ -19,7 +19,7 @@ App de organização pessoal e familiar (finanças, rotinas, tarefas). App Andro
 
 - Monorepo **npm workspaces**: `apps/api` (Node + TypeScript + Fastify + Drizzle + MySQL), `apps/mobile` (Expo + Expo Router, Android e web), `packages/ui` (design system iOS), `packages/shared` (tipos, schemas Zod, leitores de notificação).
 - Testes: Vitest. Lint: ESLint + Prettier. CI: GitHub Actions.
-- Servidor: VPS acessada por `ssh vps` (host/porta na config SSH local). MySQL já existente; banco e usuário **exclusivos** deste projeto, usuário MySQL só `@'localhost'`. Não alterar configuração global do MySQL (outros sistemas usam).
+- Servidor: VPS acessada por `ssh vps` (host/porta na config SSH local). MySQL já existente; banco e usuário **exclusivos** deste projeto, usuário MySQL só `@'localhost'`. **Proibido alterar qualquer configuração do MySQL** (decisão do Robson: outros sistemas dependem dele).
 
 ## Comandos
 
