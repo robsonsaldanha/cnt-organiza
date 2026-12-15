@@ -23,6 +23,20 @@
       "output": "single",
       "bundler": "metro"
     },
-    "plugins": ["expo-router", "expo-status-bar", "expo-secure-store", "expo-font"]
+    "plugins": ["expo-router", "expo-status-bar", "expo-secure-store", "expo-font", "expo-updates"],
+    "updates": {
+      "codeSigningCertificate": "./certs/certificate.pem",
+      "codeSigningMetadata": {
+        "keyid": "main",
+        "alg": "rsa-v1_5-sha256"
+      },
+      "url": "https://organiza.cntoficial.com.br/api/app/atualizacoes",
+      "enabled": true,
+      "checkAutomatically": "NEVER",
+      "fallbackToCacheTimeout": 0
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    }
   }
 }

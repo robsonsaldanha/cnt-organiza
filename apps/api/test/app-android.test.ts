@@ -70,4 +70,15 @@ describe("distribuição do APK", () => {
         .statusCode,
     ).toBe(401);
   });
+
+  it("versão pública traz build e mínimo exigido", async () => {
+    await writeFile(join(pasta, "cnt-organiza.apk"), "apk");
+    await writeFile(
+      join(pasta, "versao.json"),
+      JSON.stringify({ versao: "0.1.0 (build 7)", build: 7, minimoBuild: 6 }),
+    );
+    const r = await amb.app.inject({ method: "GET", url: "/api/app/android/versao" });
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toEqual({ build: 7, minimoBuild: 6 });
+  });
 });

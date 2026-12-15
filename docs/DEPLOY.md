@@ -50,6 +50,16 @@ Gera o build (`expo export --platform web`), ajusta o HTML (idioma, cor do tema)
 - `versionCode` = número da execução do workflow.
 - Publicar o APK de uma execução: `bash scripts/publicar-apk.sh <id-da-execucao>` (baixa o artefato com `gh` e envia para a VPS com `versao.json`).
 - Download: tela **Ajustes › Baixar app** no site. A API (`/api/app/android`) entrega um link assinado de 5 minutos; sem login não baixa.
+- APK **obrigatório**: `bash scripts/publicar-apk.sh <id> --obrigatoria` (grava `minimoBuild`; o app abaixo dele bloqueia até instalar). Use quando a parte nativa mudou e o APK velho deixaria de funcionar com a API.
+
+## Atualizações do app (sem APK)
+
+Ver [ADR 0004](decisoes/0004-atualizacoes-do-app.md).
+
+- Mudou só código do app (`apps/mobile/src`, `packages/ui`, `packages/shared`)? Depois do merge na `main`: `bash scripts/publicar-ota.sh` (opcional: o app pergunta ao abrir) ou `bash scripts/publicar-ota.sh --obrigatoria --mensagem "texto"` (o app atualiza sozinho). Use obrigatória quando a versão anterior do app quebraria com a API nova.
+- Mudou parte nativa (dependência nativa nova, permissão, `app.json` de Android)? Suba `expo.version` no `app.json` **e** publique APK novo. Atualizações de código passam a valer só para o APK novo.
+- Arquivos na VPS: `/var/www/cnt-organiza-web/ota/<versão>/<id>/` (saída do `expo export` + `info.json`). Desfazer uma atualização: publique de novo o código anterior (`git switch --detach <commit>` e `publicar-ota.sh --obrigatoria`). Apagar a pasta não basta: quem já baixou fica nela.
+- Assinatura: certificado público em `apps/mobile/certs/certificate.pem`; chave privada **só** na VPS em `~/.config/cnt-organiza/ota-chave.pem` (`OTA_CHAVE_PRIVADA` no `.env` da API) e cópia em `_privado/ota-chaves/`.
 
 ## Procedimento
 

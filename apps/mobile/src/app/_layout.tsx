@@ -3,6 +3,7 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { Atualizador } from "../componentes/Atualizador";
 import { ProvedorSessao } from "../lib/sessao";
 
 function Navegacao() {
@@ -24,6 +25,7 @@ function Navegacao() {
     >
       <StatusBar style={escuro ? "light" : "dark"} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: cor.fundo } }} />
+      <Atualizador />
     </ThemeProvider>
   );
 }
