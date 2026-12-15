@@ -29,10 +29,10 @@ Cada arquivo aqui descreve **como uma parte do sistema funciona hoje**. Se o có
 
 | Mexeu em… | Atualize |
 |---|---|
-| `apps/api/src/auth/**`, senhas, sessões, cifra | `SEGURANCA.md`, `modulos/usuarios.md` |
+| `apps/api/src/modulos/auth/**`, senhas, sessões, cifra | `SEGURANCA.md`, `modulos/usuarios.md` |
 | Papéis, visibilidade, permissões | `PERMISSOES.md` |
 | Esquema do banco, migrações | `BANCO.md` |
-| `apps/api/src/financas/**`, telas de finanças | `modulos/financas.md` |
+| `apps/api/src/modulos/financas/**`, telas de finanças | `modulos/financas.md` |
 | Leitores de notificação, módulo nativo | `modulos/notificacoes-bancarias.md` |
 | Painel dev, auditoria, lixeira | `modulos/painel-dev.md` |
 | `packages/ui/**`, tokens, componentes | `DESIGN-SYSTEM.md` |

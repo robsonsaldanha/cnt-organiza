@@ -18,7 +18,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import { SenhaTemporaria } from "../../../componentes/SenhaTemporaria";
 import { Seletor } from "../../../componentes/Seletor";
 import { api, ErroApi } from "../../../lib/api";
-import { confirmar } from "../../../lib/dialogo";
+import { avisar, confirmar } from "../../../lib/dialogo";
 import { useSessao } from "../../../lib/sessao";
 import { useDados } from "../../../lib/useDados";
 
@@ -45,10 +45,32 @@ type ItemAuditoria = {
 type ItemLixeira = {
   entidade: string;
   id: string;
-  familiaId: string | null;
-  resumo: string;
+  familiaId: string;
   excluidoEm: string;
+  dados: Record<string, unknown> | null;
 };
+const ENTIDADES: { valor: string; rotulo: string }[] = [
+  { valor: "lancamento", rotulo: "Lançamentos" },
+  { valor: "conta_pagar", rotulo: "Contas a pagar" },
+  { valor: "conta", rotulo: "Contas e cartões" },
+  { valor: "categoria", rotulo: "Categorias" },
+  { valor: "sugestao", rotulo: "Sugestões" },
+  { valor: "membro", rotulo: "Membros" },
+  { valor: "visibilidade", rotulo: "Visibilidade" },
+  { valor: "cartao_repasse", rotulo: "Repasses de cartão" },
+];
+
+function resumoItem(i: ItemLixeira): string {
+  const d = i.dados ?? {};
+  const texto = [d.descricao, d.nome, d.estabelecimento, d.favorecido].find(
+    (v) => typeof v === "string" && v,
+  );
+  const valor =
+    typeof d.valorCentavos === "number"
+      ? ` · R$ ${(d.valorCentavos / 100).toFixed(2).replace(".", ",")}`
+      : "";
+  return `${(texto as string | undefined) ?? i.id.slice(0, 8)}${valor}`;
+}
 type Aba = "familias" | "auditoria" | "lixeira";
 
 const ACOES = [
@@ -125,7 +147,7 @@ function Familias() {
     } catch (e) {
       setMembro(null);
       setSenha(null);
-      alert(e instanceof ErroApi ? e.message : "Falhou.");
+      avisar("Não foi possível concluir", e instanceof ErroApi ? e.message : "Tente de novo.");
     }
   }
 
@@ -385,28 +407,48 @@ function Auditoria() {
 function Lixeira() {
   const familias = useDados(() => api<FamiliaDev[]>("/api/dev/familias"), []);
   const [familiaId, setFamiliaId] = useState<string | null>(null);
-  const q = familiaId ? `?familiaId=${familiaId}` : "";
+  const [entidade, setEntidade] = useState("lancamento");
+  const [pagina, setPagina] = useState(1);
+  const q = new URLSearchParams({
+    entidade,
+    pagina: String(pagina),
+    ...(familiaId ? { familiaId } : {}),
+  }).toString();
   const { dados, erro, carregando, recarregar } = useDados(
-    () => api<{ itens: ItemLixeira[] } | ItemLixeira[]>(`/api/dev/lixeira${q}`),
+    () => api<{ itens: ItemLixeira[]; temMais: boolean }>(`/api/dev/lixeira?${q}`),
     [q],
   );
-  const itens = Array.isArray(dados) ? dados : (dados?.itens ?? []);
+  const itens = dados?.itens ?? [];
   async function reativar(i: ItemLixeira) {
-    if (!(await confirmar("Reativar", `Reativar "${i.resumo}"?`, "Reativar"))) return;
+    if (!(await confirmar("Reativar", `Reativar "${resumoItem(i)}"?`, "Reativar"))) return;
     try {
       await api("/api/dev/reativar", { corpo: { entidade: i.entidade, id: i.id } });
       void recarregar();
     } catch (e) {
-      alert(e instanceof ErroApi ? e.message : "Falhou.");
+      avisar("Não foi possível reativar", e instanceof ErroApi ? e.message : "Tente de novo.");
     }
   }
   return (
     <>
       <Grupo titulo="Filtro">
         <Seletor
+          rotulo="Tipo"
+          valor={entidade}
+          aoMudar={(v) => {
+            if (v) {
+              setEntidade(v);
+              setPagina(1);
+            }
+          }}
+          opcoes={ENTIDADES}
+        />
+        <Seletor
           rotulo="Família"
           valor={familiaId}
-          aoMudar={setFamiliaId}
+          aoMudar={(v) => {
+            setFamiliaId(v);
+            setPagina(1);
+          }}
           opcoes={(familias.dados ?? []).map((f) => ({ valor: f.id, rotulo: f.nome }))}
           permitirNenhum="Todas"
           vazio="Todas"
@@ -418,13 +460,13 @@ function Lixeira() {
       ) : (
         <Grupo titulo="Excluídos" rodape="Nada é apagado de verdade. Só esta conta reativa.">
           {itens.length === 0 ? (
-            <Linha titulo="Lixeira vazia" />
+            <Linha titulo="Nada excluído aqui" />
           ) : (
             itens.map((i) => (
               <Linha
                 key={`${i.entidade}-${i.id}`}
-                titulo={i.resumo}
-                subtitulo={`${i.entidade} · excluído em ${new Date(i.excluidoEm).toLocaleString("pt-BR")}`}
+                titulo={resumoItem(i)}
+                subtitulo={`excluído em ${new Date(i.excluidoEm).toLocaleString("pt-BR")}`}
                 direita={
                   <Pressable onPress={() => reativar(i)} accessibilityRole="button" hitSlop={8}>
                     <Texto cor="primaria">Reativar</Texto>
@@ -435,6 +477,26 @@ function Lixeira() {
           )}
         </Grupo>
       )}
+      {pagina > 1 || dados?.temMais ? (
+        <View style={{ flexDirection: "row", gap: 12, margin: 16 }}>
+          <Botao
+            titulo="Anterior"
+            estilo="tingido"
+            largo={false}
+            style={{ flex: 1 }}
+            desativado={pagina <= 1}
+            aoTocar={() => setPagina((p) => p - 1)}
+          />
+          <Botao
+            titulo="Próxima"
+            estilo="tingido"
+            largo={false}
+            style={{ flex: 1 }}
+            desativado={!dados?.temMais}
+            aoTocar={() => setPagina((p) => p + 1)}
+          />
+        </View>
+      ) : null}
     </>
   );
 }

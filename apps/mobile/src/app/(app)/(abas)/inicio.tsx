@@ -20,11 +20,13 @@ import { atualizarContagem } from "../../../lib/contagem";
 import { financas, type Totais } from "../../../lib/financas";
 import { mesAtual, reais } from "../../../lib/formato";
 import { useSessao } from "../../../lib/sessao";
+import { useCadastros } from "../../../lib/useCadastros";
 import { useDados } from "../../../lib/useDados";
 
 export default function Inicio() {
   const { familia, eu } = useSessao();
   const { cor } = useTema();
+  const { categorias } = useCadastros();
   const [mes, setMes] = useState(mesAtual());
   const [visao, setVisao] = useState<"familia" | "individual">("familia");
   const [novo, setNovo] = useState(false);
@@ -54,7 +56,10 @@ export default function Inicio() {
   const saldoTotal = (dados?.contas ?? [])
     .filter((c) => c.tipo !== "cartao_credito")
     .reduce((s, c) => s + c.saldoCentavos, 0);
-  const maiorCategoria = Math.max(1, ...(t?.porCategoria ?? []).map((c) => c.totalCentavos));
+  const gastos = (t?.porCategoria ?? []).filter((c) => c.tipo === "despesa");
+  const maiorCategoria = Math.max(1, ...gastos.map((c) => c.totalCentavos));
+  const nomeCategoria = (id: string | null) =>
+    categorias.find((c) => c.id === id)?.nome ?? "Sem categoria";
 
   return (
     <Tela
@@ -82,7 +87,7 @@ export default function Inicio() {
                   Entradas
                 </Texto>
                 <Texto variante="destaque" style={estilos.claro}>
-                  {reais(t.entradas)}
+                  {reais(t.entradasCentavos)}
                 </Texto>
               </View>
               <View style={{ flex: 1 }}>
@@ -90,7 +95,7 @@ export default function Inicio() {
                   Saídas
                 </Texto>
                 <Texto variante="destaque" style={estilos.claro}>
-                  {reais(t.saidas)}
+                  {reais(t.saidasCentavos)}
                 </Texto>
               </View>
             </View>
@@ -124,6 +129,11 @@ export default function Inicio() {
                   icone="calendar"
                   corIcone="#ff9500"
                   titulo={`${dados.aPagar.quantidade} a pagar no mês`}
+                  subtitulo={
+                    dados.aPagar.semValor
+                      ? `${dados.aPagar.semValor} com valor a definir`
+                      : undefined
+                  }
                   valor={reais(dados.aPagar.totalCentavos)}
                   aoTocar={() => router.push("/pagar")}
                 />
@@ -142,17 +152,17 @@ export default function Inicio() {
           ) : null}
 
           <Grupo titulo="Gastos por categoria">
-            {t.porCategoria.length === 0 ? (
+            {gastos.length === 0 ? (
               <Linha titulo="Nenhum gasto neste mês" />
             ) : (
-              t.porCategoria
+              gastos
                 .slice()
                 .sort((a, b) => b.totalCentavos - a.totalCentavos)
                 .map((c) => (
                   <View key={c.categoriaId ?? "sem"} style={estilos.categoria}>
                     <View style={estilos.categoriaTopo}>
                       <Texto style={{ flex: 1 }} numberOfLines={1}>
-                        {c.nome}
+                        {nomeCategoria(c.categoriaId)}
                       </Texto>
                       <Texto cor="suave" style={{ fontVariant: ["tabular-nums"] }}>
                         {reais(c.totalCentavos)}

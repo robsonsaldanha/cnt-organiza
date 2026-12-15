@@ -1,6 +1,6 @@
 # Deploy
 
-API no ar na VPS desde a Fase 2, só por dentro do servidor (`127.0.0.1:4100`). Domínio público, HTTPS, nginx, web e OTA chegam na Fase 7.
+Endereço público: **https://organiza.cntoficial.com.br** (DNS no Cloudflare, com proxy, apontando para a VPS). O nginx serve o site (build web do Expo) e repassa `/api/` para a API em `127.0.0.1:4100`.
 
 ## VPS
 
@@ -16,14 +16,40 @@ API no ar na VPS desde a Fase 2, só por dentro do servidor (`127.0.0.1:4100`). 
 |---|---|---|
 | API | pm2 `cnt-organiza-api`, modo `fork`, `127.0.0.1:4100` ([`ecosystem.config.cjs`](../apps/api/ecosystem.config.cjs)) | no ar |
 | Backup | cron 03:30, [`scripts/backup-banco.sh`](../scripts/backup-banco.sh), cifrado, 30 dias em `~/backups/organiza/` | no ar |
-| nginx | proxy de `/api` para `127.0.0.1:4100`, com `proxy_set_header X-Forwarded-For $remote_addr` | Fase 7 |
-| Web | build estático do Expo servido pelo nginx | Fase 7 |
-| OTA | servidor de updates para `expo-updates` | Fase 7 |
-| APK | EAS Build; link na área logada do site; keystore fora do repo | Fase 7 |
+| nginx | vhost próprio, cópia em [`infra/nginx/`](../infra/nginx/organiza.cntoficial.com.br.conf) | no ar |
+| Web | build estático do Expo em `/var/www/cnt-organiza-web/site`, publicado por [`scripts/publicar-web.sh`](../scripts/publicar-web.sh) | no ar |
+| APK | GitHub Actions ([`android.yml`](../.github/workflows/android.yml)); arquivo em `/var/www/cnt-organiza-web/apk`, baixado só por quem tem login | no ar |
+| OTA | atualização do app pelo próprio app | pendente ([pendência](pendencias/2026-12-15-1700-ota-expo-updates.md)) |
 
 **pm2 em modo `fork`, nunca `cluster`:** o modo cluster não carrega o `--env-file` com ESM (a API caiu em loop no primeiro deploy) e multiplicaria o limite de tentativas, que fica em memória.
 
 A API confia em `X-Forwarded-For` só quando a conexão vem de `127.0.0.1` (o nginx). Ao configurar o nginx, use `$remote_addr`, nunca `$proxy_add_x_forwarded_for`.
+
+## nginx (servidor compartilhado)
+
+O nginx da VPS atende vários sites. Regras:
+
+- Só mexemos no **nosso** arquivo: `/etc/nginx/sites-available/organiza.cntoficial.com.br` (link em `sites-enabled`). Nada de editar outros sites nem o `nginx.conf`.
+- Sempre `sudo nginx -t` antes de `sudo systemctl reload nginx`.
+- A porta 443 é de um roteador SNI (`stream`) que repassa para `127.0.0.1:8443` com PROXY protocol; por isso o vhost usa `listen 127.0.0.1:8443 ssl proxy_protocol` e o snippet `cloudflare-real-ip.conf` (IP real do visitante, recusa quem não vem do Cloudflare).
+- Certificado Let's Encrypt por webroot (`/var/www/cnt-organiza-web/acme`); a renovação automática do certbot já cobre.
+- Cabeçalhos de segurança no nível do `server` (CSP rígida `script-src 'self'`, HSTS, `X-Frame-Options DENY`). Não use `add_header` dentro de `location`: isso apaga os do `server`.
+
+## Web
+
+```bash
+bash scripts/publicar-web.sh     # do seu computador, na main
+```
+
+Gera o build (`expo export --platform web`), ajusta o HTML (idioma, cor do tema) e envia por `ssh` para `site/`. A versão anterior fica em `anterior/` para voltar rápido.
+
+## APK Android
+
+- Compilado no GitHub Actions em todo PR/push que mexe em `apps/mobile`, `packages/ui` ou `packages/shared`: `expo prebuild` → `gradlew assembleRelease` → `zipalign` → `apksigner`.
+- Assinado com a chave do projeto (PKCS12). A chave e a senha ficam **só** nos segredos do GitHub (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_SENHA`) e numa cópia em `_privado/android/` do computador do Robson. **Perder a chave = o Android não aceita atualizar o app instalado** (teria de desinstalar).
+- `versionCode` = número da execução do workflow.
+- Publicar o APK de uma execução: `bash scripts/publicar-apk.sh <id-da-execucao>` (baixa o artefato com `gh` e envia para a VPS com `versao.json`).
+- Download: tela **Ajustes › Baixar app** no site. A API (`/api/app/android`) entrega um link assinado de 5 minutos; sem login não baixa.
 
 ## Procedimento
 
@@ -61,3 +87,4 @@ O código vai para o Robson **só pelo chat**, nunca em arquivo. Ver [modulos/pa
 | Data | Versão | Observação |
 |---|---|---|
 | 2026-12-15 | Fase 2 | Primeiro deploy: banco, API no pm2 (`127.0.0.1:4100`), backup diário cifrado com restauração testada. |
+| 2026-12-15 | Fases 3–7 | Domínio com HTTPS, site web, finanças, notificações, painel de suporte e APK. |

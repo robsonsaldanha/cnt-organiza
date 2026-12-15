@@ -27,6 +27,7 @@ export type Conta = {
   diaFechamento?: number | null;
   diaVencimento?: number | null;
   usadoNoMesCentavos?: number | null;
+  repasses: { membroId: string; limiteCentavos: number; usadoNoMesCentavos: number }[];
 };
 export type Lancamento = {
   id: string;
@@ -78,17 +79,27 @@ export type Sugestao = {
   } | null;
 };
 export type Totais = {
-  entradas: number;
-  saidas: number;
-  porCategoria: { categoriaId: string | null; nome: string; totalCentavos: number }[];
+  entradasCentavos: number;
+  saidasCentavos: number;
+  porCategoria: {
+    categoriaId: string | null;
+    tipo: "despesa" | "receita";
+    totalCentavos: number;
+  }[];
 };
 export type Resumo = {
   familia: Totais;
   individual: Totais;
-  aPagar: { totalCentavos: number; quantidade: number };
+  aPagar: { totalCentavos: number; quantidade: number; semValor: number };
   atrasadas: { totalCentavos: number; quantidade: number };
-  faturas: { contaId: string; nome: string; totalCentavos: number; vencimento: string | null }[];
-  contas: { id: string; nome: string; saldoCentavos: number; tipo?: TipoConta }[];
+  faturas: {
+    contaId: string;
+    nome: string;
+    totalCentavos: number;
+    limiteCentavos: number | null;
+    diaVencimento: number | null;
+  }[];
+  contas: { id: string; nome: string; saldoCentavos: number; tipo: TipoConta }[];
 };
 
 export const NOMES_METODO: Record<Metodo, string> = {

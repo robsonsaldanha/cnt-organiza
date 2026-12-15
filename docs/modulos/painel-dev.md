@@ -1,6 +1,6 @@
 # Módulo Painel dev
 
-Origem: [design §11](../superpowers/specs/2026-12-15-cnt-organiza-design.md). Estado: **API no ar (Fase 2)**; telas na Fase 6. Só na **web**, só para o papel `dev`.
+Origem: [design §11](../superpowers/specs/2026-12-15-cnt-organiza-design.md). Estado: **no ar (Fase 6)**. Tela em Ajustes › Painel de suporte, só para a conta `dev`.
 
 ## Funções
 
@@ -9,7 +9,11 @@ Origem: [design §11](../superpowers/specs/2026-12-15-cnt-organiza-design.md). E
 - **Lixeira global:** ver e **reativar** itens excluídos.
 - Suporte: resetar senha de qualquer usuário, criar família e admin.
 
-## API (Fase 2)
+## Tela
+
+Três abas: **Famílias** (criar família + admin com senha temporária, ver membros, resetar senha), **Auditoria** (filtro por família e ação, paginação, antes/depois decifrados) e **Lixeira** (reativar).
+
+## API
 
 | Rota | Faz |
 |---|---|

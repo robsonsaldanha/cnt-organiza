@@ -1,4 +1,4 @@
-import { lerNotificacao, type Leitura } from "@organiza/shared/src/leitores";
+import { lerNotificacao, NOMES_BANCOS, type Leitura } from "@organiza/shared/src/leitores";
 import { leitorNativo, type NotificacaoCapturada } from "../../modules/leitor-notificacoes/src";
 import { api } from "./api";
 
@@ -15,9 +15,8 @@ async function enviar(fid: string, n: NotificacaoCapturada, l: Leitura) {
       banco: l.banco,
       tipo: l.tipo ?? "despesa",
       valorCentavos: l.valorCentavos,
-      estabelecimento: l.estabelecimento,
-      metodo: l.metodo,
-      finalCartao: l.finalCartao,
+      // A API exige um texto; notificação genérica fica com o nome do banco (editável ao confirmar).
+      estabelecimento: l.estabelecimento ?? NOMES_BANCOS[l.banco],
       dataHora: dataHora(n.quando),
     },
   });

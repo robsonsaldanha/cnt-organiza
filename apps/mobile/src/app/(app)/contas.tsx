@@ -174,7 +174,11 @@ function FormConta({
     setLimite(paraCampo(conta?.limiteCentavos ?? null));
     setFechamento(conta?.diaFechamento ? String(conta.diaFechamento) : "");
     setVencimento(conta?.diaVencimento ? String(conta.diaVencimento) : "");
-    setRepasses({});
+    setRepasses(
+      Object.fromEntries(
+        (conta?.repasses ?? []).map((r) => [r.membroId, paraCampo(r.limiteCentavos)]),
+      ),
+    );
     setErro(null);
     void api<Membro[]>(`/api/familias/${fid}/membros`)
       .then(setMembros)
@@ -206,7 +210,7 @@ function FormConta({
       const lista = Object.entries(repasses)
         .filter(([, v]) => v.trim())
         .map(([membroId, v]) => ({ membroId, limiteCentavos: lerReais(v) ?? 0 }));
-      if (cartao && lista.length && salva?.id) {
+      if (cartao && salva?.id && (lista.length || (conta?.repasses.length ?? 0) > 0)) {
         await api(`${financas.base(fid)}/contas/${salva.id}/repasses`, {
           metodo: "PUT",
           corpo: lista,
