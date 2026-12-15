@@ -1,11 +1,11 @@
 ---
 titulo: OTA — atualizar o app Android sem novo APK
-status: aberta
+status: fechada
 prioridade: media
 criada: 2026-12-15
 modulo: infra
 branch:
-fechada_em:
+fechada_em: 2026-12-15
 ---
 
 ## Contexto
@@ -23,4 +23,4 @@ Ficou para depois porque exige assinatura de código dos pacotes, versionamento 
 
 ## Resolução
 
-(preencher ao fechar)
+Feito no PR #10: servidor próprio de atualizações assinadas (`/api/app/atualizacoes`), pergunta ao abrir, obrigatória automática e aviso de APK novo. Ver [ADR 0004](../decisoes/0004-atualizacoes-do-app.md). Falta só o teste no aparelho (próximos passos do handoff).
