@@ -1,5 +1,6 @@
 import { Colunas, Grupo, Linha, Tela, Texto, useLayout, useTema } from "@organiza/ui";
 import Constants from "expo-constants";
+import * as Updates from "expo-updates";
 import { router } from "expo-router";
 import { Platform, View } from "react-native";
 import { useSessao } from "../../../lib/sessao";
@@ -148,7 +149,17 @@ export default function Ajustes() {
 
       <Texto variante="legenda" cor="desativado" style={{ textAlign: "center", marginTop: 24 }}>
         CNT Organiza {Constants.expoConfig?.version ?? ""}
+        {rotuloAtualizacao()}
       </Texto>
     </Tela>
   );
+}
+
+/** No app Android: data da atualização em uso (ou "original do APK"), para conferir se atualizou. */
+function rotuloAtualizacao(): string {
+  if (Platform.OS !== "android" || !Updates.isEnabled) return "";
+  if (Updates.isEmbeddedLaunch || !Updates.createdAt) return " · original do APK";
+  const d = Updates.createdAt;
+  const dois = (n: number) => String(n).padStart(2, "0");
+  return ` · atualização de ${dois(d.getDate())}/${dois(d.getMonth() + 1)} ${dois(d.getHours())}:${dois(d.getMinutes())}`;
 }
