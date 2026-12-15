@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useTema, type NomeIcone } from "@organiza/ui";
+import { useLayout, useTema, type NomeIcone } from "@organiza/ui";
 import { Tabs } from "expo-router/js-tabs";
 import { Platform, StyleSheet, type ColorValue } from "react-native";
 import { useContagemConfirmar } from "../../../lib/contagem";
@@ -11,14 +11,17 @@ function icone(nome: NomeIcone, nomeAtivo: NomeIcone) {
   );
 }
 
-/** Tab bar inferior no estilo iOS. */
+/** Tab bar inferior no estilo iOS; no site em tela de PC some (a barra lateral fica em (app)/_layout). */
 export default function Abas() {
   const { cor } = useTema();
   const { familia } = useSessao();
   const aConfirmar = useContagemConfirmar();
   const semFamilia = !familia;
+  const { largo } = useLayout();
   return (
     <Tabs
+      // No PC a navegação é a barra lateral da área logada; aqui some a barra de abas.
+      tabBar={largo ? () => null : undefined}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: cor.primaria,

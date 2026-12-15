@@ -1,13 +1,15 @@
 import type { ReactNode } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useLayout } from "./Layout";
 import { Texto } from "./Texto";
 import { useTema } from "./tema";
 import { espaco } from "./tokens";
 
 /**
  * Tela no padrão iOS: título grande, fundo agrupado e conteúdo rolável.
- * Em tela larga (web) o conteúdo fica centralizado com largura máxima.
+ * No celular e em tela estreita, largura máxima centralizada. No site em tela larga (PC),
+ * ocupa a janela inteira (use `Colunas` para dividir o espaço).
  */
 export function Tela({
   titulo,
@@ -30,9 +32,17 @@ export function Tela({
 }) {
   const { cor } = useTema();
   const insets = useSafeAreaInsets();
-  const corpo: ViewStyle = { width: "100%", maxWidth: larguraMaxima, alignSelf: "center" };
+  const { largo } = useLayout();
+  const corpo: ViewStyle = largo
+    ? { width: "100%", paddingHorizontal: espaco[4] }
+    : { width: "100%", maxWidth: larguraMaxima, alignSelf: "center" };
   const cabecalho = titulo ? (
-    <View style={[estilos.cabecalho, { paddingTop: semTopo ? espaco[2] : insets.top + espaco[3] }]}>
+    <View
+      style={[
+        estilos.cabecalho,
+        { paddingTop: semTopo ? espaco[2] : insets.top + (largo ? espaco[5] : espaco[3]) },
+      ]}
+    >
       <Texto variante="tituloGrande" style={estilos.titulo} accessibilityRole="header">
         {titulo}
       </Texto>
