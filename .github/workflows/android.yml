@@ -9,9 +9,15 @@ on:
       - "packages/ui/**"
       - "packages/shared/**"
       - ".github/workflows/android.yml"
+  pull_request:
+    paths:
+      - "apps/mobile/**"
+      - "packages/ui/**"
+      - "packages/shared/**"
+      - ".github/workflows/android.yml"
 
 concurrency:
-  group: apk-android
+  group: apk-android-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
