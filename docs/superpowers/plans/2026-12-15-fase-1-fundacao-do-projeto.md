@@ -44,13 +44,13 @@
 - Create: `.gitignore`, `README.md`, `.editorconfig`, `.gitattributes` (`* text=auto eol=lf`)
 - Keep: `docs/superpowers/specs/…`, `docs/superpowers/plans/…`
 
-- [ ] **Step 1:** `git init -b main` em `D:\organiza`.
-- [ ] **Step 2:** Escrever `.gitignore` com as entradas de Global Constraints.
-- [ ] **Step 3:** `README.md` curto: o que é, link para `CLAUDE.md` e `docs/`.
-- [ ] **Step 4: Verificar que nada privado entra.** Run: `git add -A && git status --porcelain`. Expected: nenhuma linha contendo `_privado` ou `.xlsx`.
-- [ ] **Step 5:** Commit inicial `chore: estrutura inicial do repositório e design aprovado`.
-- [ ] **Step 6:** `gh repo create robsonsaldanha/cnt-organiza --public --source . --push --description "Organização pessoal e familiar: finanças, rotinas e tarefas"`. Expected: URL do repo; `gh repo view` resolve.
-- [ ] **Step 7:** Daqui em diante, trabalho na branch `chore/fundacao`.
+- [x] **Step 1:** `git init -b main` em `D:\organiza`.
+- [x] **Step 2:** Escrever `.gitignore` com as entradas de Global Constraints.
+- [x] **Step 3:** `README.md` curto: o que é, link para `CLAUDE.md` e `docs/`.
+- [x] **Step 4: Verificar que nada privado entra.** Run: `git add -A && git status --porcelain`. Expected: nenhuma linha contendo `_privado` ou `.xlsx`.
+- [x] **Step 5:** Commit inicial `chore: estrutura inicial do repositório e design aprovado`.
+- [x] **Step 6:** `gh repo create robsonsaldanha/cnt-organiza --public --source . --push --description "Organização pessoal e familiar: finanças, rotinas e tarefas"`. Expected: URL do repo; `gh repo view` resolve.
+- [x] **Step 7:** Daqui em diante, trabalho na branch `chore/fundacao`.
 
 ### Task 2: CLAUDE.md e docs (cérebro)
 
@@ -72,9 +72,9 @@
 - `docs/pendencias/2026-12-15-1200-revisar-exposicao-mysql.md` — pendência real: revisar exposição de rede do MySQL (detalhes em `_privado/`).
 - `docs/sessoes/README.md` — log curto por sessão (usado pelo relatório).
 
-- [ ] **Step 1:** Escrever os arquivos acima. Conteúdo derivado do spec — não duplicar o spec inteiro; cada doc linka a seção do spec de origem.
-- [ ] **Step 2: Verificar links.** Run: `node scripts/verificar-links.mjs` (criar: varre `*.md`, checa que links relativos apontam para arquivos existentes, sai com código 1 listando os quebrados). Expected: `0 links quebrados`.
-- [ ] **Step 3:** Commit `docs: CLAUDE.md e cérebro do projeto em docs/`.
+- [x] **Step 1:** Escrever os arquivos acima. Conteúdo derivado do spec — não duplicar o spec inteiro; cada doc linka a seção do spec de origem.
+- [x] **Step 2: Verificar links.** Run: `node scripts/verificar-links.mjs` (criar: varre `*.md`, checa que links relativos apontam para arquivos existentes, sai com código 1 listando os quebrados). Expected: `0 links quebrados`.
+- [x] **Step 3:** Commit `docs: CLAUDE.md e cérebro do projeto em docs/`.
 
 ### Task 3: Skills `organiza-*`
 
@@ -96,9 +96,9 @@
 | `organiza-decisao` | criar `docs/decisoes/NNNN-<slug>.md` (próximo número), formato ADR; linkar no `docs/decisoes/README.md` |
 | `organiza-seguranca` | checklist: segredos no diff (`git diff | grep -iE "senha|secret|key|token"`), campos sensíveis cifrados, permissões checadas na API, auditoria registrada, exclusão lógica, logs sem dado sensível |
 
-- [ ] **Step 1:** Escrever os 13 `SKILL.md`.
-- [ ] **Step 2: Verificar frontmatter.** Run: `node scripts/verificar-skills.mjs` (criar: para cada `.claude/skills/*/SKILL.md`, exige `name` igual ao nome da pasta, prefixo `organiza-`, `description` não vazia). Expected: `13 skills válidas`.
-- [ ] **Step 3:** Commit `feat: skills organiza-* para o fluxo do projeto`.
+- [x] **Step 1:** Escrever os 13 `SKILL.md`.
+- [x] **Step 2: Verificar frontmatter.** Run: `node scripts/verificar-skills.mjs` (criar: para cada `.claude/skills/*/SKILL.md`, exige `name` igual ao nome da pasta, prefixo `organiza-`, `description` não vazia). Expected: `13 skills válidas`.
+- [x] **Step 3:** Commit `feat: skills organiza-* para o fluxo do projeto`.
 
 ### Task 4: Esqueleto do monorepo + CI
 
@@ -107,13 +107,13 @@
 - Create: `apps/api/package.json`, `apps/api/src/index.ts` (exporta `versao = "0.0.0"`), `apps/api/test/smoke.test.ts`; idem mínimo para `packages/shared` (`src/index.ts`, teste smoke). `apps/mobile` e `packages/ui` só com `package.json` + `README.md` ("criado na Fase 3").
 - Create: `.github/workflows/ci.yml` — Node 24, `npm ci`, `npm run lint`, `npm test`, `npm run verificar`.
 
-- [ ] **Step 1: Teste smoke.** `apps/api/test/smoke.test.ts`: `expect(versao).toBe("0.0.0")`; idem `packages/shared`.
-- [ ] **Step 2:** Rodar `npm test` antes de criar `src/index.ts`. Expected: FAIL (módulo não encontrado).
-- [ ] **Step 3:** Criar os `index.ts`; rodar `npm install && npm run lint && npm test && npm run verificar`. Expected: tudo verde.
-- [ ] **Step 4:** Commit `chore: esqueleto do monorepo e CI`.
+- [x] **Step 1: Teste smoke.** `apps/api/test/smoke.test.ts`: `expect(versao).toBe("0.0.0")`; idem `packages/shared`.
+- [x] **Step 2:** Rodar `npm test` antes de criar `src/index.ts`. Expected: FAIL (módulo não encontrado).
+- [x] **Step 3:** Criar os `index.ts`; rodar `npm install && npm run lint && npm test && npm run verificar`. Expected: tudo verde.
+- [x] **Step 4:** Commit `chore: esqueleto do monorepo e CI`.
 
 ### Task 5: Entrega da fase
 
-- [ ] **Step 1:** Seguir a própria skill `organiza-tarefa-entregar`: push de `chore/fundacao`, PR, aguardar CI verde (`gh pr checks --watch`), merge squash.
-- [ ] **Step 2:** Rodar `organiza-handoff` registrando o fim da Fase 1 e "próximo: plano da Fase 2".
-- [ ] **Step 3:** Confirmar: `gh repo view robsonsaldanha/cnt-organiza` mostra `CLAUDE.md`, `docs/`, `.claude/skills/` na main; CI da main verde.
+- [x] **Step 1:** Seguir a própria skill `organiza-tarefa-entregar`: push de `chore/fundacao`, PR, aguardar CI verde (`gh pr checks --watch`), merge squash.
+- [x] **Step 2:** Rodar `organiza-handoff` registrando o fim da Fase 1 e "próximo: plano da Fase 2".
+- [x] **Step 3:** Confirmar: `gh repo view robsonsaldanha/cnt-organiza` mostra `CLAUDE.md`, `docs/`, `.claude/skills/` na main; CI da main verde.
