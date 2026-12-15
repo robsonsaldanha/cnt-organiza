@@ -28,11 +28,9 @@ export function criarApp(deps: Deps): FastifyInstance {
     }
     const status = (erro as { statusCode?: number }).statusCode;
     if (status === 429) {
-      return reply
-        .status(429)
-        .send({
-          erro: { codigo: "muitas_tentativas", mensagem: "Muitas tentativas. Aguarde um pouco." },
-        });
+      return reply.status(429).send({
+        erro: { codigo: "muitas_tentativas", mensagem: "Muitas tentativas. Aguarde um pouco." },
+      });
     }
     if (status && status < 500) {
       return reply
