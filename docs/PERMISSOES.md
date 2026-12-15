@@ -19,6 +19,12 @@ Origem: [design §7](superpowers/specs/2026-12-15-cnt-organiza-design.md#7-model
 - Toda mudança de visibilidade é auditada e **avisa a pessoa afetada** no app.
 - **Dependente:** sempre visível ao responsável.
 
-## Implementação (Fase 2)
+## Implementação (Fase 2, no ar)
 
-Tabela de permissões de visibilidade `(familia_id, quem_ve_id, quem_e_visto_id)`, consultada pela API em toda leitura de dado individual.
+- Tabela `visibilidade (familia_id, quem_ve_id, quem_e_visto_id)` com exclusão lógica; desligar um par = excluir logicamente, religar = reativar.
+- `podeVer(familia, A, B)` (em `apps/api/src/modulos/familias/visibilidade.ts`) é a única regra: verdadeiro se A = B, se B é dependente com A como responsável, ou se existe o par ativo "A vê B". **As duas pessoas precisam ser membros ativos**: membro ou usuário excluído não vê nem é visto.
+- `PUT /api/familias/:fid/visibilidade` (só `admin_familia`) liga/desliga o par, audita e cria um **aviso** para a pessoa vista.
+- O papel é lido do banco em toda requisição (o token não carrega papel): rebaixar ou excluir alguém vale na hora.
+- Uma família nunca enxerga outra: rota com id de outra família responde **403**; membro de outra família pela rota certa responde **404**.
+- O dev acessa qualquer família; **todo acesso é auditado** como `acesso_dev`, inclusive consultar a auditoria.
+- Papéis cadastráveis pelo admin hoje: `adulto` e `admin_familia`. O admin não pode excluir a si mesmo.

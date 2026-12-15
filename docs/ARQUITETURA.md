@@ -23,8 +23,8 @@ Ler notificações de outros apps (bancos) exige código nativo Android. Expo ge
 ## Servidor (VPS)
 
 - Acesso: `ssh cnt-vps` (host e porta só na config SSH local).
-- nginx: serve o build web estático e faz proxy de `/api` para a API.
-- API sob systemd (ou pm2).
+- nginx (Fase 7): serve o build web estático e faz proxy de `/api` para a API.
+- API sob pm2 (`cnt-organiza-api`, modo fork) em `/var/www/cnt-organiza`, ouvindo só `127.0.0.1:4100`. Ver [DEPLOY.md](DEPLOY.md).
 - MySQL existente: banco e usuário exclusivos do projeto (`@'localhost'`).
 - Servidor de atualizações OTA compatível com `expo-updates`.
 - Domínio proposto: `organiza.cntoficial.com.br` (a confirmar na Fase 7).
@@ -35,4 +35,17 @@ App/Web → HTTPS → nginx → API (`/api/...`) → valida sessão → checa pe
 
 ## Estado
 
-Fase 1: só esqueletos dos workspaces. Código real a partir da Fase 2.
+- Fase 1: esqueletos dos workspaces.
+- Fase 2: `apps/api` completa para login, sessões, famílias, membros, visibilidade, avisos, auditoria e rotas do dev; no ar na VPS (interna).
+
+### Organização de `apps/api/src`
+
+| Pasta/arquivo | O quê |
+|---|---|
+| `app.ts`, `servidor.ts` | Monta o Fastify (erros, limite de tentativas) e abre a porta |
+| `contexto.ts` | Config, banco, chaves, relógio; `emTransacao` |
+| `seguranca/` | Cifra (AES-256-GCM, HMAC) e senhas (argon2id, códigos) |
+| `db/` | Schema Drizzle, cliente, migrações (`../drizzle/`) |
+| `auditoria.ts`, `exclusao.ts`, `chaves.ts` | Auditoria cifrada, exclusão lógica/reativação, chave por família |
+| `modulos/auth`, `avisos`, `dev`, `familias` | Rotas e regras de cada módulo |
+| `cli/` | `migrar`, `gerar-ativacao` |

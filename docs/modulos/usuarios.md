@@ -1,6 +1,6 @@
 # Módulo Usuários e acesso
 
-Origem: [design §9](../superpowers/specs/2026-12-15-cnt-organiza-design.md). Estado: **planejado (Fase 2 e 6)**.
+Origem: [design §9](../superpowers/specs/2026-12-15-cnt-organiza-design.md). Estado: **API no ar (Fase 2)**; telas na Fase 3 (login) e 6 (usuários).
 
 ## Criação de contas
 
@@ -23,5 +23,27 @@ Origem: [design §9](../superpowers/specs/2026-12-15-cnt-organiza-design.md). Es
 
 ## Login
 
-- E-mail + senha; bloqueio temporário após tentativas erradas.
-- No app: biometria opcional para desbloquear.
+- E-mail + senha; **5 erros seguidos = bloqueio de 15 minutos**. O contador é atômico (tentativas em paralelo também contam).
+- Quem erra a senha recebe sempre "E-mail ou senha incorretos", exista o e-mail ou não, bloqueado ou não. "Conta bloqueada" (423) só aparece para quem acertou a senha durante o bloqueio.
+- Senha nova: mínimo 10 caracteres e **diferente da atual** (inclusive da temporária).
+- Sessão: token de acesso de 15 min + refresh de 30 dias, trocado a cada uso. Usar um refresh **já usado** = roubo: derruba todas as sessões. Refresh só revogado (saiu, trocou senha) é apenas recusado.
+- Trocar senha ou ter a senha resetada derruba as outras sessões.
+- Senha temporária expirada não renova sessão.
+- No app: biometria opcional para desbloquear (Fase 3).
+
+## API (Fase 2)
+
+| Rota | Quem | Faz |
+|---|---|---|
+| `POST /api/auth/login` | todos | Entra; devolve `acesso`, `refresh`, `trocarSenha` |
+| `POST /api/auth/renovar` | todos | Troca o refresh por um novo |
+| `POST /api/auth/sair` | todos | Revoga o refresh |
+| `POST /api/auth/trocar-senha` | logado | Troca a senha (única rota liberada com senha temporária) |
+| `GET /api/eu` | logado | Nome, e-mail, famílias e papéis |
+| `GET /api/avisos`, `POST /api/avisos/:id/lido` | logado | Avisos (ex.: "fulano agora vê seus gastos") |
+| `GET/POST /api/familias/:fid/membros` | admin da família | Lista / cadastra (devolve a senha temporária uma vez) |
+| `POST /api/familias/:fid/membros/:mid/resetar-senha` | admin da família | Nova senha temporária |
+| `DELETE /api/familias/:fid/membros/:mid` | admin da família | Exclusão lógica |
+| `GET/PUT /api/familias/:fid/visibilidade` | admin da família | Pares "A vê B" |
+
+Rotas de login, ativação, troca e reset de senha: limite de 10 tentativas por minuto por IP.
