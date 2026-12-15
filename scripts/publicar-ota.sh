@@ -21,7 +21,8 @@ while [ $# -gt 0 ]; do
 done
 
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
-RUNTIME="$(node -p "require('$RAIZ/apps/mobile/app.json').expo.version")"
+cd "$RAIZ"
+RUNTIME="$(node -p "require('./apps/mobile/app.json').expo.version")"
 ID="$(node -p "require('crypto').randomUUID()")"
 AGORA="$(date -u +%Y-%m-%dT%H:%M:%S.000Z)"
 TMP="$(mktemp -d)"
