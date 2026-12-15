@@ -27,6 +27,7 @@
   },
   "devDependencies": {
     "drizzle-kit": "^0.31.11",
-    "tsx": "^4.23.16"
+    "tsx": "^4.23.16",
+    "@organiza/shared": "*"
   }
 }

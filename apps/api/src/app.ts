@@ -8,6 +8,7 @@ import { rotasAvisos } from "./modulos/avisos/rotas.js";
 import { rotasAtivacao } from "./modulos/dev/ativacao.js";
 import { rotasDev } from "./modulos/dev/rotas.js";
 import { rotasFamilias } from "./modulos/familias/rotas.js";
+import { rotasFinancas } from "./modulos/financas/index.js";
 import { rotasVisibilidade } from "./modulos/familias/visibilidade.js";
 
 export type Deps = { ctx: Contexto };
@@ -68,6 +69,12 @@ export function criarApp(deps: Deps): FastifyInstance {
     return reply.status(500).send({ erro: { codigo: "erro_interno", mensagem: "Erro interno." } });
   });
 
+  // Respostas da API trazem dados pessoais e financeiros: nenhum cache (navegador ou proxy) guarda.
+  app.addHook("onSend", async (req, reply, corpo) => {
+    if (req.url.startsWith("/api")) void reply.header("cache-control", "no-store");
+    return corpo;
+  });
+
   app.setNotFoundHandler((_req, reply) =>
     reply.status(404).send({ erro: { codigo: "nao_encontrado", mensagem: "Não encontrado." } }),
   );
@@ -83,6 +90,7 @@ export function criarApp(deps: Deps): FastifyInstance {
     rotasDev(rotas, deps.ctx);
     rotasFamilias(rotas, deps.ctx);
     rotasVisibilidade(rotas, deps.ctx);
+    rotasFinancas(rotas, deps.ctx);
   });
 
   return app;

@@ -4,14 +4,16 @@ import { z } from "zod";
 import { emailEntrada } from "../../validacao.js";
 import { lerAuditoria } from "../../auditoria.js";
 import { emTransacao, usuarioDe, type Contexto } from "../../contexto.js";
-import { ACOES, auditoria, familia, membro, visibilidade } from "../../db/schema.js";
+import { ACOES, auditoria, familia, membro } from "../../db/schema.js";
 import { erros } from "../../erros.js";
 import { novoId } from "../../ids.js";
-import { reativar } from "../../exclusao.js";
+import { reativar, TABELAS_DOMINIO } from "../../exclusao.js";
 import { cifrar } from "../../seguranca/cifra.js";
 import { guarda } from "../auth/guarda.js";
 import { registrarAuditoria } from "../../auditoria.js";
 import { criarUsuario } from "../usuarios.js";
+import { semearCategorias } from "../financas/categorias.js";
+import { ENTIDADES_LIXEIRA, rotasDevExtras } from "./extras.js";
 
 const POR_PAGINA = 50;
 
@@ -30,7 +32,7 @@ const corpoFamilia = z.object({
 });
 
 const corpoReativar = z.object({
-  entidade: z.enum(["membro", "visibilidade", "usuario"]),
+  entidade: z.enum(["usuario", ...ENTIDADES_LIXEIRA]),
   id: z.string().length(36),
 });
 
@@ -67,6 +69,7 @@ export function rotasDev(app: FastifyInstance, ctx: Contexto) {
         usuarioId: autor,
         depois: { nome: dados.nome, admin: { nome: dados.admin.nome, email: dados.admin.email } },
       });
+      await semearCategorias(ctx, chave, familiaId, autor);
       return admin;
     });
     return reply
@@ -109,7 +112,8 @@ export function rotasDev(app: FastifyInstance, ctx: Contexto) {
     const autor = usuarioDe(req).id;
     let familiaId: string | undefined;
     if (entidade !== "usuario") {
-      const tabela = entidade === "membro" ? membro : visibilidade;
+      // Todas as tabelas de família têm familia_id; o cast mantém a consulta tipada.
+      const tabela = TABELAS_DOMINIO[entidade] as unknown as typeof membro;
       const [l] = await ctx.db
         .select({ familiaId: tabela.familiaId })
         .from(tabela)
@@ -121,4 +125,6 @@ export function rotasDev(app: FastifyInstance, ctx: Contexto) {
     await reativar(ctx.db, chave, { tabela: entidade, id, usuarioId: autor, familiaId });
     return { ok: true };
   });
+
+  rotasDevExtras(app, ctx);
 }
