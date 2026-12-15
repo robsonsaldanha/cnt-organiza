@@ -33,7 +33,7 @@ Uso inicial: Robson e esposa (dois celulares Android). Construído para, no futu
 
 ## 3. Restrições
 
-- Servidor: VPS existente (alias `ssh vps`; host e porta ficam só na config SSH local, fora do repo), MySQL já instalado. Banco e usuário MySQL **exclusivos** do projeto. **[Robson]**
+- Servidor: VPS existente (alias `ssh cnt-vps`; host e porta ficam só na config SSH local, fora do repo), MySQL já instalado. Banco e usuário MySQL **exclusivos** do projeto. **[Robson]**
 - Base visual: `github.com/robsonsaldanha/cnt-front-end` (tokens, temas, componentes). **[Robson]**
 - Repo público no GitHub `cnt-organiza`; Claude conduz todo o fluxo git sem pedir autorização. **[Robson]** → Repo público significa: **nenhum segredo no repo** (chaves, senhas, `.env` só na VPS e fora do git).
 - Desenvolvimento em mais de um computador: tudo que guia o trabalho (skills, docs, handoffs, pendências) vive no repo. **[Robson]**

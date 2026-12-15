@@ -17,7 +17,7 @@ Ferramenta de migração: **Drizzle Kit** (definida na Fase 2; se mudou, siga `d
 
 ## Aplicar na VPS (só após merge na main)
 
-1. `ssh vps`.
+1. `ssh cnt-vps`.
 2. **Backup antes, sempre:** `mysqldump --single-transaction <banco> | gzip | openssl enc -aes-256-cbc -pbkdf2 -pass env:BACKUP_PASS > ~/backups/organiza/AAAAMMDD-HHMM-pre-<migracao>.sql.gz.enc`. Confirme que o arquivo existe e tem tamanho > 0.
 3. Aplicar: no diretório do projeto, `npm run db:migrate -w apps/api` (usa `.env` da VPS).
 4. Verificar: `GET /api/saude` → 200 e a tabela nova existe.

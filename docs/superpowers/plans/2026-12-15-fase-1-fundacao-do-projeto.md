@@ -55,7 +55,7 @@
 ### Task 2: CLAUDE.md e docs (cérebro)
 
 **Files (Create):**
-- `CLAUDE.md` — visão em 5 linhas; **regras inegociáveis** (confirmação humana de lançamentos; exclusão lógica; criptografia de campos sensíveis; nada de segredo no repo; docs atualizados no mesmo PR; fluxo git pelo Claude); stack; comandos (`npm install`, `npm test`, `npm run lint`); mapa de `docs/`; tabela das skills; VPS (`ssh vps`, banco exclusivo do projeto); como trabalhar em outro computador (`organiza-inicio`).
+- `CLAUDE.md` — visão em 5 linhas; **regras inegociáveis** (confirmação humana de lançamentos; exclusão lógica; criptografia de campos sensíveis; nada de segredo no repo; docs atualizados no mesmo PR; fluxo git pelo Claude); stack; comandos (`npm install`, `npm test`, `npm run lint`); mapa de `docs/`; tabela das skills; VPS (`ssh cnt-vps`, banco exclusivo do projeto); como trabalhar em outro computador (`organiza-inicio`).
 - `docs/README.md` — índice do cérebro e regra "qual doc atualizar quando".
 - `docs/VISAO.md` — produto, público, módulos, não-objetivos (do spec §1–2).
 - `docs/ARQUITETURA.md` — monorepo, apps, pacotes, VPS, fluxo de requisição (spec §5).
@@ -92,7 +92,7 @@
 | `organiza-pendencia-nova` | criar `docs/pendencias/AAAA-MM-DD-HHMM-<slug>.md` a partir de `_modelo.md`; commit |
 | `organiza-pendencia-listar` | listar por status/prioridade/módulo (lendo frontmatter); permitir fechar (status `fechada` + data + como resolveu) |
 | `organiza-banco` | criar migração nova (Fase 2 define ferramenta); backup do banco na VPS antes (`mysqldump` cifrado em `~/backups/organiza/`); aplicar; atualizar `docs/BANCO.md` |
-| `organiza-deploy` | checar main verde no CI; `ssh vps`; pull, build, migrar, reiniciar serviço; health check `GET /api/saude` → 200; registrar em `docs/DEPLOY.md` |
+| `organiza-deploy` | checar main verde no CI; `ssh cnt-vps`; pull, build, migrar, reiniciar serviço; health check `GET /api/saude` → 200; registrar em `docs/DEPLOY.md` |
 | `organiza-decisao` | criar `docs/decisoes/NNNN-<slug>.md` (próximo número), formato ADR; linkar no `docs/decisoes/README.md` |
 | `organiza-seguranca` | checklist: segredos no diff (`git diff | grep -iE "senha|secret|key|token"`), campos sensíveis cifrados, permissões checadas na API, auditoria registrada, exclusão lógica, logs sem dado sensível |
 

@@ -4,7 +4,7 @@ Esqueleto; preenchido nas Fases 2 (API/banco) e 7 (produção, domínio, OTA).
 
 ## VPS
 
-- Acesso: `ssh vps`.
+- Acesso: `ssh cnt-vps`.
 - Caminho do projeto: a definir na Fase 2 (proposta: `/var/www/cnt-organiza`).
 - Segredos: `.env` na VPS, permissão `600`, nunca no repo. Modelo em `.env.example`.
 
