@@ -1,0 +1,31 @@
+# Dados privados (planilhas, exportações) — NUNCA versionar
+_privado/
+
+# Segredos
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.pem
+*.p12
+
+# Dependências e builds
+node_modules/
+dist/
+build/
+coverage/
+.expo/
+.turbo/
+*.tsbuildinfo
+
+# Scratch do fluxo superpowers
+.superpowers/
+
+# SO / editores
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log
