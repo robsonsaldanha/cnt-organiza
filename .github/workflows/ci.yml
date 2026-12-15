@@ -8,6 +8,21 @@ on:
 jobs:
   verificar:
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: raiz-ci
+          MYSQL_DATABASE: cnt_organiza_teste
+          MYSQL_USER: cnt_organiza_teste
+          MYSQL_PASSWORD: senha-ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot-ci || mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      DATABASE_URL_TESTE: mysql://cnt_organiza_teste:senha-ci@127.0.0.1:3306/cnt_organiza_teste
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
