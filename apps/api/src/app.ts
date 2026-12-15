@@ -6,6 +6,9 @@ import { ErroApi } from "./erros.js";
 import { rotasAuth } from "./modulos/auth/rotas.js";
 import { rotasAvisos } from "./modulos/avisos/rotas.js";
 import { rotasAtivacao } from "./modulos/dev/ativacao.js";
+import { rotasDev } from "./modulos/dev/rotas.js";
+import { rotasFamilias } from "./modulos/familias/rotas.js";
+import { rotasVisibilidade } from "./modulos/familias/visibilidade.js";
 
 export type Deps = { ctx: Contexto };
 
@@ -58,6 +61,9 @@ export function criarApp(deps: Deps): FastifyInstance {
     rotasAuth(rotas, deps.ctx);
     rotasAtivacao(rotas, deps.ctx);
     rotasAvisos(rotas, deps.ctx);
+    rotasDev(rotas, deps.ctx);
+    rotasFamilias(rotas, deps.ctx);
+    rotasVisibilidade(rotas, deps.ctx);
   });
 
   return app;
