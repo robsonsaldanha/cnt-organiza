@@ -37,6 +37,13 @@ Tudo é excluído logicamente (`excluido_em`, `excluido_por`). Só a conta dev r
 - Backup diário do banco, cifrado, 30 dias, restauração testada. Ver [DEPLOY.md](DEPLOY.md#backup-e-restauração).
 - Repo público: nenhum segredo versionado.
 
+## App e distribuição
+
+- **Web:** CSP rígida (`script-src 'self'`, sem script inline), HSTS, `X-Frame-Options DENY`. O token de renovação fica no `localStorage` (decisão aceita: com a CSP, script de terceiros não roda na página); o de acesso só em memória.
+- **Android:** tokens no `expo-secure-store`. `allowBackup` desligado: a fila local de notificações (texto bruto, só no aparelho) não vai para o backup do Google.
+- **Notificações:** só o resultado da leitura (banco, tipo, valor, estabelecimento) vai ao servidor; o texto bruto nunca sai do celular.
+- **APK:** compilado num job sem acesso à chave; a assinatura roda em outro job, só em `main` ou disparo manual, sem executar código do projeto. Download só logado, por link assinado (HMAC) de 5 minutos.
+
 ## LGPD (preparação)
 
 Estrutura prevista para termos/consentimento, exportação e anonimização de dados do usuário. Telas no futuro.

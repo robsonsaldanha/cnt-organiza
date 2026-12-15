@@ -25,7 +25,7 @@ import { useDados } from "../../../lib/useDados";
 
 export default function Inicio() {
   const { familia, eu } = useSessao();
-  const { cor } = useTema();
+  const { cor, escuro } = useTema();
   const { categorias } = useCadastros();
   const [mes, setMes] = useState(mesAtual());
   const [visao, setVisao] = useState<"familia" | "individual">("familia");
@@ -74,7 +74,7 @@ export default function Inicio() {
         <Carregando />
       ) : dados && t ? (
         <>
-          <View style={[estilos.cartao, { backgroundColor: cor.primaria }]}>
+          <View style={[estilos.cartao, { backgroundColor: escuro ? "#2456d6" : cor.primaria }]}>
             <Texto variante="nota" style={estilos.claro}>
               Saldo nas contas
             </Texto>

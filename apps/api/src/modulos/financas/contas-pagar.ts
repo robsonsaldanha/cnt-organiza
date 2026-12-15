@@ -107,6 +107,8 @@ export async function pagarConta(
   cp: LinhaContaPagar,
   p: z.infer<typeof corpoPagar>,
 ) {
+  // Ver uma conta individual de outra pessoa ("A vê B") não dá direito de pagá-la.
+  if (cp.escopo === "individual" && !podeAlterar(acc, cp.membroId)) throw erros.proibido();
   if (cp.status !== "pendente") throw erros.conflito("Esta conta não está pendente.");
   const atual = contaPagarParaApi(acc.chave, cp);
   const valor = p.valorCentavos ?? atual.valorCentavos;
@@ -313,7 +315,7 @@ export function rotasContasPagar(app: FastifyInstance, ctx: Contexto) {
               naoExcluido(contaPagar),
             ),
           );
-        alvos = [atual, ...grupo.filter((g) => g.id !== atual.id)];
+        alvos = [atual, ...grupo.filter((g) => g.id !== atual.id && podeAlterar(acc, g.membroId))];
       }
       const agora = ctx.agora();
       const resultado: LinhaContaPagar[] = [];

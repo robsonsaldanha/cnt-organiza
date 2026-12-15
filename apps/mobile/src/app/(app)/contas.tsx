@@ -85,7 +85,7 @@ export default function Contas() {
                     titulo={c.nome}
                     subtitulo={`${NOMES_TIPO_CONTA[c.tipo]}${c.conjunta ? " · conjunta" : ""}`}
                     valor={reais(c.saldoCentavos)}
-                    corValor={c.saldoCentavos < 0 ? cor.perigo : undefined}
+                    corValor={(c.saldoCentavos ?? 0) < 0 ? cor.perigo : undefined}
                     aoTocar={() => setEditando(c)}
                   />
                 ))
@@ -115,7 +115,7 @@ export default function Contas() {
                         ? `Usado no mês ${reais(c.usadoNoMesCentavos ?? 0)} de ${reais(c.limiteCentavos)}`
                         : `Usado no mês ${reais(c.usadoNoMesCentavos ?? 0)}`
                     }
-                    aoTocar={() => setEditando(c)}
+                    aoTocar={c.parcial ? undefined : () => setEditando(c)}
                   />
                 ))
               ) : (
@@ -169,7 +169,7 @@ function FormConta({
     setNome(conta?.nome ?? "");
     setTipo(conta?.tipo ?? "corrente");
     setBanco(conta?.banco ?? "nubank");
-    setSaldo(paraCampo(conta?.saldoInicialCentavos ?? 0));
+    setSaldo(conta ? paraCampo(conta.saldoInicialCentavos) : "");
     setConjunta(conta?.conjunta ?? false);
     setLimite(paraCampo(conta?.limiteCentavos ?? null));
     setFechamento(conta?.diaFechamento ? String(conta.diaFechamento) : "");
@@ -293,7 +293,7 @@ function FormConta({
           <Texto variante="nota" cor="suave" style={{ marginHorizontal: 32, marginTop: 20 }}>
             SALDO INICIAL
           </Texto>
-          <CampoValor valor={saldo} aoMudar={setSaldo} />
+          <CampoValor valor={saldo} aoMudar={setSaldo} permitirNegativo />
         </>
       ) : (
         <>

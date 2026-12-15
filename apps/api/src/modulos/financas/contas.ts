@@ -78,11 +78,25 @@ export async function contasVisiveis(ctx: Contexto, acc: AcessoFin, mes: string)
         limiteCentavos: decifrarCentavos(acc.chave, r.limiteCifrado),
         usadoNoMesCentavos: usadoNoMes(linha.id, mes, movs, r.membroId),
       }));
+    if (!veTudo) {
+      // Só usa o cartão por repasse: vê o próprio limite e o próprio uso, nunca os números do dono.
+      const meu = meus[0];
+      return {
+        ...b,
+        saldoInicialCentavos: null,
+        limiteCentavos: meu?.limiteCentavos ?? null,
+        saldoCentavos: null,
+        usadoNoMesCentavos: meu?.usadoNoMesCentavos ?? 0,
+        repasses: meus,
+        parcial: true,
+      };
+    }
     return {
       ...b,
       saldoCentavos: calcularSaldo(linha.id, b.saldoInicialCentavos, movs),
       usadoNoMesCentavos: cartao ? usadoNoMes(linha.id, mes, movs) : null,
       repasses: cartao ? meus : [],
+      parcial: false,
     };
   });
 }

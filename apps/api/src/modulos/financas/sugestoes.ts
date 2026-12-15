@@ -195,7 +195,9 @@ export function rotasSugestoes(app: FastifyInstance, ctx: Contexto) {
     const janela = Math.floor(dataHora.getTime() / JANELA_MS);
     const chaveDedup = hmac(
       ctx.config.chaveHmac,
-      `sugestao|${acc.fid}|${d.banco}|${d.valorCentavos}|${janela}|${d.contaId ?? ""}`,
+      // Com conta informada (ex.: conjunta), os celulares de todos que a usam geram uma sugestão só.
+      // Sem conta, a chave é da pessoa: compras iguais de duas pessoas não se fundem.
+      `sugestao|${acc.fid}|${d.banco}|${d.valorCentavos}|${janela}|${d.contaId ?? `membro:${acc.membroId}`}`,
     );
     const existente = async () => {
       const [s] = await ctx.db

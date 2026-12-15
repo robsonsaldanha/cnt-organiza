@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { contaPagar, lancamento } from "../src/db/schema.js";
+import { auditoria, contaPagar, lancamento, usuario } from "../src/db/schema.js";
 import { importarPlanilha } from "../src/modulos/financas/importacao.js";
 import { auth, ambienteDeTeste } from "./apoio/app.js";
 import { cadastrarAdulto, cenarioFamilia } from "./apoio/familia.js";
@@ -8,6 +8,14 @@ import { cadastrarAdulto, cenarioFamilia } from "./apoio/familia.js";
 const amb = await ambienteDeTeste();
 afterAll(() => amb.banco.fechar());
 beforeEach(() => amb.reiniciar());
+
+async function devId() {
+  const [d] = await amb.banco.db
+    .select({ id: usuario.id })
+    .from(usuario)
+    .where(eq(usuario.eDev, true));
+  return d!.id;
+}
 
 const linha = (o: Record<string, unknown> = {}) => ({
   vencimento: "2026-11-10",
@@ -27,6 +35,7 @@ describe("importação da planilha", () => {
     await cadastrarAdulto(amb, familiaId, admin, "outra@exemplo.test", "Outra Pessoa");
     const p = await importarPlanilha(amb.ctx, {
       familiaId,
+      autorId: await devId(),
       gravar: false,
       linhas: [
         linha(),
@@ -80,7 +89,7 @@ describe("importação da planilha", () => {
       }),
       linha({ descricao: "Cartão", paga: true, valorCentavos: null }),
     ];
-    await importarPlanilha(amb.ctx, { familiaId, gravar: true, linhas });
+    await importarPlanilha(amb.ctx, { familiaId, gravar: true, linhas, autorId: await devId() });
 
     const cps = await amb.banco.db
       .select()
@@ -109,9 +118,9 @@ describe("importação da planilha", () => {
     });
     expect(dez.json()).toHaveLength(1);
 
-    await expect(importarPlanilha(amb.ctx, { familiaId, gravar: true, linhas })).rejects.toThrow(
-      /já tem dados importados/,
-    );
+    await expect(
+      importarPlanilha(amb.ctx, { familiaId, gravar: true, linhas, autorId: await devId() }),
+    ).rejects.toThrow(/já tem dados importados/);
   });
 
   it("recusa pessoa que não é membro", async () => {
@@ -120,8 +129,32 @@ describe("importação da planilha", () => {
       importarPlanilha(amb.ctx, {
         familiaId,
         gravar: false,
+        autorId: await devId(),
         linhas: [linha({ pagoPor: "Fulano" })],
       }),
     ).rejects.toThrow(/não é membro/);
+  });
+
+  it("só contas em aberto também não importa duas vezes; autor é a conta de suporte", async () => {
+    const { familiaId, adminId } = await cenarioFamilia(amb);
+    const linhas = [linha({ paga: false }), linha({ paga: false, valorCentavos: null })];
+    const autorId = await devId();
+    await importarPlanilha(amb.ctx, { familiaId, gravar: true, linhas, autorId });
+    await expect(
+      importarPlanilha(amb.ctx, { familiaId, gravar: true, linhas, autorId }),
+    ).rejects.toThrow(/já tem dados importados/);
+    const [a] = await amb.banco.db
+      .select()
+      .from(auditoria)
+      .where(eq(auditoria.entidade, "importacao"));
+    expect(a!.usuarioId).toBe(autorId);
+    const cps = await amb.banco.db
+      .select()
+      .from(contaPagar)
+      .where(eq(contaPagar.familiaId, familiaId));
+    expect(cps.every((x) => x.criadoPor === autorId)).toBe(true);
+    await expect(
+      importarPlanilha(amb.ctx, { familiaId, gravar: false, linhas, autorId: adminId }),
+    ).rejects.toThrow(/suporte/);
   });
 });

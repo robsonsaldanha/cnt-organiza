@@ -113,7 +113,7 @@ export function rotasResumo(app: FastifyInstance, ctx: Contexto) {
         },
         atrasadas: { quantidade: atrasadas.length, totalCentavos: somar(acc.chave, atrasadas) },
         faturas: contas
-          .filter((c) => c.tipo === "cartao_credito")
+          .filter((c) => c.tipo === "cartao_credito" && !c.parcial)
           .map((c) => ({
             contaId: c.id,
             nome: c.nome,
@@ -121,12 +121,14 @@ export function rotasResumo(app: FastifyInstance, ctx: Contexto) {
             limiteCentavos: c.limiteCentavos,
             diaVencimento: c.diaVencimento,
           })),
-        contas: contas.map((c) => ({
-          id: c.id,
-          nome: c.nome,
-          tipo: c.tipo,
-          saldoCentavos: c.saldoCentavos,
-        })),
+        contas: contas
+          .filter((c) => !c.parcial)
+          .map((c) => ({
+            id: c.id,
+            nome: c.nome,
+            tipo: c.tipo,
+            saldoCentavos: c.saldoCentavos,
+          })),
       };
     },
   );

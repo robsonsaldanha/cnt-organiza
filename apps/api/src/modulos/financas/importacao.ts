@@ -2,7 +2,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { registrarAuditoria } from "../../auditoria.js";
 import { emTransacao, type Contexto } from "../../contexto.js";
-import { categoria, contaPagar, lancamento, membro, usuario } from "../../db/schema.js";
+import { auditoria, categoria, contaPagar, lancamento, membro, usuario } from "../../db/schema.js";
 import { naoExcluido } from "../../exclusao.js";
 import { novoId } from "../../ids.js";
 import { cifrar, decifrar } from "../../seguranca/cifra.js";
@@ -49,7 +49,7 @@ const semAcento = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLow
  */
 export async function importarPlanilha(
   ctx: Contexto,
-  opcoes: { familiaId: string; linhas: unknown[]; gravar: boolean },
+  opcoes: { familiaId: string; linhas: unknown[]; gravar: boolean; autorId: string },
 ): Promise<Previa> {
   const linhas = opcoes.linhas.map((l, i) => {
     const r = linhaImportacao.safeParse(l);
@@ -66,13 +66,10 @@ export async function importarPlanilha(
     .innerJoin(usuario, eq(usuario.id, membro.usuarioId))
     .where(and(eq(membro.familiaId, fid), naoExcluido(membro)))
     .orderBy(asc(membro.criadoEm));
-  const admin = membros.find((m) => m.papel === "admin_familia");
-  if (!admin) throw new Error("família sem administrador");
-  const [adminUsuario] = await ctx.db
-    .select({ usuarioId: membro.usuarioId })
-    .from(membro)
-    .where(eq(membro.id, admin.id));
-  const autor = adminUsuario!.usuarioId;
+  // Quem roda a importação é a conta de suporte (dev): é ela que fica como autora na auditoria.
+  const [operador] = await ctx.db.select().from(usuario).where(eq(usuario.id, opcoes.autorId));
+  if (!operador?.eDev) throw new Error("a importação é feita pela conta de suporte (dev)");
+  const autor = operador.id;
 
   // "Robson" na planilha → membro cujo primeiro nome é Robson.
   const pessoas: Record<string, string> = {};
@@ -84,10 +81,11 @@ export async function importarPlanilha(
     pessoas[nome] = m.id;
   }
 
+  // Marcador: o registro de auditoria do lote (vale mesmo se nenhuma linha virou lançamento).
   const ja = await ctx.db
-    .select({ id: lancamento.id })
-    .from(lancamento)
-    .where(and(eq(lancamento.familiaId, fid), eq(lancamento.origem, "importacao")))
+    .select({ id: auditoria.id })
+    .from(auditoria)
+    .where(and(eq(auditoria.familiaId, fid), eq(auditoria.entidade, "importacao")))
     .limit(1);
   if (ja.length) throw new Error("esta família já tem dados importados");
 

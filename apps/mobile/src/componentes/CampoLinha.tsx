@@ -23,10 +23,13 @@ export function CampoValor({
   valor,
   aoMudar,
   cor: corValor,
+  permitirNegativo = false,
 }: {
   valor: string;
   aoMudar: (t: string) => void;
   cor?: string;
+  /** Saldo inicial pode começar negativo (cheque especial). */
+  permitirNegativo?: boolean;
 }) {
   const { cor } = useTema();
   return (
@@ -36,7 +39,10 @@ export function CampoValor({
       </Texto>
       <TextInput
         value={valor}
-        onChangeText={(t) => aoMudar(t.replace(/[^\d,]/g, ""))}
+        onChangeText={(t) => {
+          const negativo = permitirNegativo && t.trim().startsWith("-");
+          aoMudar((negativo ? "-" : "") + t.replace(/[^\d,]/g, ""));
+        }}
         keyboardType="decimal-pad"
         placeholder="0,00"
         placeholderTextColor={cor.textoDesativado}

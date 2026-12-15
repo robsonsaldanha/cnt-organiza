@@ -45,7 +45,7 @@ Gera o build (`expo export --platform web`), ajusta o HTML (idioma, cor do tema)
 
 ## APK Android
 
-- Compilado no GitHub Actions em todo PR/push que mexe em `apps/mobile`, `packages/ui` ou `packages/shared`: `expo prebuild` → `gradlew assembleRelease` → `zipalign` → `apksigner`.
+- Compilado no GitHub Actions em todo PR/push que mexe em `apps/mobile`, `packages/ui` ou `packages/shared`: `expo prebuild` → `gradlew assembleRelease`. **Assinado** (`zipalign` + `apksigner`) só em push na `main` ou disparo manual, num segundo job que não roda código do projeto. Em PR o APK sai sem assinatura (só confere que compila).
 - Assinado com a chave do projeto (PKCS12). A chave e a senha ficam **só** nos segredos do GitHub (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_SENHA`) e numa cópia em `_privado/android/` do computador do Robson. **Perder a chave = o Android não aceita atualizar o app instalado** (teria de desinstalar).
 - `versionCode` = número da execução do workflow.
 - Publicar o APK de uma execução: `bash scripts/publicar-apk.sh <id-da-execucao>` (baixa o artefato com `gh` e envia para a VPS com `versao.json`).

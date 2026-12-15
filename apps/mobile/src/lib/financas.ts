@@ -21,13 +21,15 @@ export type Conta = {
   banco: Banco;
   conjunta: boolean;
   donoMembroId: string;
-  saldoInicialCentavos: number;
-  saldoCentavos: number;
+  /** Nulos quando a pessoa só usa o cartão por repasse (`parcial`). */
+  saldoInicialCentavos: number | null;
+  saldoCentavos: number | null;
   limiteCentavos?: number | null;
   diaFechamento?: number | null;
   diaVencimento?: number | null;
   usadoNoMesCentavos?: number | null;
   repasses: { membroId: string; limiteCentavos: number; usadoNoMesCentavos: number }[];
+  parcial: boolean;
 };
 export type Lancamento = {
   id: string;

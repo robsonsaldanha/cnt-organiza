@@ -51,7 +51,8 @@ Rotas do dev: `GET /api/dev/familias` (famílias com membros), `GET /api/dev/lix
 ### Visibilidade
 
 - Lançamento e conta a pagar `escopo=familia`: todos os membros. `individual`: dono + quem [`podeVer`](../PERMISSOES.md) o dono. Fora da visão → 404.
-- Conta pessoal: dono + quem `podeVer` o dono + (cartão) membro com repasse, que só vê o próprio repasse. Conjunta: todos.
+- Conta pessoal: dono + quem `podeVer` o dono + (cartão) membro com repasse, que só vê o próprio repasse: a API devolve o cartão com `parcial: true`, sem saldo e com o limite e o uso do mês **dele**; o cartão não entra nas faturas nem na lista de contas do resumo dessa pessoa. Conjunta: todos.
+- "A vê B" é só leitura: A não paga, edita nem descarta conta individual de B (403). Conta a pagar da família qualquer adulto paga.
 - Sugestão: quem recebeu; se a conta for conjunta ou cartão repassado, todos que usam a conta. Ao confirmar, o lançamento fica no nome de quem recebeu.
 - O dev vê tudo (suporte), sempre auditado.
 

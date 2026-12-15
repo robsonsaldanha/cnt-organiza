@@ -37,6 +37,7 @@ describe("contas", () => {
       diaVencimento: null,
       usadoNoMesCentavos: null,
       repasses: [],
+      parcial: false,
     });
     const [crua] = await amb.banco.db.select().from(conta).where(eq(conta.id, nova.id));
     expect(crua!.nomeCifrado.toString("latin1")).not.toContain("Nubank");
@@ -127,6 +128,7 @@ describe("contas", () => {
       diaVencimento: 10,
       usadoNoMesCentavos: 0,
       repasses: [],
+      parcial: false,
     });
     expect(
       (

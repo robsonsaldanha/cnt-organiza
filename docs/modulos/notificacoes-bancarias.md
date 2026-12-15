@@ -30,7 +30,7 @@ Iniciais: **Nubank, Itaú, Mercado Pago, C6, Caixa**. Novos bancos virão.
 ## Sugestões
 
 - Vivem **no servidor** (tabela própria, cifrada).
-- **Deduplicação no servidor:** banco + valor + horário (janela de minutos) + conta/cartão. Dois celulares recebendo a mesma notificação geram uma sugestão só.
+- **Deduplicação no servidor:** banco + valor + janela de 10 minutos + conta/cartão; sem conta informada, a chave inclui a pessoa. Assim a mesma notificação repetida no mesmo celular vira uma sugestão só, e compras iguais de duas pessoas não se fundem.
 - **Quem confirma:** quem recebeu; em conta conjunta ou cartão repassado, todos os membros que usam aquela conta/cartão. O primeiro que confirmar resolve para todos.
 
 ## Confirmação (nada é lançado sozinho)
