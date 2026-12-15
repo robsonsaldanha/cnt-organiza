@@ -14,18 +14,18 @@ Detalhes do servidor em `docs/DEPLOY.md` (fonte da verdade; atualize se algo mud
 
 ## Deploy
 
-1. `ssh cnt-vps`, no diretório do projeto (ver `docs/DEPLOY.md`).
+1. `ssh cnt-vps` e `cd /var/www/cnt-organiza`.
 2. `git fetch && git switch main && git pull --ff-only`.
-3. `npm ci && npm run build`.
-4. Reiniciar a API (`sudo systemctl restart cnt-organiza-api` ou equivalente documentado).
-5. Web: publicar o build estático no diretório servido pelo nginx.
-6. OTA (quando existir): publicar o update.
+3. `npm ci && npm run build -w apps/api`.
+4. Migração nova? `bash scripts/backup-banco.sh` (backup cifrado) e depois `npm run db:migrate -w apps/api`.
+5. `pm2 restart cnt-organiza-api` (modo `fork`; nunca `cluster`, ver `docs/DEPLOY.md`).
+6. Web e OTA: a partir da Fase 7.
 
 ## Verificar
 
-1. `curl -fsS https://<dominio>/api/saude` → 200.
-2. Página web abre e o login responde.
-3. `journalctl -u cnt-organiza-api -n 50` sem erros.
+1. `curl -fsS http://127.0.0.1:4100/api/saude` → `{"ok":true}` (com domínio, na Fase 7: `https://<dominio>/api/saude`).
+2. `pm2 describe cnt-organiza-api` → `online`, sem `unstable restarts`.
+3. `pm2 logs cnt-organiza-api --lines 50 --nostream` sem erros.
 4. Registre em `docs/DEPLOY.md` (histórico) e em `docs/sessoes/`.
 
-Falhou → reverta para o commit anterior (`git switch --detach <anterior>`, build, restart), verifique, e registre pendência alta.
+Falhou → reverta para o commit anterior (`git switch --detach <anterior>`, build, `pm2 restart`), verifique, e registre pendência alta.

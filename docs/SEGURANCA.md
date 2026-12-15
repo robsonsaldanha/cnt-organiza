@@ -16,7 +16,8 @@ Origem: [design §9–10](superpowers/specs/2026-12-15-cnt-organiza-design.md#10
 - Hash **argon2id**.
 - **Conta dev:** ativada por **código de uso único** gerado na VPS no primeiro deploy (visível só por SSH). O primeiro acesso exige o código e então define a senha.
 - **Todo usuário novo** e **toda senha resetada** recebem senha temporária: expira em **48h**, troca obrigatória no próximo login.
-- Bloqueio temporário após tentativas erradas de login.
+- Bloqueio de 15 min após 5 erros seguidos de login; a resposta não revela se o e-mail existe nem se a conta está bloqueada (ver [usuarios](modulos/usuarios.md#login)).
+- Limite de 10 tentativas/min por IP nas rotas de login, ativação e senha. A API só aceita `X-Forwarded-For` vindo de `127.0.0.1` (o nginx), então o IP não pode ser forjado.
 - Sessão: token de acesso curto + refresh token rotativo; no app, armazenamento seguro do Android (Keystore). Biometria opcional para desbloquear o app.
 
 ## Auditoria
@@ -31,7 +32,9 @@ Tudo é excluído logicamente (`excluido_em`, `excluido_por`). Só a conta dev r
 
 - HTTPS obrigatório.
 - MySQL: não alterar configuração global; usuário do projeto só `@'localhost'` com privilégios só no banco do projeto. Exposição de rede: ver [pendência](pendencias/2026-12-15-1200-revisar-exposicao-mysql.md).
-- Logs sem dado sensível. Backup diário do banco, cifrado.
+- Logs sem dado sensível: corpo de requisição e `Authorization` são omitidos; erro interno loga só o nome e o código, nunca a mensagem (erros do banco trazem os parâmetros da consulta).
+- Escritas de vários passos (criar família + admin, cadastrar membro, resetar senha) rodam em transação: ou grava tudo, com auditoria, ou nada.
+- Backup diário do banco, cifrado, 30 dias, restauração testada. Ver [DEPLOY.md](DEPLOY.md#backup-e-restauração).
 - Repo público: nenhum segredo versionado.
 
 ## LGPD (preparação)
