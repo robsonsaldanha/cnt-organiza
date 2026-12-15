@@ -22,7 +22,7 @@ Ler notificações de outros apps (bancos) exige código nativo Android. Expo ge
 
 ## Servidor (VPS)
 
-- Acesso: `ssh vps` (host e porta só na config SSH local).
+- Acesso: `ssh cnt-vps` (host e porta só na config SSH local).
 - nginx: serve o build web estático e faz proxy de `/api` para a API.
 - API sob systemd (ou pm2).
 - MySQL existente: banco e usuário exclusivos do projeto (`@'localhost'`).

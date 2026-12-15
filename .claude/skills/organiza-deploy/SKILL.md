@@ -14,7 +14,7 @@ Detalhes do servidor em `docs/DEPLOY.md` (fonte da verdade; atualize se algo mud
 
 ## Deploy
 
-1. `ssh vps`, no diretório do projeto (ver `docs/DEPLOY.md`).
+1. `ssh cnt-vps`, no diretório do projeto (ver `docs/DEPLOY.md`).
 2. `git fetch && git switch main && git pull --ff-only`.
 3. `npm ci && npm run build`.
 4. Reiniciar a API (`sudo systemctl restart cnt-organiza-api` ou equivalente documentado).
