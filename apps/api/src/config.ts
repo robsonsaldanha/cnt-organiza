@@ -19,6 +19,9 @@ const esquema = z.object({
   PORTA: z.coerce.number().int().positive().default(4100),
   HOST: z.string().default("127.0.0.1"),
   APK_DIR: z.string().default("/var/www/cnt-organiza-web/apk"),
+  OTA_DIR: z.string().default("/var/www/cnt-organiza-web/ota"),
+  OTA_CHAVE_PRIVADA: z.string().optional(),
+  URL_PUBLICA: z.url().default("https://organiza.cntoficial.com.br"),
 });
 
 export type Config = {
@@ -31,6 +34,11 @@ export type Config = {
   host: string;
   /** Pasta com cnt-organiza.apk e versao.json (fora do site estático: download só logado). */
   apkDir: string;
+  /** Atualizações do app (expo-updates): <otaDir>/<runtimeVersion>/<id>/ (saída do expo export + info.json). */
+  otaDir: string;
+  /** Caminho do PEM que assina os manifestos (fora do repo). Sem ele, o servidor não oferece atualização. */
+  otaChavePrivada: string | null;
+  urlPublica: string;
 };
 
 /** Lê e valida as variáveis de ambiente. Lança listando todas as que faltam ou são inválidas. */
@@ -50,5 +58,8 @@ export function carregarConfig(env: NodeJS.ProcessEnv): Config {
     porta: e.PORTA,
     host: e.HOST,
     apkDir: e.APK_DIR,
+    otaDir: e.OTA_DIR,
+    otaChavePrivada: e.OTA_CHAVE_PRIVADA ?? null,
+    urlPublica: e.URL_PUBLICA.replace(/\/$/, ""),
   };
 }

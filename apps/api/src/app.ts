@@ -4,6 +4,7 @@ import { ZodError } from "zod";
 import type { Contexto } from "./contexto.js";
 import { ErroApi } from "./erros.js";
 import { rotasApp } from "./modulos/app/rotas.js";
+import { rotasAtualizacoes } from "./modulos/app/atualizacoes.js";
 import { rotasAuth } from "./modulos/auth/rotas.js";
 import { rotasAvisos } from "./modulos/avisos/rotas.js";
 import { rotasAtivacao } from "./modulos/dev/ativacao.js";
@@ -72,7 +73,9 @@ export function criarApp(deps: Deps): FastifyInstance {
 
   // Respostas da API trazem dados pessoais e financeiros: nenhum cache (navegador ou proxy) guarda.
   app.addHook("onSend", async (req, reply, corpo) => {
-    if (req.url.startsWith("/api")) void reply.header("cache-control", "no-store");
+    // Exceção: arquivos das atualizações do app (públicos e imutáveis; o nome muda a cada versão).
+    if (req.url.startsWith("/api") && !req.url.startsWith("/api/app/atualizacoes/arquivo/"))
+      void reply.header("cache-control", "no-store");
     return corpo;
   });
 
@@ -86,6 +89,7 @@ export function criarApp(deps: Deps): FastifyInstance {
   void app.register(rateLimit, { global: false });
   void app.register(async (rotas) => {
     rotasApp(rotas, deps.ctx);
+    rotasAtualizacoes(rotas, deps.ctx);
     rotasAuth(rotas, deps.ctx);
     rotasAtivacao(rotas, deps.ctx);
     rotasAvisos(rotas, deps.ctx);

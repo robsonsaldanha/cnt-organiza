@@ -17,6 +17,10 @@ type InfoApk = {
   versao: string | null;
   tamanhoBytes: number | null;
   publicadoEm: string | null;
+  /** Número do build publicado (versionCode). */
+  build: number | null;
+  /** Builds abaixo deste precisam instalar o APK novo (atualização obrigatória). */
+  minimoBuild: number | null;
 };
 
 async function info(ctx: Contexto): Promise<InfoApk> {
@@ -24,19 +28,32 @@ async function info(ctx: Contexto): Promise<InfoApk> {
     const s = await stat(join(ctx.config.apkDir, ARQUIVO));
     let versao: string | null = null;
     let publicadoEm: string | null = s.mtime.toISOString();
+    let build: number | null = null;
+    let minimoBuild: number | null = null;
     try {
       const meta = JSON.parse(await readFile(join(ctx.config.apkDir, "versao.json"), "utf8")) as {
         versao?: string;
         publicadoEm?: string;
+        build?: number;
+        minimoBuild?: number;
       };
       versao = meta.versao ?? null;
       publicadoEm = meta.publicadoEm ?? publicadoEm;
+      build = Number.isInteger(meta.build) ? meta.build! : null;
+      minimoBuild = Number.isInteger(meta.minimoBuild) ? meta.minimoBuild! : null;
     } catch {
       // sem metadados: segue só com o arquivo
     }
-    return { disponivel: true, versao, tamanhoBytes: s.size, publicadoEm };
+    return { disponivel: true, versao, tamanhoBytes: s.size, publicadoEm, build, minimoBuild };
   } catch {
-    return { disponivel: false, versao: null, tamanhoBytes: null, publicadoEm: null };
+    return {
+      disponivel: false,
+      versao: null,
+      tamanhoBytes: null,
+      publicadoEm: null,
+      build: null,
+      minimoBuild: null,
+    };
   }
 }
 
@@ -60,6 +77,12 @@ function validarLink(ctx: Contexto, token: string): boolean {
 /** Distribuição do APK Android (fora da Play Store), só para quem tem login. */
 export function rotasApp(app: FastifyInstance, ctx: Contexto) {
   app.get("/api/app/android", { preHandler: guarda(ctx) }, async () => info(ctx));
+
+  // Público (o app confere ao abrir, mesmo antes do login): só números de versão.
+  app.get("/api/app/android/versao", async () => {
+    const { build, minimoBuild } = await info(ctx);
+    return { build, minimoBuild };
+  });
 
   app.post(
     "/api/app/android/link",

@@ -1,7 +1,7 @@
 import { Botao, Faixa, Grupo, Linha, Tela, Texto } from "@organiza/ui";
 import { Stack } from "expo-router/stack";
 import { useState } from "react";
-import { Platform, View } from "react-native";
+import { Linking, Platform, View } from "react-native";
 import { api, BASE_API, ErroApi } from "../../lib/api";
 import { useDados } from "../../lib/useDados";
 
@@ -24,6 +24,7 @@ export default function BaixarApp() {
     try {
       const { url } = await api<{ url: string }>("/api/app/android/link", { metodo: "POST" });
       if (Platform.OS === "web") globalThis.location.assign(`${BASE_API}${url}`);
+      else await Linking.openURL(`${BASE_API}${url}`);
     } catch (e) {
       setFalha(e instanceof ErroApi ? e.message : "Não foi possível baixar.");
     } finally {

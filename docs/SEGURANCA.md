@@ -43,6 +43,7 @@ Tudo é excluído logicamente (`excluido_em`, `excluido_por`). Só a conta dev r
 - **Android:** tokens no `expo-secure-store`. `allowBackup` desligado: a fila local de notificações (texto bruto, só no aparelho) não vai para o backup do Google.
 - **Notificações:** só o resultado da leitura (banco, tipo, valor, estabelecimento) vai ao servidor; o texto bruto nunca sai do celular.
 - **APK:** compilado num job sem acesso à chave; a assinatura roda em outro job, só em `main` ou disparo manual, sem executar código do projeto. Download só logado, por link assinado (HMAC) de 5 minutos.
+- **Atualizações do app:** manifestos assinados com RSA (chave só na VPS; o app recusa manifesto sem assinatura válida do certificado embutido). Os arquivos servidos são o mesmo código público do site, sem login. O app só recebe código da mesma versão nativa.
 
 ## LGPD (preparação)
 
