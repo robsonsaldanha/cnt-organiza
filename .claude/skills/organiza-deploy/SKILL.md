@@ -19,11 +19,13 @@ Detalhes do servidor em `docs/DEPLOY.md` (fonte da verdade; atualize se algo mud
 3. `npm ci && npm run build -w apps/api`.
 4. Migração nova? `bash scripts/backup-banco.sh` (backup cifrado) e depois `npm run db:migrate -w apps/api`.
 5. `pm2 restart cnt-organiza-api` (modo `fork`; nunca `cluster`, ver `docs/DEPLOY.md`).
-6. Web e OTA: a partir da Fase 7.
+6. **Web** (do seu computador, na `main`): `bash scripts/publicar-web.sh`. Volta rápida: a versão anterior fica em `/var/www/cnt-organiza-web/anterior`.
+7. **APK** (se mudou `apps/mobile`, `packages/ui` ou `packages/shared`): espere o workflow "APK Android" da `main` terminar (`gh run list -w android.yml -b main -L 1`) e rode `bash scripts/publicar-apk.sh <id-da-execucao>`.
+8. nginx: só o arquivo `organiza.cntoficial.com.br`; sempre `sudo nginx -t` antes de `sudo systemctl reload nginx`. Nunca mexa em outros sites.
 
 ## Verificar
 
-1. `curl -fsS http://127.0.0.1:4100/api/saude` → `{"ok":true}` (com domínio, na Fase 7: `https://<dominio>/api/saude`).
+1. `curl -fsS http://127.0.0.1:4100/api/saude` → `{"ok":true}` e `curl -fsS https://organiza.cntoficial.com.br/api/saude`.
 2. `pm2 describe cnt-organiza-api` → `online`, sem `unstable restarts`.
 3. `pm2 logs cnt-organiza-api --lines 50 --nostream` sem erros.
 4. Registre em `docs/DEPLOY.md` (histórico) e em `docs/sessoes/`.

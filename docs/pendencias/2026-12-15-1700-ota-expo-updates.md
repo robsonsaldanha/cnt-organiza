@@ -1,20 +1,26 @@
-# OTA: atualizar o app Android sem novo APK
+---
+titulo: OTA — atualizar o app Android sem novo APK
+status: aberta
+prioridade: media
+criada: 2026-12-15
+modulo: infra
+branch:
+fechada_em:
+---
 
-- **Criada:** 2026-12-15
-- **Área:** deploy / app
-- **Prioridade:** média
+## Contexto
 
-## O que é
+Hoje toda mudança no app Android exige baixar e instalar um APK novo (Ajustes › Baixar app no site). Instalar por cima mantém os dados (mesma chave de assinatura). O design prevê `expo-updates` com servidor próprio na VPS, para telas e leitores de bancos atualizarem sozinhos.
 
-Hoje toda mudança no app Android exige baixar e instalar um APK novo (Ajustes › Baixar app). O plano é usar `expo-updates` com servidor próprio na VPS (protocolo Expo Updates, manifesto assinado) para que telas e leitores de bancos atualizem sozinhos.
+Ficou para depois porque exige assinatura de código dos pacotes, versionamento por `runtimeVersion` e teste no aparelho. Não bloqueia o uso.
 
-## Por que ficou para depois
-
-Servidor de updates próprio exige assinatura de código dos pacotes, versionamento por `runtimeVersion` e testes no aparelho. Não bloqueia o uso: o APK novo instala por cima do antigo mantendo os dados (mesma chave de assinatura).
-
-## Como fechar
+## O que precisa ser feito
 
 1. `npx expo install expo-updates`, `runtimeVersion: { policy: "appVersion" }`, `updates.url` = `https://organiza.cntoficial.com.br/api/app/updates`.
-2. Rota na API que serve manifesto + assets de `expo export` (protocolo v1), com assinatura RSA (chave fora do repo).
+2. Rota na API que serve manifesto + assets de `expo export` (protocolo Expo Updates v1), com assinatura RSA (chave fora do repo).
 3. Script `scripts/publicar-ota.sh`.
 4. Testar no aparelho do Robson.
+
+## Resolução
+
+(preencher ao fechar)
