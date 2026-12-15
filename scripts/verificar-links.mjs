@@ -28,7 +28,10 @@ export function linksQuebrados(arquivo) {
   return quebrados;
 }
 
-if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, "/")}` || process.argv[1].endsWith("verificar-links.mjs")) {
+if (
+  import.meta.url === `file:///${process.argv[1].replace(/\\/g, "/")}` ||
+  process.argv[1].endsWith("verificar-links.mjs")
+) {
   const raiz = resolve(process.argv[2] ?? ".");
   let total = 0;
   for (const arquivo of listarMarkdown(raiz)) {
