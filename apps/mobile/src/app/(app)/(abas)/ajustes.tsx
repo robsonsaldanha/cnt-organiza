@@ -77,6 +77,12 @@ export default function Ajustes() {
           {familia ? (
             <Grupo titulo="Família">
               <Linha
+                icone="repeat"
+                corIcone="#007aff"
+                titulo="Compromissos"
+                aoTocar={() => router.push("/compromissos")}
+              />
+              <Linha
                 icone="wallet"
                 corIcone="#34c759"
                 titulo="Contas e cartões"

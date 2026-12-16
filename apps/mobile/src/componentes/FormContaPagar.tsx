@@ -22,7 +22,7 @@ export type DadosContaPagar = {
   escopo: "familia" | "individual";
 };
 
-/** Nova conta a pagar ou edição (com "só esta" / "daqui pra frente" nas recorrentes). */
+/** Edição de um vencimento (com "só este" / "daqui pra frente" nos que se repetem). */
 export function FormContaPagar({
   visivel,
   inicial,
@@ -73,7 +73,7 @@ export function FormContaPagar({
   async function salvar() {
     const centavos = aDefinir ? null : lerReais(valor);
     const venc = lerData(vencimento);
-    if (!descricao.trim()) return setErro("Dê um nome para a conta.");
+    if (!descricao.trim()) return setErro("Dê um nome.");
     if (!aDefinir && (!centavos || centavos <= 0))
       return setErro('Informe o valor ou marque "valor a definir".');
     if (!venc) return setErro("Vencimento inválido. Use dd/mm/aaaa.");
@@ -107,7 +107,7 @@ export function FormContaPagar({
     <Folha
       visivel={visivel}
       aoFechar={aoFechar}
-      titulo={editando ? "Editar conta" : "Nova conta a pagar"}
+      titulo={editando ? "Editar vencimento" : "Novo vencimento"}
       acaoTitulo={salvando ? "..." : "Salvar"}
       aoAcao={salvar}
       acaoDesativada={salvando}
@@ -126,7 +126,7 @@ export function FormContaPagar({
       </Grupo>
       <Grupo>
         <CampoLinha
-          rotulo="Conta"
+          rotulo="Nome"
           value={descricao}
           onChangeText={setDescricao}
           placeholder="Ex.: Aluguel, Internet"

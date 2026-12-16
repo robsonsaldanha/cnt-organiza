@@ -63,6 +63,37 @@ export type ContaPagar = {
   contaId: string | null;
   metodo: Metodo | null;
   escopo: Escopo;
+  /** Vencimento gerado por um compromisso. */
+  compromissoId?: string | null;
+};
+export type TipoCompromisso = "unico" | "parcelado" | "recorrente";
+export type AoTerminar = "encerrar" | "renovar" | "reajustar";
+/** O que se paga (aluguel, internet, financiamento). Cada data a pagar é um vencimento. */
+export type Compromisso = {
+  id: string;
+  descricao: string;
+  favorecido: string | null;
+  categoriaId: string | null;
+  valorCentavos: number | null;
+  tipo: TipoCompromisso;
+  periodicidade: "mensal" | "anual";
+  /** Vencimentos por ciclo; nulo = sem prazo. */
+  parcelas: number | null;
+  aoTerminar: AoTerminar;
+  ciclo: number;
+  inicioCiclo: string;
+  fimCiclo: string | null;
+  precisaValor: boolean;
+  status: "ativo" | "encerrado";
+  contaId: string | null;
+  metodo: Metodo | null;
+  membroId: string;
+  escopo: Escopo;
+  proximoVencimento?: string | null;
+};
+export type CompromissoDetalhe = Compromisso & {
+  historico: { ciclo: number; desde: string; valorCentavos: number }[];
+  vencimentos: ContaPagar[];
 };
 export type Sugestao = {
   id: string;
@@ -146,6 +177,9 @@ export const financas = {
   contasPagar: (fid: string, mes: string) =>
     api<ContaPagar[]>(`${base(fid)}/contas-pagar?mes=${mes}`),
   atrasadas: (fid: string) => api<ContaPagar[]>(`${base(fid)}/contas-pagar/atrasadas`),
+  compromissos: (fid: string) => api<Compromisso[]>(`${base(fid)}/compromissos`),
+  compromisso: (fid: string, id: string) =>
+    api<CompromissoDetalhe>(`${base(fid)}/compromissos/${id}`),
   resumo: (fid: string, mes: string) => api<Resumo>(`${base(fid)}/resumo?mes=${mes}`),
   sugestoes: (fid: string) => api<Sugestao[]>(`${base(fid)}/sugestoes?status=pendente`),
   base,

@@ -19,6 +19,10 @@ export const ORIGENS = ["manual", "notificacao", "importacao", "conta_pagar"] as
 export const STATUS_CONTA_PAGAR = ["pendente", "paga", "descartada"] as const;
 export const RECORRENCIAS = ["nenhuma", "mensal", "anual"] as const;
 export const STATUS_SUGESTAO = ["pendente", "confirmada", "descartada"] as const;
+export const TIPOS_COMPROMISSO = ["unico", "parcelado", "recorrente"] as const;
+export const PERIODICIDADES = ["mensal", "anual"] as const;
+export const AO_TERMINAR = ["encerrar", "renovar", "reajustar"] as const;
+export const STATUS_COMPROMISSO = ["ativo", "encerrado"] as const;
 
 export type Banco = (typeof BANCOS)[number];
 export type Metodo = (typeof METODOS)[number];

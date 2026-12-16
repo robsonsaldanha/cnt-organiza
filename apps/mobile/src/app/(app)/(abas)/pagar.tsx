@@ -11,10 +11,13 @@ import {
   Vazio,
   useTema,
 } from "@organiza/ui";
+import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { BotaoMais } from "../../../componentes/BotaoMais";
 import { CampoLinha, CampoValor } from "../../../componentes/CampoLinha";
+import { FolhaCompromisso } from "../../../componentes/FolhaCompromisso";
+import { FormCompromisso } from "../../../componentes/FormCompromisso";
 import { FormContaPagar } from "../../../componentes/FormContaPagar";
 import { Seletor } from "../../../componentes/Seletor";
 import { SeletorMes } from "../../../componentes/SeletorMes";
@@ -43,12 +46,14 @@ export default function Pagar() {
   const [nova, setNova] = useState(false);
   const [editando, setEditando] = useState<ContaPagar | null>(null);
   const [pagando, setPagando] = useState<ContaPagar | null>(null);
+  const [compromissoAberto, setCompromissoAberto] = useState<string | null>(null);
   const { dados, erro, carregando, recarregando, recarregar } = useDados(async () => {
-    const [doMes, atrasadas] = await Promise.all([
+    const [doMes, atrasadas, compromissos] = await Promise.all([
       financas.contasPagar(fid, mes),
       financas.atrasadas(fid),
+      financas.compromissos(fid),
     ]);
-    return { doMes, atrasadas };
+    return { doMes, atrasadas, compromissos };
   }, [fid, mes]);
 
   const hoje = hojeIso();
@@ -58,6 +63,8 @@ export default function Pagar() {
   const pagas = (dados?.doMes ?? []).filter((c) => c.status === "paga");
   const atrasadas = dados?.atrasadas ?? [];
   const totalPendente = pendentes.reduce((s, c) => s + (c.valorCentavos ?? 0), 0);
+  const ativos = (dados?.compromissos ?? []).filter((c) => c.status === "ativo");
+  const semValorNovo = ativos.filter((c) => c.precisaValor);
 
   function linha(c: ContaPagar, atrasada = false) {
     const extra =
@@ -83,7 +90,7 @@ export default function Pagar() {
   return (
     <Tela
       titulo="A pagar"
-      acao={<BotaoMais aoTocar={() => setNova(true)} rotulo="Nova conta a pagar" />}
+      acao={<BotaoMais aoTocar={() => setNova(true)} rotulo="Novo compromisso" />}
       recarregando={recarregando}
       aoRecarregar={recarregar}
     >
@@ -93,6 +100,27 @@ export default function Pagar() {
         <Carregando />
       ) : (
         <>
+          {semValorNovo.map((c) => (
+            <Grupo key={c.id}>
+              <Linha
+                icone="alert-circle"
+                corIcone="#ff9500"
+                titulo={`${c.descricao} renovou`}
+                subtitulo="Toque para informar o valor novo"
+                aoTocar={() => setCompromissoAberto(c.id)}
+              />
+            </Grupo>
+          ))}
+          <Grupo>
+            <Linha
+              icone="repeat"
+              corIcone="#007aff"
+              titulo="Compromissos"
+              subtitulo="O que você paga: aluguel, internet, parcelas"
+              valor={ativos.length ? String(ativos.length) : undefined}
+              aoTocar={() => router.push("/compromissos")}
+            />
+          </Grupo>
           {atrasadas.length > 0 ? (
             <Grupo
               titulo="Atrasadas"
@@ -105,8 +133,8 @@ export default function Pagar() {
           {pendentes.length === 0 && pagas.length === 0 && atrasadas.length === 0 ? (
             <Vazio
               icone="calendar-outline"
-              titulo="Nenhuma conta neste mês"
-              texto="Toque em + para cadastrar aluguel, internet, parcelas de empréstimo..."
+              titulo="Nenhum vencimento neste mês"
+              texto="Toque em + para cadastrar um compromisso: aluguel, internet, parcelas de empréstimo..."
             />
           ) : (
             <>
@@ -125,14 +153,20 @@ export default function Pagar() {
         </>
       )}
 
-      <FormContaPagar
+      <FormCompromisso
         visivel={nova}
         aoFechar={() => setNova(false)}
         aoSalvar={async (d) => {
-          await api(`${financas.base(fid)}/contas-pagar`, { corpo: d });
+          await api(`${financas.base(fid)}/compromissos`, { corpo: d });
           setNova(false);
           void recarregar();
         }}
+      />
+      <FolhaCompromisso
+        fid={fid}
+        id={compromissoAberto}
+        aoFechar={() => setCompromissoAberto(null)}
+        aoMudar={() => void recarregar()}
       />
       <FormContaPagar
         visivel={!!editando}
@@ -158,6 +192,10 @@ export default function Pagar() {
           setEditando(pagando);
           setPagando(null);
         }}
+        aoVerCompromisso={(id) => {
+          setPagando(null);
+          setCompromissoAberto(id);
+        }}
         aoConcluir={() => {
           setPagando(null);
           void recarregar();
@@ -172,12 +210,14 @@ function FolhaPagar({
   fid,
   aoFechar,
   aoEditar,
+  aoVerCompromisso,
   aoConcluir,
 }: {
   conta: ContaPagar | null;
   fid: string;
   aoFechar: () => void;
   aoEditar: () => void;
+  aoVerCompromisso: (id: string) => void;
   aoConcluir: () => void;
 }) {
   const { contas } = useCadastros();
@@ -219,8 +259,8 @@ function FolhaPagar({
   async function descartar() {
     if (
       !(await confirmar(
-        "Descartar conta",
-        `"${conta!.descricao}" sai da lista de pendentes sem gerar lançamento.`,
+        "Descartar vencimento",
+        `"${conta!.descricao}" deste dia sai da lista de pendentes sem gerar lançamento.`,
         "Descartar",
         true,
       ))
@@ -279,7 +319,20 @@ function FolhaPagar({
         />
       </Grupo>
       <View style={{ marginHorizontal: 16, marginTop: 24, gap: 10 }}>
-        <Botao titulo="Editar conta" estilo="tingido" aoTocar={aoEditar} desativado={ocupado} />
+        {conta?.compromissoId ? (
+          <Botao
+            titulo="Ver compromisso"
+            estilo="tingido"
+            aoTocar={() => aoVerCompromisso(conta.compromissoId!)}
+            desativado={ocupado}
+          />
+        ) : null}
+        <Botao
+          titulo="Editar só este vencimento"
+          estilo="simples"
+          aoTocar={aoEditar}
+          desativado={ocupado}
+        />
         <Botao titulo="Descartar" estilo="perigo" aoTocar={descartar} desativado={ocupado} />
       </View>
     </Folha>

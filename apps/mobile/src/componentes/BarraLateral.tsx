@@ -44,6 +44,13 @@ const PRINCIPAIS: Item[] = [
 
 const CADASTROS: Item[] = [
   {
+    rota: "/compromissos",
+    titulo: "Compromissos",
+    icone: "repeat-outline",
+    iconeAtivo: "repeat",
+    soFamilia: true,
+  },
+  {
     rota: "/contas",
     titulo: "Contas e cartões",
     icone: "wallet-outline",

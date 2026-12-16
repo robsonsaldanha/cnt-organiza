@@ -15,6 +15,10 @@ describe("listas fixas de finanças", () => {
       "STATUS_CONTA_PAGAR",
       "RECORRENCIAS",
       "STATUS_SUGESTAO",
+      "TIPOS_COMPROMISSO",
+      "PERIODICIDADES",
+      "AO_TERMINAR",
+      "STATUS_COMPROMISSO",
     ] as const) {
       expect(listas[nome], nome).toEqual(shared[nome]);
     }

@@ -13,8 +13,12 @@ import {
   varchar,
 } from "drizzle-orm/mysql-core";
 import {
+  AO_TERMINAR,
   BANCOS,
   ESCOPOS,
+  PERIODICIDADES,
+  STATUS_COMPROMISSO,
+  TIPOS_COMPROMISSO,
   METODOS,
   ORIGENS,
   RECORRENCIAS,
@@ -280,12 +284,68 @@ export const contaPagar = mysqlTable(
     escopo: mysqlEnum("escopo", ESCOPOS).notNull(),
     lancamentoId: char("lancamento_id", { length: 36 }),
     lembreteDias: int("lembrete_dias").notNull().default(2),
+    /** Vencimento gerado por um compromisso: ciclo (renovação) e número dentro do ciclo. */
+    compromissoId: char("compromisso_id", { length: 36 }),
+    ciclo: int("ciclo"),
     ...rastreio,
   },
   (t) => [
     index("conta_pagar_familia_vencimento").on(t.familiaId, t.vencimento),
     index("conta_pagar_grupo").on(t.grupoId),
+    // Geração idempotente: o mesmo vencimento de um compromisso nunca é criado duas vezes.
+    uniqueIndex("conta_pagar_compromisso_unico").on(t.compromissoId, t.ciclo, t.parcelaNumero),
   ],
+);
+
+/** O que se paga: regras de prazo, renovação e valor. Cada data a pagar é uma `conta_pagar`. */
+export const compromisso = mysqlTable(
+  "compromisso",
+  {
+    id: id(),
+    familiaId: char("familia_id", { length: 36 }).notNull(),
+    membroId: char("membro_id", { length: 36 }).notNull(),
+    descricaoCifrado: cifrado("descricao_cifrado").notNull(),
+    favorecidoCifrado: cifrado("favorecido_cifrado"),
+    categoriaId: char("categoria_id", { length: 36 }),
+    /** Valor atual de cada vencimento. Nulo = a definir. */
+    valorCifrado: cifrado("valor_cifrado"),
+    tipo: mysqlEnum("tipo", TIPOS_COMPROMISSO).notNull(),
+    periodicidade: mysqlEnum("periodicidade", PERIODICIDADES).notNull().default("mensal"),
+    /** Vencimentos por ciclo (parcelado: total; recorrente com prazo: duração). Nulo = sem prazo. */
+    parcelas: int("parcelas"),
+    aoTerminar: mysqlEnum("ao_terminar", AO_TERMINAR).notNull().default("encerrar"),
+    ciclo: int("ciclo").notNull().default(1),
+    /** 1º vencimento de todos: âncora das datas. */
+    inicio: date("inicio", { mode: "string" }).notNull(),
+    /** Data do cadastro: vencimentos antes dela não são criados. */
+    gerarDesde: date("gerar_desde", { mode: "string" }).notNull(),
+    inicioCiclo: date("inicio_ciclo", { mode: "string" }).notNull(),
+    /** Renovou com reajuste e o valor novo ainda não foi informado. */
+    precisaValor: boolean("precisa_valor").notNull().default(false),
+    status: mysqlEnum("status", STATUS_COMPROMISSO).notNull().default("ativo"),
+    contaId: char("conta_id", { length: 36 }),
+    metodo: mysqlEnum("metodo", METODOS),
+    pagoPorMembroId: char("pago_por_membro_id", { length: 36 }),
+    escopo: mysqlEnum("escopo", ESCOPOS).notNull(),
+    lembreteDias: int("lembrete_dias").notNull().default(2),
+    ...rastreio,
+  },
+  (t) => [index("compromisso_familia").on(t.familiaId, t.status)],
+);
+
+/** Histórico de valores de um compromisso (reajustes). */
+export const compromissoValor = mysqlTable(
+  "compromisso_valor",
+  {
+    id: id(),
+    familiaId: char("familia_id", { length: 36 }).notNull(),
+    compromissoId: char("compromisso_id", { length: 36 }).notNull(),
+    ciclo: int("ciclo").notNull(),
+    desde: date("desde", { mode: "string" }).notNull(),
+    valorCifrado: cifrado("valor_cifrado").notNull(),
+    ...rastreio,
+  },
+  (t) => [index("compromisso_valor_compromisso").on(t.compromissoId)],
 );
 
 export const sugestao = mysqlTable(
