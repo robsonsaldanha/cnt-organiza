@@ -36,7 +36,7 @@ export function usuarioDe(req: FastifyRequest): UsuarioLogado {
 }
 
 export function ipHash(ctx: Contexto, req: FastifyRequest): string {
-  return hmac(ctx.config.chaveHmac, req.ip);
+  return hmac(ctx.config.hmacs.ip, req.ip);
 }
 
 export const LIMITE_SENSIVEL = { rateLimit: { max: 10, timeWindow: "1 minute" } } as const;
