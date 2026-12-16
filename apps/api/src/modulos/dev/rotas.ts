@@ -42,12 +42,16 @@ export function rotasDev(app: FastifyInstance, ctx: Contexto) {
   app.post("/api/dev/familias", soDev, async (req, reply) => {
     const dados = corpoFamilia.parse(req.body);
     const autor = usuarioDe(req).id;
-    const { chave, embrulhada } = ctx.chaves.nova();
     const familiaId = novoId();
+    const { chave, embrulhada } = ctx.chaves.nova(familiaId);
     const admin = await emTransacao(ctx, async (ctx) => {
       await ctx.db.insert(familia).values({
         id: familiaId,
-        nomeCifrado: cifrar(chave, dados.nome),
+        nomeCifrado: cifrar(chave, dados.nome, {
+          tabela: "familia",
+          coluna: "nome_cifrado",
+          id: familiaId,
+        }),
         chaveCifrada: embrulhada,
         criadoPor: autor,
         atualizadoPor: autor,

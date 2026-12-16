@@ -84,8 +84,16 @@ export function rotasAtivacao(app: FastifyInstance, ctx: Contexto) {
       await ctx.db.insert(usuario).values({
         id,
         emailHash: hashEmail(ctx.config.chaveHmac, email),
-        emailCifrado: cifrar(ctx.chaves.sistema, email),
-        nomeCifrado: cifrar(ctx.chaves.sistema, "Suporte CNT"),
+        emailCifrado: cifrar(ctx.chaves.sistema, email, {
+          tabela: "usuario",
+          coluna: "email_cifrado",
+          id,
+        }),
+        nomeCifrado: cifrar(ctx.chaves.sistema, "Suporte CNT", {
+          tabela: "usuario",
+          coluna: "nome_cifrado",
+          id,
+        }),
         senhaHash,
         eDev: true,
       });

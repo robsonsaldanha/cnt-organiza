@@ -5,8 +5,9 @@ Origem: [design §9–10](superpowers/specs/2026-12-15-cnt-organiza-design.md#10
 ## Criptografia de dados
 
 - **AES-256-GCM** na aplicação, **chave por família** (envelope encryption).
-- A chave de cada família é guardada cifrada no banco; a **chave-mestra** fica só no `.env` da VPS (permissão restrita, fora do repo).
-- Campos cifrados: valores, descrições, estabelecimentos, observações, dados pessoais (nome, telefone etc.). Colunas cifradas terminam em `_cifrado`.
+- A chave de cada família é guardada cifrada no banco (embrulhada por uma subchave da mestra, amarrada ao id da família); a **chave-mestra** fica só no `.env` da VPS (permissão restrita, fora do repo).
+- **Cada valor fica amarrado ao seu lugar** (AAD = tabela, coluna e id da linha): um valor cifrado copiado para outra linha ou coluna não decifra. Ver [ADR 0005](decisoes/0005-cifra-com-aad.md).
+- Campos cifrados: valores, descrições, estabelecimentos, observações, dados pessoais (nome, telefone etc.). Colunas cifradas terminam em `_cifrado`. Avisos de uma família usam a chave da família; os demais, a do sistema.
 - E-mail de login: **hash HMAC** para busca + versão cifrada.
 - **Uma chave HMAC por uso:** e-mail usa `CHAVE_HMAC`; IP da auditoria, link do APK e deduplicação de sugestões usam subchaves derivadas dela (HKDF), cada uma só para o seu uso.
 - Não é ponta a ponta: a API decifra para calcular totais, permitir suporte e visibilidade configurável. A **privacidade entre adultos é garantida por permissão + auditoria**. Ver [ADR 0002](decisoes/0002-chave-por-familia.md).

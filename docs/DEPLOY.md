@@ -93,6 +93,10 @@ cd /var/www/cnt-organiza && npm run dev:gerar-ativacao -w apps/api
 
 O código vai para o Robson **só pelo chat**, nunca em arquivo. Ver [modulos/painel-dev.md](modulos/painel-dev.md).
 
+## Migração da cifra (v1 → v2)
+
+Feita uma vez (2026-12-16). Se um dia precisar repetir (ex.: restaurar um backup antigo): backup, `npm run build -w apps/api`, `npm run db:migrar-cifra -w apps/api` (só confere), `pm2 stop cnt-organiza-api`, `npm run db:migrar-cifra -w apps/api -- --aplicar`, `pm2 start cnt-organiza-api`. A API nova não lê dados v1.
+
 ## Histórico
 
 | Data | Versão | Observação |

@@ -8,17 +8,26 @@ import { cifrar, decifrar } from "../../seguranca/cifra.js";
 import { novoId } from "../../ids.js";
 import { guarda } from "../auth/guarda.js";
 
-/** Cria um aviso para um usuário. Texto cifrado com a chave do sistema (aviso é do usuário). */
+/** Chave do aviso: da família quando ele é sobre uma família; senão, a do sistema. */
+async function chaveDoAviso(ctx: Contexto, familiaId: string | null): Promise<Buffer> {
+  return familiaId ? ctx.chaves.daFamilia(familiaId) : ctx.chaves.sistema;
+}
+
+const localAviso = (id: string) => ({ tabela: "aviso", coluna: "texto_cifrado", id });
+
+/** Cria um aviso para um usuário. */
 export async function criarAviso(
   ctx: Contexto,
   dados: { usuarioId: string; familiaId?: string; tipo: string; texto: string; criadoPor?: string },
 ): Promise<void> {
+  const id = novoId();
+  const chave = await chaveDoAviso(ctx, dados.familiaId ?? null);
   await ctx.db.insert(aviso).values({
-    id: novoId(),
+    id,
     usuarioId: dados.usuarioId,
     familiaId: dados.familiaId ?? null,
     tipo: dados.tipo,
-    textoCifrado: cifrar(ctx.chaves.sistema, dados.texto),
+    textoCifrado: cifrar(chave, dados.texto, localAviso(id)),
     criadoEm: ctx.agora(),
     criadoPor: dados.criadoPor ?? null,
   });
@@ -33,13 +42,16 @@ export function rotasAvisos(app: FastifyInstance, ctx: Contexto) {
       .where(and(eq(aviso.usuarioId, id), naoExcluido(aviso)))
       .orderBy(desc(aviso.criadoEm), desc(aviso.id))
       .limit(100);
-    return linhas.map((a) => ({
-      id: a.id,
-      tipo: a.tipo,
-      texto: decifrar(ctx.chaves.sistema, a.textoCifrado),
-      criadoEm: a.criadoEm,
-      lido: a.lidoEm !== null,
-    }));
+    const out = [];
+    for (const a of linhas)
+      out.push({
+        id: a.id,
+        tipo: a.tipo,
+        texto: decifrar(await chaveDoAviso(ctx, a.familiaId), a.textoCifrado, localAviso(a.id)),
+        criadoEm: a.criadoEm,
+        lido: a.lidoEm !== null,
+      });
+    return out;
   });
 
   app.post<{ Params: { id: string } }>(

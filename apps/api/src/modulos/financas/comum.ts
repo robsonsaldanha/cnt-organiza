@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Contexto } from "../../contexto.js";
-import { cifrar, decifrar } from "../../seguranca/cifra.js";
+import { cifrar, decifrar, type Local } from "../../seguranca/cifra.js";
 
 /** Teto de qualquer valor em centavos (R$ 100 milhões): evita estouro e erro de digitação absurdo. */
 export const MAX_CENTAVOS = 10_000_000_000;
@@ -28,20 +28,24 @@ export const mesSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 
 // ---------------------------------------------------------------- valores cifrados
 
-export function cifrarCentavos(chave: Buffer, centavos: number): Buffer {
-  return cifrar(chave, String(centavos));
+export function cifrarCentavos(chave: Buffer, centavos: number, local: Local): Buffer {
+  return cifrar(chave, String(centavos), local);
 }
 
-export function decifrarCentavos(chave: Buffer, dado: Buffer): number {
-  return Number(decifrar(chave, dado));
+export function decifrarCentavos(chave: Buffer, dado: Buffer, local: Local): number {
+  return Number(decifrar(chave, dado, local));
 }
 
-export function cifrarOpcional(chave: Buffer, texto: string | null | undefined): Buffer | null {
-  return texto ? cifrar(chave, texto) : null;
+export function cifrarOpcional(
+  chave: Buffer,
+  texto: string | null | undefined,
+  local: Local,
+): Buffer | null {
+  return texto ? cifrar(chave, texto, local) : null;
 }
 
-export function decifrarOpcional(chave: Buffer, dado: Buffer | null): string | null {
-  return dado ? decifrar(chave, dado) : null;
+export function decifrarOpcional(chave: Buffer, dado: Buffer | null, local: Local): string | null {
+  return dado ? decifrar(chave, dado, local) : null;
 }
 
 // ---------------------------------------------------------------- datas
@@ -88,3 +92,8 @@ export function diasEntre(a: string, b: string): number {
 export function formatarReais(centavos: number): string {
   return (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
+
+/** Atalho para montar o `Local` (AAD) de uma coluna: `em("lancamento", id)("valor_cifrado")`. */
+export const em =
+  (tabela: string, id: string) =>
+  (coluna: string): Local => ({ tabela, coluna, id });

@@ -8,7 +8,7 @@ import { novoId } from "../../ids.js";
 import { cifrar, decifrar } from "../../seguranca/cifra.js";
 import { nomeDe } from "../usuarios.js";
 import { CATEGORIAS_PADRAO, semearCategorias } from "./categorias.js";
-import { cifrarCentavos, cifrarOpcional, dataSchema } from "./comum.js";
+import { em, cifrarCentavos, cifrarOpcional, dataSchema } from "./comum.js";
 import { METODOS } from "./listas.js";
 
 /** Linha normalizada pelo conversor (scripts/importacao/planilha-para-json.py). */
@@ -61,7 +61,12 @@ export async function importarPlanilha(
   const chave = await ctx.chaves.daFamilia(fid);
 
   const membros = await ctx.db
-    .select({ id: membro.id, papel: membro.papel, nomeCifrado: usuario.nomeCifrado })
+    .select({
+      id: membro.id,
+      usuarioId: membro.usuarioId,
+      papel: membro.papel,
+      nomeCifrado: usuario.nomeCifrado,
+    })
     .from(membro)
     .innerJoin(usuario, eq(usuario.id, membro.usuarioId))
     .where(and(eq(membro.familiaId, fid), naoExcluido(membro)))
@@ -75,7 +80,10 @@ export async function importarPlanilha(
   const pessoas: Record<string, string> = {};
   for (const nome of new Set(linhas.map((l) => l.pagoPor))) {
     const m = membros.find(
-      (x) => semAcento(nomeDe(ctx, x).split(" ")[0] ?? "") === semAcento(nome),
+      (x) =>
+        semAcento(
+          nomeDe(ctx, { id: x.usuarioId, nomeCifrado: x.nomeCifrado }).split(" ")[0] ?? "",
+        ) === semAcento(nome),
     );
     if (!m) throw new Error(`"${nome}" não é membro da família: cadastre antes de importar`);
     pessoas[nome] = m.id;
@@ -131,7 +139,7 @@ export async function importarPlanilha(
       await ctx.db.insert(categoria).values({
         id,
         familiaId: fid,
-        nomeCifrado: cifrar(chave, nome),
+        nomeCifrado: cifrar(chave, nome, em("categoria", id)("nome_cifrado")),
         tipo: "despesa",
         icone: "tag",
         cor: "#8E8E93",
@@ -158,10 +166,22 @@ export async function importarPlanilha(
           familiaId: fid,
           membroId,
           tipo: "despesa",
-          valorCifrado: cifrarCentavos(chave, l.valorCentavos!),
+          valorCifrado: cifrarCentavos(
+            chave,
+            l.valorCentavos!,
+            em("lancamento", lancamentoId)("valor_cifrado"),
+          ),
           data: l.vencimento,
-          descricaoCifrado: cifrar(chave, l.descricao),
-          favorecidoCifrado: cifrarOpcional(chave, l.favorecido),
+          descricaoCifrado: cifrar(
+            chave,
+            l.descricao,
+            em("lancamento", lancamentoId)("descricao_cifrado"),
+          ),
+          favorecidoCifrado: cifrarOpcional(
+            chave,
+            l.favorecido,
+            em("lancamento", lancamentoId)("favorecido_cifrado"),
+          ),
           categoriaId,
           contaId: null,
           contaDestinoId: null,
@@ -181,10 +201,20 @@ export async function importarPlanilha(
         id: contaPagarId,
         familiaId: fid,
         membroId,
-        descricaoCifrado: cifrar(chave, l.descricao),
-        favorecidoCifrado: cifrarOpcional(chave, l.favorecido),
+        descricaoCifrado: cifrar(
+          chave,
+          l.descricao,
+          em("conta_pagar", contaPagarId)("descricao_cifrado"),
+        ),
+        favorecidoCifrado: cifrarOpcional(
+          chave,
+          l.favorecido,
+          em("conta_pagar", contaPagarId)("favorecido_cifrado"),
+        ),
         categoriaId,
-        valorCifrado: l.valorCentavos ? cifrarCentavos(chave, l.valorCentavos) : null,
+        valorCifrado: l.valorCentavos
+          ? cifrarCentavos(chave, l.valorCentavos, em("conta_pagar", contaPagarId)("valor_cifrado"))
+          : null,
         vencimento: l.vencimento,
         status: l.paga ? "paga" : "pendente",
         recorrencia: "nenhuma",
@@ -219,6 +249,11 @@ export async function importarPlanilha(
       .where(
         and(eq(categoria.familiaId, fid), eq(categoria.tipo, "despesa"), naoExcluido(categoria)),
       );
-    return new Map(linhasCat.map((x) => [semAcento(decifrar(chave, x.nomeCifrado)), x.id]));
+    return new Map(
+      linhasCat.map((x) => [
+        semAcento(decifrar(chave, x.nomeCifrado, em("categoria", x.id)("nome_cifrado"))),
+        x.id,
+      ]),
+    );
   }
 }

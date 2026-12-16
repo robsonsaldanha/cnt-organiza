@@ -13,7 +13,7 @@ import { listarMembros } from "../familias/servico.js";
 import { categoriaParaApi } from "../financas/categorias.js";
 import { contaBasica } from "../financas/contas.js";
 import { contaPagarParaApi } from "../financas/contas-pagar.js";
-import { decifrarCentavos } from "../financas/comum.js";
+import { decifrarCentavos, em } from "../financas/comum.js";
 import { lancamentoParaApi } from "../financas/lancamentos.js";
 import { sugestaoParaApi } from "../financas/sugestoes.js";
 import { dadosSenhaTemporaria, nomeDe } from "../usuarios.js";
@@ -56,11 +56,15 @@ async function dadosLegiveis(
     case "conta":
       return contaBasica(chave, linha as Parameters<typeof contaBasica>[1]);
     case "cartao_repasse": {
-      const l = linha as { contaId: string; membroId: string; limiteCifrado: Buffer };
+      const l = linha as { id: string; contaId: string; membroId: string; limiteCifrado: Buffer };
       return {
         contaId: l.contaId,
         membroId: l.membroId,
-        limiteCentavos: decifrarCentavos(chave, l.limiteCifrado),
+        limiteCentavos: decifrarCentavos(
+          chave,
+          l.limiteCifrado,
+          em("cartao_repasse", l.id)("limite_cifrado"),
+        ),
       };
     }
     case "lancamento":
@@ -102,7 +106,11 @@ export function rotasDevExtras(app: FastifyInstance, ctx: Contexto) {
       const membros = await listarMembros(ctx, f.id);
       out.push({
         id: f.id,
-        nome: decifrar(chave, f.nomeCifrado),
+        nome: decifrar(chave, f.nomeCifrado, {
+          tabela: "familia",
+          coluna: "nome_cifrado",
+          id: f.id,
+        }),
         criadoEm: f.criadoEm,
         membros: membros.map((m) => ({
           id: m.id,

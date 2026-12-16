@@ -186,7 +186,11 @@ export function rotasAuth(app: FastifyInstance, ctx: Contexto) {
       const chave = await ctx.chaves.daFamilia(v.familiaId);
       familias.push({
         id: v.familiaId,
-        nome: decifrar(chave, v.nome),
+        nome: decifrar(chave, v.nome, {
+          tabela: "familia",
+          coluna: "nome_cifrado",
+          id: v.familiaId,
+        }),
         papel: v.papel,
         membroId: v.membroId,
       });

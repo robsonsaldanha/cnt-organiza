@@ -10,6 +10,7 @@ import { novoId } from "../../ids.js";
 import { cifrar, decifrar } from "../../seguranca/cifra.js";
 import { guarda } from "../auth/guarda.js";
 import {
+  em,
   centavosComSinal,
   centavosLimite,
   cifrarCentavos,
@@ -36,13 +37,20 @@ export function contaBasica(chave: Buffer, c: LinhaConta) {
   const cartao = c.tipo === "cartao_credito";
   return {
     id: c.id,
-    nome: decifrar(chave, c.nomeCifrado),
+    nome: decifrar(chave, c.nomeCifrado, em("conta", c.id)("nome_cifrado")),
     tipo: c.tipo,
     banco: c.banco,
     conjunta: c.conjunta,
     donoMembroId: c.donoMembroId,
-    saldoInicialCentavos: decifrarCentavos(chave, c.saldoInicialCifrado),
-    limiteCentavos: cartao && c.limiteCifrado ? decifrarCentavos(chave, c.limiteCifrado) : null,
+    saldoInicialCentavos: decifrarCentavos(
+      chave,
+      c.saldoInicialCifrado,
+      em("conta", c.id)("saldo_inicial_cifrado"),
+    ),
+    limiteCentavos:
+      cartao && c.limiteCifrado
+        ? decifrarCentavos(chave, c.limiteCifrado, em("conta", c.id)("limite_cifrado"))
+        : null,
     diaFechamento: cartao ? c.diaFechamento : null,
     diaVencimento: cartao ? c.diaVencimento : null,
   };
@@ -75,7 +83,11 @@ export async function contasVisiveis(ctx: Contexto, acc: AcessoFin, mes: string)
       .filter((r) => r.contaId === linha.id && (veTudo || r.membroId === acc.membroId))
       .map((r) => ({
         membroId: r.membroId,
-        limiteCentavos: decifrarCentavos(acc.chave, r.limiteCifrado),
+        limiteCentavos: decifrarCentavos(
+          acc.chave,
+          r.limiteCifrado,
+          em("cartao_repasse", r.id)("limite_cifrado"),
+        ),
         usadoNoMesCentavos: usadoNoMes(linha.id, mes, movs, r.membroId),
       }));
     if (!veTudo) {
@@ -172,17 +184,25 @@ export function rotasContas(app: FastifyInstance, ctx: Contexto) {
     if (d.conjunta && !acc.eAdmin && !acc.viaDev) throw erros.proibido();
     const dono = await donoDoRegistro(ctx, acc, d.donoMembroId);
     const cartao = d.tipo === "cartao_credito";
+    const id = novoId();
+    const local = em("conta", id);
     const linha = {
-      id: novoId(),
+      id,
       familiaId: acc.fid,
       donoMembroId: dono,
       conjunta: d.conjunta,
       tipo: d.tipo,
       banco: d.banco,
-      nomeCifrado: cifrar(acc.chave, d.nome),
-      saldoInicialCifrado: cifrarCentavos(acc.chave, d.saldoInicialCentavos),
+      nomeCifrado: cifrar(acc.chave, d.nome, local("nome_cifrado")),
+      saldoInicialCifrado: cifrarCentavos(
+        acc.chave,
+        d.saldoInicialCentavos,
+        local("saldo_inicial_cifrado"),
+      ),
       limiteCifrado:
-        cartao && d.limiteCentavos != null ? cifrarCentavos(acc.chave, d.limiteCentavos) : null,
+        cartao && d.limiteCentavos != null
+          ? cifrarCentavos(acc.chave, d.limiteCentavos, local("limite_cifrado"))
+          : null,
       diaFechamento: cartao ? (d.diaFechamento ?? null) : null,
       diaVencimento: cartao ? (d.diaVencimento ?? null) : null,
       criadoPor: acc.autor,
@@ -223,14 +243,22 @@ export function rotasContas(app: FastifyInstance, ctx: Contexto) {
       await ctx.db
         .update(conta)
         .set({
-          nomeCifrado: cifrar(acc.chave, depois.nome),
+          nomeCifrado: cifrar(acc.chave, depois.nome, em("conta", atual.id)("nome_cifrado")),
           banco: depois.banco,
           conjunta: depois.conjunta,
           donoMembroId: depois.donoMembroId,
-          saldoInicialCifrado: cifrarCentavos(acc.chave, depois.saldoInicialCentavos),
+          saldoInicialCifrado: cifrarCentavos(
+            acc.chave,
+            depois.saldoInicialCentavos,
+            em("conta", atual.id)("saldo_inicial_cifrado"),
+          ),
           limiteCifrado:
             cartao && depois.limiteCentavos != null
-              ? cifrarCentavos(acc.chave, depois.limiteCentavos)
+              ? cifrarCentavos(
+                  acc.chave,
+                  depois.limiteCentavos,
+                  em("conta", atual.id)("limite_cifrado"),
+                )
               : null,
           diaFechamento: cartao ? depois.diaFechamento : null,
           diaVencimento: cartao ? depois.diaVencimento : null,
@@ -292,13 +320,22 @@ export function rotasContas(app: FastifyInstance, ctx: Contexto) {
       .filter((e) => !e.excluidoEm)
       .map((e) => ({
         membroId: e.membroId,
-        limiteCentavos: decifrarCentavos(acc.chave, e.limiteCifrado),
+        limiteCentavos: decifrarCentavos(
+          acc.chave,
+          e.limiteCifrado,
+          em("cartao_repasse", e.id)("limite_cifrado"),
+        ),
       }));
     await emTransacao(ctx, async (ctx) => {
       const agora = ctx.agora();
       for (const p of pedidos) {
         const e = existentes.find((x) => x.membroId === p.membroId);
-        const limiteCifrado = cifrarCentavos(acc.chave, p.limiteCentavos);
+        const repasseId = e?.id ?? novoId();
+        const limiteCifrado = cifrarCentavos(
+          acc.chave,
+          p.limiteCentavos,
+          em("cartao_repasse", repasseId)("limite_cifrado"),
+        );
         if (e) {
           await ctx.db
             .update(cartaoRepasse)
@@ -312,7 +349,7 @@ export function rotasContas(app: FastifyInstance, ctx: Contexto) {
             .where(eq(cartaoRepasse.id, e.id));
         } else {
           await ctx.db.insert(cartaoRepasse).values({
-            id: novoId(),
+            id: repasseId,
             familiaId: acc.fid,
             contaId: c.id,
             membroId: p.membroId,

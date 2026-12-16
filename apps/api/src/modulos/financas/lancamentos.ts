@@ -10,6 +10,7 @@ import { novoId } from "../../ids.js";
 import { guarda } from "../auth/guarda.js";
 import { validarCategoria } from "./categorias.js";
 import {
+  em,
   MAX_PARCELAS,
   centavosPositivo,
   cifrarCentavos,
@@ -40,13 +41,14 @@ type LinhaLancamento = typeof lancamento.$inferSelect;
 type Origem = LinhaLancamento["origem"];
 
 export function lancamentoParaApi(chave: Buffer, l: LinhaLancamento) {
+  const local = em("lancamento", l.id);
   return {
     id: l.id,
     tipo: l.tipo,
-    valorCentavos: decifrarCentavos(chave, l.valorCifrado),
+    valorCentavos: decifrarCentavos(chave, l.valorCifrado, local("valor_cifrado")),
     data: l.data,
-    descricao: decifrarOpcional(chave, l.descricaoCifrado),
-    favorecido: decifrarOpcional(chave, l.favorecidoCifrado),
+    descricao: decifrarOpcional(chave, l.descricaoCifrado, local("descricao_cifrado")),
+    favorecido: decifrarOpcional(chave, l.favorecidoCifrado, local("favorecido_cifrado")),
     categoriaId: l.categoriaId,
     contaId: l.contaId,
     contaDestinoId: l.contaDestinoId,
@@ -152,15 +154,17 @@ export async function inserirLancamentos(
   const criados: LinhaLancamento[] = [];
   const agora = ctx.agora();
   for (let i = 0; i < total; i++) {
+    const id = i === 0 && opcoes.id ? opcoes.id : novoId();
+    const local = em("lancamento", id);
     const linha: LinhaLancamento = {
-      id: i === 0 && opcoes.id ? opcoes.id : novoId(),
+      id,
       familiaId: acc.fid,
       membroId: d.membroId,
       tipo: d.tipo,
-      valorCifrado: cifrarCentavos(acc.chave, d.valorCentavos),
+      valorCifrado: cifrarCentavos(acc.chave, d.valorCentavos, local("valor_cifrado")),
       data: somarMeses(d.data, i),
-      descricaoCifrado: cifrarOpcional(acc.chave, d.descricao),
-      favorecidoCifrado: cifrarOpcional(acc.chave, d.favorecido),
+      descricaoCifrado: cifrarOpcional(acc.chave, d.descricao, local("descricao_cifrado")),
+      favorecidoCifrado: cifrarOpcional(acc.chave, d.favorecido, local("favorecido_cifrado")),
       categoriaId: d.categoriaId,
       contaId: d.contaId,
       contaDestinoId: d.contaDestinoId,
@@ -310,10 +314,22 @@ export function rotasLancamentos(app: FastifyInstance, ctx: Contexto) {
     const campos = {
       membroId: d.membroId,
       tipo: d.tipo,
-      valorCifrado: cifrarCentavos(acc.chave, d.valorCentavos),
+      valorCifrado: cifrarCentavos(
+        acc.chave,
+        d.valorCentavos,
+        em("lancamento", atual.id)("valor_cifrado"),
+      ),
       data: d.data,
-      descricaoCifrado: cifrarOpcional(acc.chave, d.descricao),
-      favorecidoCifrado: cifrarOpcional(acc.chave, d.favorecido),
+      descricaoCifrado: cifrarOpcional(
+        acc.chave,
+        d.descricao,
+        em("lancamento", atual.id)("descricao_cifrado"),
+      ),
+      favorecidoCifrado: cifrarOpcional(
+        acc.chave,
+        d.favorecido,
+        em("lancamento", atual.id)("favorecido_cifrado"),
+      ),
       categoriaId: d.categoriaId,
       contaId: d.contaId,
       contaDestinoId: d.contaDestinoId,

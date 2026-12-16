@@ -2,7 +2,7 @@ import { and, eq, inArray, or } from "drizzle-orm";
 import type { Contexto } from "../../contexto.js";
 import { lancamento } from "../../db/schema.js";
 import { naoExcluido } from "../../exclusao.js";
-import { decifrarCentavos, intervaloMes } from "./comum.js";
+import { em, decifrarCentavos, intervaloMes } from "./comum.js";
 import type { TipoLancamento } from "./listas.js";
 
 export type Movimento = {
@@ -24,6 +24,7 @@ export async function movimentosDasContas(
   if (contaIds.length === 0) return [];
   const linhas = await ctx.db
     .select({
+      id: lancamento.id,
       tipo: lancamento.tipo,
       valor: lancamento.valorCifrado,
       contaId: lancamento.contaId,
@@ -39,7 +40,10 @@ export async function movimentosDasContas(
         or(inArray(lancamento.contaId, contaIds), inArray(lancamento.contaDestinoId, contaIds)),
       ),
     );
-  return linhas.map((l) => ({ ...l, valor: decifrarCentavos(chave, l.valor) }));
+  return linhas.map(({ id, ...l }) => ({
+    ...l,
+    valor: decifrarCentavos(chave, l.valor, em("lancamento", id)("valor_cifrado")),
+  }));
 }
 
 /** Saldo = inicial + receitas − despesas − transferências que saem + transferências que entram. */

@@ -4,7 +4,7 @@ import { cartaoRepasse, conta, lancamento, membro } from "../../db/schema.js";
 import { naoExcluido } from "../../exclusao.js";
 import { decifrar } from "../../seguranca/cifra.js";
 import { criarAviso } from "../avisos/rotas.js";
-import { decifrarCentavos, formatarReais, intervaloMes } from "./comum.js";
+import { em, decifrarCentavos, formatarReais, intervaloMes } from "./comum.js";
 
 /**
  * Alerta de limite: despesa em cartão repassado que deixa o uso do mês do membro acima do
@@ -19,12 +19,12 @@ export async function verificarLimite(
 ): Promise<void> {
   if (l.tipo !== "despesa" || !l.contaId) return;
   const [c] = await ctx.db
-    .select({ tipo: conta.tipo, nome: conta.nomeCifrado, dono: conta.donoMembroId })
+    .select({ id: conta.id, tipo: conta.tipo, nome: conta.nomeCifrado, dono: conta.donoMembroId })
     .from(conta)
     .where(eq(conta.id, l.contaId));
   if (!c || c.tipo !== "cartao_credito" || c.dono === l.membroId) return;
   const [r] = await ctx.db
-    .select({ limite: cartaoRepasse.limiteCifrado })
+    .select({ id: cartaoRepasse.id, limite: cartaoRepasse.limiteCifrado })
     .from(cartaoRepasse)
     .where(
       and(
@@ -37,7 +37,7 @@ export async function verificarLimite(
   const mes = l.data.slice(0, 7);
   const { inicio, fim } = intervaloMes(mes);
   const doMes = await ctx.db
-    .select({ valor: lancamento.valorCifrado })
+    .select({ id: lancamento.id, valor: lancamento.valorCifrado })
     .from(lancamento)
     .where(
       and(
@@ -49,8 +49,11 @@ export async function verificarLimite(
         naoExcluido(lancamento),
       ),
     );
-  const usado = doMes.reduce((s, x) => s + decifrarCentavos(chave, x.valor), 0);
-  const limite = decifrarCentavos(chave, r.limite);
+  const usado = doMes.reduce(
+    (s, x) => s + decifrarCentavos(chave, x.valor, em("lancamento", x.id)("valor_cifrado")),
+    0,
+  );
+  const limite = decifrarCentavos(chave, r.limite, em("cartao_repasse", r.id)("limite_cifrado"));
   if (usado <= limite) return;
 
   const pessoas = await ctx.db
@@ -62,7 +65,7 @@ export async function verificarLimite(
       .filter((p) => p.id === l.membroId || p.papel === "admin_familia")
       .map((p) => p.usuarioId),
   );
-  const nome = decifrar(chave, c.nome);
+  const nome = decifrar(chave, c.nome, em("conta", c.id)("nome_cifrado"));
   const [ano, m] = mes.split("-");
   const texto = `Limite do cartão ${nome} ultrapassado em ${m}/${ano}: ${formatarReais(usado)} usados de ${formatarReais(limite)}.`;
   for (const usuarioId of destino) {
