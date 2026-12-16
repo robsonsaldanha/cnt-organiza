@@ -105,3 +105,4 @@ Feita uma vez (2026-12-16). Se um dia precisar repetir (ex.: restaurar um backup
 | 2026-12-15 | Fases 3–7 | Domínio com HTTPS, site web, finanças, notificações, painel de suporte e APK. |
 | 2026-12-16 | Segurança (#16) | Migração 0002 (enum da auditoria) com backup antes; nginx: rota do APK fora do log de acesso; APK 0.3.0. |
 | 2026-12-16 | Cifra v2 (#18) | Backup, conferência (nada gravado), API parada ~5 s, 2059 valores regravados em v2 numa transação; segunda conferência: todos em v2. |
+| 2026-12-16 | Compromissos (#21) | Backup, migração 0003 (tabelas novas e colunas em `conta_pagar`, só CREATE/ADD), API reiniciada, site publicado, atualização automática para o app 0.3.0 (opcional). |
