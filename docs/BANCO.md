@@ -15,7 +15,7 @@ Ferramenta de migração: **Drizzle Kit** (`apps/api/drizzle/`). Schema em `apps
 - Chaves primárias: `id` UUID v7 em `CHAR(36)`.
 - Todas as tabelas de domínio: `criado_em`, `criado_por`, `atualizado_em`, `atualizado_por`, `excluido_em`, `excluido_por`.
 - **Exclusão lógica:** nenhuma rota apaga linha; consultas padrão filtram `excluido_em IS NULL`.
-- **Colunas cifradas** terminam em `_cifrado` (`VARBINARY(2048)`, ou `MEDIUMBLOB` na auditoria), contendo `versao(1) | iv(12) | tag(16) | dado`.
+- **Colunas cifradas** terminam em `_cifrado` (`VARBINARY(2048)`, ou `MEDIUMBLOB` na auditoria), contendo `versao(1) | iv(12) | tag(16) | dado`. Versão atual: **2** (AES-GCM com AAD `tabela|coluna|id`; ver [ADR 0005](decisoes/0005-cifra-com-aad.md)). Dados antigos (v1) são convertidos por `npm run db:migrar-cifra -w apps/api -- --aplicar` (sem `--aplicar`, só confere).
 - Colunas de busca sobre dado cifrado terminam em `_hash` (HMAC).
 - Toda escrita grava linha em `auditoria`.
 - **Dinheiro:** sempre inteiro em centavos, cifrado como texto (`valor_cifrado`); somas e saldos são calculados na API.
@@ -25,10 +25,10 @@ Ferramenta de migração: **Drizzle Kit** (`apps/api/drizzle/`). Schema em `apps
 | Tabela | Para quê |
 |---|---|
 | `usuario` | Conta de login: e-mail (hash + cifrado), nome cifrado, senha argon2id, flags de senha temporária, bloqueio, `e_dev` |
-| `familia` | Nome cifrado e chave da família embrulhada pela chave-mestra |
+| `familia` | Nome cifrado e chave da família embrulhada por subchave da chave-mestra (amarrada ao id) |
 | `membro` | Usuário numa família com papel (`admin_familia`, `adulto`, `dependente`) |
 | `visibilidade` | Pares "A vê B" (ids de `membro`) |
-| `aviso` | Avisos ao usuário (ex.: mudança de visibilidade), texto cifrado |
+| `aviso` | Avisos ao usuário (ex.: mudança de visibilidade), texto cifrado (chave da família quando o aviso é de uma família) |
 | `sessao` | Refresh tokens (hash SHA-256), rotação e revogação |
 | `ativacao_dev` | Códigos de ativação da conta dev (hash, validade, uso único) |
 | `auditoria` | Quem fez o quê, quando; antes/depois cifrados |

@@ -10,3 +10,4 @@ Formato: **Contexto · Decisão · Alternativas · Consequências · Quem decidi
 | [0002](0002-chave-por-familia.md) | Criptografia com chave por família, privacidade por permissão | aceita |
 | [0003](0003-npm-workspaces.md) | Monorepo com npm workspaces | aceita |
 | [0004](0004-atualizacoes-do-app.md) | Atualizações do app Android pelo próprio servidor | aceita |
+| [0005](0005-cifra-com-aad.md) | Cifra com AAD (tabela, coluna, id) e subchaves | aceita |
