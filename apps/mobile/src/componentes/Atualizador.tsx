@@ -1,5 +1,7 @@
 import { Botao, Texto, useTema } from "@organiza/ui";
 import * as Application from "expo-application";
+import * as FileSystem from "expo-file-system/legacy";
+import * as IntentLauncher from "expo-intent-launcher";
 import * as Updates from "expo-updates";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, AppState, Linking, Modal, Platform, View } from "react-native";
@@ -9,7 +11,11 @@ import { decidirApk, lerMetadados } from "../lib/atualizacao";
 const INTERVALO_MS = 60 * 60 * 1000; // ao voltar para o app, confere no máximo 1x por hora
 const PAGINA_DOWNLOAD = `${BASE_API}/baixar-app`;
 
-type Estado = { tipo: "livre" } | { tipo: "aplicando" } | { tipo: "apkObrigatorio" };
+type Estado =
+  | { tipo: "livre" }
+  | { tipo: "aplicando" }
+  | { tipo: "apkObrigatorio" }
+  | { tipo: "baixandoApk"; progresso: number | null; obrigatorio: boolean };
 
 function perguntar(titulo: string, mensagem: string): Promise<boolean> {
   return new Promise((resolve) =>
@@ -25,13 +31,47 @@ function perguntar(titulo: string, mensagem: string): Promise<boolean> {
   );
 }
 
-/** Abre o download do APK: link direto se há sessão; senão, a página do site (pede login lá). */
+/** Caminho antigo: abre o download no navegador (link direto se há sessão; senão, o site). */
 async function abrirDownloadApk() {
   try {
     const { url } = await api<{ url: string }>("/api/app/android/link", { metodo: "POST" });
     await Linking.openURL(`${BASE_API}${url}`);
   } catch {
     await Linking.openURL(PAGINA_DOWNLOAD);
+  }
+}
+
+const FLAG_GRANT_READ_URI_PERMISSION = 1;
+
+/**
+ * Baixa o APK novo dentro do app e abre o instalador do Android (a tela "Instalar" é do sistema e
+ * não dá para pular fora da Play Store). Na primeira vez, o Android pede para permitir instalar
+ * apps vindos do CNT Organiza. Qualquer falha cai no caminho antigo (navegador).
+ */
+async function instalarApk(aoProgresso: (p: number | null) => void) {
+  try {
+    const { url } = await api<{ url: string }>("/api/app/android/link", { metodo: "POST" });
+    const destino = `${FileSystem.cacheDirectory}atualizacao.apk`;
+    await FileSystem.deleteAsync(destino, { idempotent: true });
+    const download = FileSystem.createDownloadResumable(
+      `${BASE_API}${url}`,
+      destino,
+      {},
+      ({ totalBytesWritten, totalBytesExpectedToWrite }) =>
+        aoProgresso(
+          totalBytesExpectedToWrite > 0 ? totalBytesWritten / totalBytesExpectedToWrite : null,
+        ),
+    );
+    const r = await download.downloadAsync();
+    if (!r || r.status !== 200) throw new Error(`download ${r?.status}`);
+    const conteudo = await FileSystem.getContentUriAsync(r.uri);
+    await IntentLauncher.startActivityAsync("android.intent.action.VIEW", {
+      data: conteudo,
+      flags: FLAG_GRANT_READ_URI_PERMISSION,
+      type: "application/vnd.android.package-archive",
+    });
+  } catch {
+    await abrirDownloadApk();
   }
 }
 
@@ -66,10 +106,14 @@ export function Atualizador() {
             decisao === "opcional" &&
             (await perguntar(
               "Nova versão do app",
-              "Há uma versão nova do app para instalar. Quer baixar agora?",
+              "Há uma versão nova do app. Quer instalar agora? Ela é baixada aqui mesmo.",
             ))
           ) {
-            await abrirDownloadApk();
+            setEstado({ tipo: "baixandoApk", progresso: null, obrigatorio: false });
+            await instalarApk((p) =>
+              setEstado({ tipo: "baixandoApk", progresso: p, obrigatorio: false }),
+            );
+            setEstado({ tipo: "livre" });
             return;
           }
         }
@@ -120,7 +164,16 @@ export function Atualizador() {
           backgroundColor: cor.fundo,
         }}
       >
-        {estado.tipo === "aplicando" ? (
+        {estado.tipo === "baixandoApk" ? (
+          <>
+            <ActivityIndicator size="large" color={cor.primaria} />
+            <Texto variante="titulo3">Baixando a nova versão…</Texto>
+            <Texto cor="suave" style={{ textAlign: "center" }}>
+              {estado.progresso != null ? `${Math.round(estado.progresso * 100)}%` : ""}
+              {"\n"}Depois, toque em “Instalar” na tela do Android. Seus dados continuam salvos.
+            </Texto>
+          </>
+        ) : estado.tipo === "aplicando" ? (
           <>
             <ActivityIndicator size="large" color={cor.primaria} />
             <Texto variante="titulo3">Atualizando o app…</Texto>
@@ -134,10 +187,17 @@ export function Atualizador() {
               Atualização obrigatória
             </Texto>
             <Texto cor="suave" style={{ textAlign: "center" }}>
-              Esta versão do app não funciona mais. Baixe e instale a nova (seus dados continuam
-              salvos).
+              Esta versão do app não funciona mais. Instale a nova (seus dados continuam salvos).
             </Texto>
-            <Botao titulo="Baixar nova versão" aoTocar={() => void abrirDownloadApk()} />
+            <Botao
+              titulo="Instalar nova versão"
+              aoTocar={() => {
+                setEstado({ tipo: "baixandoApk", progresso: null, obrigatorio: true });
+                void instalarApk((p) =>
+                  setEstado({ tipo: "baixandoApk", progresso: p, obrigatorio: true }),
+                ).finally(() => setEstado({ tipo: "apkObrigatorio" }));
+              }}
+            />
           </>
         )}
       </View>
