@@ -7,9 +7,13 @@ Origem: [design §7 e §7.1](../superpowers/specs/2026-12-15-cnt-organiza-design
 - **Conta financeira:** pessoal por padrão; **conjunta** opcional (habilitada pelo admin). Tipos: corrente, poupança, carteira digital, dinheiro. Tem **saldo inicial**; saldo atual = inicial + lançamentos confirmados.
 - **Cartão de crédito:** tem dono, dia de fechamento e vencimento. Pode ser **repassado** a outro membro com **limite próprio**. Estourar limite gera alerta (usuário e admin), não bloqueio.
 - **Lançamento:** valor, tipo (despesa, receita, transferência), data, descrição, **categoria**, **favorecido**, conta ou cartão, escopo (família/individual), **pago por**, origem (manual/notificação), parcela.
-- **Conta a pagar:** descrição, valor, vencimento, recorrência, status (pendente/paga), lembrete local antes do vencimento. Marcar como paga gera o lançamento.
-- **Recorrência:** valor padrão editável daqui pra frente; opção "valor a definir".
-- **Parcelamento/empréstimo:** total, nº de parcelas, valor, credor, progresso ("12/24"); parcelas futuras geradas.
+- **Nomes:** **conta** é só conta bancária, carteira ou cartão ("Contas e cartões"). O que se paga é um **compromisso**; cada data a pagar de um compromisso é um **vencimento** (tabela `conta_pagar`, aba "A pagar").
+- **Compromisso** ([design](../superpowers/specs/2026-12-16-compromissos-design.md)): nome, para quem, valor (ou "a definir"), categoria, forma de pagamento, conta/cartão de onde sai, quem paga, família/individual. Três tipos:
+  - **Uma vez:** um vencimento.
+  - **Parcelado:** N parcelas mensais (2–120), todas geradas na criação; progresso "5/12".
+  - **Recorrente** (todo mês ou todo ano): **sem prazo** (gera 12 meses / 2 anos à frente e completa com o tempo) ou **com prazo** (N meses/anos). No fim do prazo: **encerra**, **renova** (mesmo valor) ou **renova com reajuste** (próximo período com valor a definir; o dono recebe aviso e informa o valor novo, que preenche os vencimentos). A renovação acontece quando faltam 45 dias ou menos para o último vencimento.
+  - **Editar** vale para os vencimentos pendentes de hoje em diante (pagos e atrasados ficam como estão). **Encerrar** para de gerar e descarta os pendentes de hoje em diante. Toda mudança de valor entra no **histórico de valores**.
+- **Vencimento:** valor, data, status (pendente/paga/descartada), lembrete local antes. Pagar gera o lançamento. Também dá para editar só um vencimento.
 - **Categorias:** lista padrão editável pela família. **Favorecido** é campo separado (proprietário, banco credor, loja).
 - **Listas fixas** para método (PIX, boleto, crédito, débito, dinheiro), banco e categoria — sem texto livre.
 
@@ -40,6 +44,11 @@ Prefixo `/api/familias/:fid`, autenticação `Bearer`. Código em `apps/api/src/
 | `PATCH /contas-pagar/:id?aplicar=esta\|futuras` | Edita uma ou ela + as pendentes seguintes do grupo (vencimento só com `esta`). Paga ou descartada → 409 (edite o lançamento) |
 | `POST /contas-pagar/:id/pagar` | Cria o lançamento (`origem=conta_pagar`) e marca paga, numa transação |
 | `POST /contas-pagar/:id/descartar`, `DELETE /contas-pagar/:id` | Descarta pendente / exclusão lógica |
+| `GET /compromissos`, `GET /compromissos/:id` | Lista (com `proximoVencimento`) / detalhe com `historico` e `vencimentos`. Leituras de compromissos, contas a pagar e resumo geram os vencimentos que faltam e as renovações (idempotente) |
+| `POST /compromissos` | Cria (`tipo` unico/parcelado/recorrente, `inicio`, `periodicidade`, `parcelas` = prazo, `aoTerminar` encerrar/renovar/reajustar) |
+| `PATCH /compromissos/:id` | Edita; propaga aos vencimentos pendentes com data ≥ hoje |
+| `POST /compromissos/:id/valor` | Valor novo depois do reajuste: preenche os vencimentos sem valor |
+| `POST /compromissos/:id/encerrar`, `DELETE /compromissos/:id` | Encerra / exclusão lógica; ambos descartam os pendentes de hoje em diante |
 | `GET /resumo?mes` | Entradas, saídas e por categoria (família e individual), a pagar, atrasadas, faturas, saldos |
 | `GET /sugestoes?status`, `GET /sugestoes/contagem` | "A confirmar" (padrão `pendente`) |
 | `POST /sugestoes` | Do celular; a mesma notificação em 10 min devolve a existente (200); traz `contaPagarProvavel` (valor ±1%, vencimento ±5 dias) |
@@ -69,7 +78,8 @@ Despesa em cartão repassado que deixa o uso do mês do membro **acima** do limi
 | **Início** | Saldo nas contas, entradas e saídas do mês, contas atrasadas e a pagar, faturas, gastos por categoria (barras). Alterna Família / Meus individuais. Botão + lança. |
 | **Lançamentos** | Lista do mês agrupada por dia, filtro Todos/Família/Individuais. Toque edita ou exclui. |
 | **A confirmar** | Sugestões vindas das notificações dos bancos. Toque abre o formulário preenchido; Salvar confirma, Descartar descarta. Se parecer pagamento de uma conta a pagar, oferece "Marcar essa conta como paga". |
-| **A pagar** | Atrasadas, pendentes e pagas do mês. Toque em pendente: Pagar (gera o lançamento), Editar, Descartar. Nova conta: valor a definir, repete todo mês/ano ou em parcelas. |
+| **A pagar** | Vencimentos do mês: atrasados, pendentes e pagos. Aviso "renovou: informe o valor novo". Toque em pendente: Pagar (gera o lançamento), Ver compromisso, Editar só este vencimento, Descartar. + cria um compromisso. |
+| Compromissos (barra lateral, Ajustes e topo de "A pagar") | Ativos e encerrados com o prazo ("Todo mês por 12 meses · renova com reajuste depois de 12/2027") e o próximo vencimento. Toque: valor, prazo, próximo vencimento, histórico de valores, valor novo, Editar, Encerrar, Excluir. |
 | Ajustes › Contas e cartões | Contas com saldo; cartões com limite, fechamento, vencimento e repasses por membro. |
 | Ajustes › Categorias | Despesas e receitas; criar, renomear, excluir. |
 
