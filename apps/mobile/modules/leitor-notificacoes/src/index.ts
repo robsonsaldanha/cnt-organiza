@@ -2,6 +2,7 @@ import { requireOptionalNativeModule } from "expo";
 import { Platform } from "react-native";
 
 export type NotificacaoCapturada = {
+  id?: string;
   pacote: string;
   titulo: string;
   texto: string;
@@ -14,6 +15,9 @@ type Nativo = {
   definirPacotes(pacotes: string[]): void;
   pacotes(): string[];
   retirarPendentes(): NotificacaoCapturada[];
+  lerPendentes(): NotificacaoCapturada[];
+  removerPendentes(ids: string[]): void;
+  limparPendentes(): void;
   addListener(evento: "notificacao", fn: (n: NotificacaoCapturada) => void): { remove(): void };
 };
 

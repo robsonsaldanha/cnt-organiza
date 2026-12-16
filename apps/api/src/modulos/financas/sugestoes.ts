@@ -79,7 +79,11 @@ async function sugestaoVisivel(
 }
 
 async function mapasDeContas(ctx: Contexto, fid: string) {
-  const contas = await ctx.db.select().from(conta).where(eq(conta.familiaId, fid));
+  // Conta excluída não abre a sugestão para mais ninguém.
+  const contas = await ctx.db
+    .select()
+    .from(conta)
+    .where(and(eq(conta.familiaId, fid), naoExcluido(conta)));
   const repassados = new Map<string, Set<string>>();
   for (const r of await repassesAtivos(ctx, fid)) {
     if (!repassados.has(r.contaId)) repassados.set(r.contaId, new Set());
@@ -194,7 +198,7 @@ export function rotasSugestoes(app: FastifyInstance, ctx: Contexto) {
     const dataHora = new Date(d.dataHora);
     const janela = Math.floor(dataHora.getTime() / JANELA_MS);
     const chaveDedup = hmac(
-      ctx.config.chaveHmac,
+      ctx.config.hmacs.sugestao,
       // Com conta informada (ex.: conjunta), os celulares de todos que a usam geram uma sugestão só.
       // Sem conta, a chave é da pessoa: compras iguais de duas pessoas não se fundem.
       `sugestao|${acc.fid}|${d.banco}|${d.valorCentavos}|${janela}|${d.contaId ?? `membro:${acc.membroId}`}`,

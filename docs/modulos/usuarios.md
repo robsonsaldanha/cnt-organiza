@@ -28,6 +28,7 @@ Origem: [design §9](../superpowers/specs/2026-12-15-cnt-organiza-design.md). Es
 - Senha nova: mínimo 10 caracteres e **diferente da atual** (inclusive da temporária).
 - Sessão: token de acesso de 15 min + refresh de 30 dias, trocado a cada uso. Usar um refresh **já usado** = roubo: derruba todas as sessões. Refresh só revogado (saiu, trocou senha) é apenas recusado.
 - Trocar senha ou ter a senha resetada derruba as outras sessões.
+- Errar a senha atual na troca conta para o bloqueio do login (5 erros → 15 min); ao bloquear, todas as sessões caem.
 - Senha temporária expirada não renova sessão.
 - No app: biometria opcional para desbloquear (Fase 3).
 
@@ -42,8 +43,8 @@ Origem: [design §9](../superpowers/specs/2026-12-15-cnt-organiza-design.md). Es
 | `GET /api/eu` | logado | Nome, e-mail, famílias e papéis |
 | `GET /api/avisos`, `POST /api/avisos/:id/lido` | logado | Avisos (ex.: "fulano agora vê seus gastos") |
 | `GET/POST /api/familias/:fid/membros` | admin da família | Lista / cadastra (devolve a senha temporária uma vez) |
-| `POST /api/familias/:fid/membros/:mid/resetar-senha` | admin da família | Nova senha temporária |
+| `POST /api/familias/:fid/membros/:mid/resetar-senha` | admin da família | Nova senha temporária. Quem também é de outra família, ou é suporte → 409 (só o suporte reseta) |
 | `DELETE /api/familias/:fid/membros/:mid` | admin da família | Exclusão lógica |
 | `GET/PUT /api/familias/:fid/visibilidade` | admin da família | Pares "A vê B" |
 
-Rotas de login, ativação, troca e reset de senha: limite de 10 tentativas por minuto por IP.
+Rotas de login, renovação, saída, ativação, troca e reset de senha: limite de 10 tentativas por minuto por IP.

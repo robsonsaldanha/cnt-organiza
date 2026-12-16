@@ -1,3 +1,4 @@
+import { registrarAuditoria } from "../../auditoria.js";
 import { and, eq, isNull } from "drizzle-orm";
 import { jwtVerify, SignJWT } from "jose";
 import { randomBytes } from "node:crypto";
@@ -69,6 +70,18 @@ export async function revogarTodas(
  * Troca um refresh por um novo (rotação). Reuso de refresh já usado indica roubo:
  * revoga todas as sessões do usuário.
  */
+/** Refresh reaproveitado (provável roubo): derruba todas as sessões e deixa registrado. */
+async function derrubarPorReuso(ctx: Contexto, usuarioId: string): Promise<void> {
+  await revogarTodas(ctx, usuarioId);
+  await registrarAuditoria(ctx.db, ctx.chaves.sistema, {
+    acao: "sessoes_revogadas",
+    entidade: "usuario",
+    entidadeId: usuarioId,
+    usuarioId,
+    depois: { motivo: "refresh_reutilizado" },
+  });
+}
+
 export async function girarSessao(
   ctx: Contexto,
   refresh: string,
@@ -81,7 +94,7 @@ export async function girarSessao(
   // Já usado = alguém guardou um refresh antigo (roubo): derruba todas as sessões.
   // Só revogado (saiu, trocou ou resetou a senha) = apenas recusa.
   if (s.usadoEm) {
-    await revogarTodas(ctx, s.usuarioId);
+    await derrubarPorReuso(ctx, s.usuarioId);
     throw erros.naoAutenticado();
   }
   if (s.revogadoEm) throw erros.naoAutenticado();
@@ -102,7 +115,7 @@ export async function girarSessao(
     .set({ usadoEm: ctx.agora() })
     .where(and(eq(sessao.id, s.id), isNull(sessao.usadoEm)));
   if (r.affectedRows === 0) {
-    await revogarTodas(ctx, s.usuarioId);
+    await derrubarPorReuso(ctx, s.usuarioId);
     throw erros.naoAutenticado();
   }
   return { usuarioId: s.usuarioId, ...(await criarSessao(ctx, s.usuarioId)) };

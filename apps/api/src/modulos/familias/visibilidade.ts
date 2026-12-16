@@ -6,7 +6,7 @@ import { ipHash, usuarioDe, type Contexto } from "../../contexto.js";
 import type { Db } from "../../db/cliente.js";
 import { membro, usuario, visibilidade } from "../../db/schema.js";
 import { erros } from "../../erros.js";
-import { excluirLogico, naoExcluido, reativar } from "../../exclusao.js";
+import { marcarExclusao, naoExcluido } from "../../exclusao.js";
 import { novoId } from "../../ids.js";
 import { guarda } from "../auth/guarda.js";
 import { criarAviso } from "../avisos/rotas.js";
@@ -109,22 +109,27 @@ export function rotasVisibilidade(app: FastifyInstance, ctx: Contexto) {
       const ativo = existente && !existente.excluidoEm;
       if (ativo === permitido) return { quemVe, quemEVisto, permitido };
 
+      // Uma única linha de auditoria ("visibilidade") por mudança: ligar, religar ou desligar.
       const alvo = { tabela: "visibilidade" as const, usuarioId: autor, familiaId: fid };
-      if (permitido && existente) await reativar(ctx.db, chave, { ...alvo, id: existente.id });
+      let parId = existente?.id;
+      if (permitido && existente)
+        await marcarExclusao(ctx.db, { ...alvo, id: existente.id }, false);
       else if (permitido) {
+        parId = novoId();
         await ctx.db.insert(visibilidade).values({
-          id: novoId(),
+          id: parId,
           familiaId: fid,
           quemVeId: quemVe,
           quemEVistoId: quemEVisto,
           criadoPor: autor,
           atualizadoPor: autor,
         });
-      } else await excluirLogico(ctx.db, chave, { ...alvo, id: existente!.id });
+      } else await marcarExclusao(ctx.db, { ...alvo, id: existente!.id }, true);
 
       await registrarAuditoria(ctx.db, chave, {
         acao: "visibilidade",
         entidade: "visibilidade",
+        entidadeId: parId,
         familiaId: fid,
         usuarioId: autor,
         depois: { quemVe, quemEVisto, permitido },

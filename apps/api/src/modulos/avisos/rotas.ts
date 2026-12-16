@@ -50,7 +50,14 @@ export function rotasAvisos(app: FastifyInstance, ctx: Contexto) {
       const [r] = await ctx.db
         .update(aviso)
         .set({ lidoEm: ctx.agora() })
-        .where(and(eq(aviso.id, req.params.id), eq(aviso.usuarioId, id), isNull(aviso.lidoEm)));
+        .where(
+          and(
+            eq(aviso.id, req.params.id),
+            eq(aviso.usuarioId, id),
+            isNull(aviso.lidoEm),
+            isNull(aviso.excluidoEm),
+          ),
+        );
       if (r.affectedRows === 0) throw erros.naoEncontrado();
       return reply.status(204).send();
     },

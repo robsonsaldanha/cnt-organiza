@@ -15,6 +15,13 @@
       "when": 1797348958691,
       "tag": "0001_financas",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1797424427015,
+      "tag": "0002_auditoria_acoes",
+      "breakpoints": true
     }
   ]
 }

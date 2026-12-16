@@ -295,6 +295,9 @@ export function rotasContasPagar(app: FastifyInstance, ctx: Contexto) {
       const m = corpoEdicao.parse(req.body);
       const atual = await contaPagarVisivel(ctx, acc, req.params.id);
       if (!podeAlterar(acc, atual.membroId)) throw erros.proibido();
+      // Paga ou descartada: o que vale é o lançamento; editar aqui descolaria os dois.
+      if (atual.status !== "pendente")
+        throw erros.conflito("Esta conta já foi paga ou descartada. Edite o lançamento.");
       if (m.categoriaId) await validarCategoria(ctx, acc.fid, m.categoriaId);
       if (m.contaId) await contaUsavel(ctx, acc, m.contaId);
       if (m.pagoPorMembroId) await validarMembro(ctx, acc.fid, m.pagoPorMembroId);
@@ -340,7 +343,11 @@ export function rotasContasPagar(app: FastifyInstance, ctx: Contexto) {
             atualizadoPor: acc.autor,
           };
           const nova = { ...alvo, ...campos };
-          await ctx.db.update(contaPagar).set(campos).where(eq(contaPagar.id, alvo.id));
+          const [r] = await ctx.db
+            .update(contaPagar)
+            .set(campos)
+            .where(and(eq(contaPagar.id, alvo.id), eq(contaPagar.status, "pendente")));
+          if (r.affectedRows === 0) throw erros.conflito("Esta conta mudou. Atualize a tela.");
           await registrarAuditoria(ctx.db, acc.chave, {
             acao: "editar",
             entidade: "conta_pagar",

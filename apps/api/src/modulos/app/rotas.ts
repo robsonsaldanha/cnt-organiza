@@ -59,7 +59,7 @@ async function info(ctx: Contexto): Promise<InfoApk> {
 
 /** Link curto: o navegador não manda o cabeçalho Authorization num download comum. */
 export function assinarLink(ctx: Contexto, usuarioId: string, expira: number): string {
-  const assinatura = hmac(ctx.config.chaveHmac, `apk:${usuarioId}:${expira}`);
+  const assinatura = hmac(ctx.config.hmacs.linkApk, `apk:${usuarioId}:${expira}`);
   return Buffer.from(`${usuarioId}.${expira}.${assinatura}`).toString("base64url");
 }
 
@@ -69,7 +69,7 @@ function validarLink(ctx: Contexto, token: string): boolean {
   const [usuarioId, expiraTxt, assinatura] = partes as [string, string, string];
   const expira = Number(expiraTxt);
   if (!Number.isFinite(expira) || expira < ctx.agora().getTime()) return false;
-  const esperado = Buffer.from(hmac(ctx.config.chaveHmac, `apk:${usuarioId}:${expira}`));
+  const esperado = Buffer.from(hmac(ctx.config.hmacs.linkApk, `apk:${usuarioId}:${expira}`));
   const recebido = Buffer.from(assinatura);
   return esperado.length === recebido.length && timingSafeEqual(esperado, recebido);
 }

@@ -1,3 +1,4 @@
+import { subchave } from "./seguranca/cifra.js";
 import { z } from "zod";
 
 const base64DeBytes = (nome: string, minimo: number, exato = false) =>
@@ -27,7 +28,9 @@ const esquema = z.object({
 export type Config = {
   databaseUrl: string;
   chaveMestra: Buffer;
+  /** HMAC do e-mail (busca de usuário). Os outros usos têm subchaves próprias em `hmacs`. */
   chaveHmac: Buffer;
+  hmacs: { ip: Buffer; linkApk: Buffer; sugestao: Buffer };
   jwtSegredo: Buffer;
   devEmail: string;
   porta: number;
@@ -53,6 +56,11 @@ export function carregarConfig(env: NodeJS.ProcessEnv): Config {
     databaseUrl: e.DATABASE_URL,
     chaveMestra: e.CHAVE_MESTRA,
     chaveHmac: e.CHAVE_HMAC,
+    hmacs: {
+      ip: subchave(e.CHAVE_HMAC, "hmac-ip"),
+      linkApk: subchave(e.CHAVE_HMAC, "hmac-link-apk"),
+      sugestao: subchave(e.CHAVE_HMAC, "hmac-sugestao"),
+    },
     jwtSegredo: e.JWT_SEGREDO,
     devEmail: e.DEV_EMAIL,
     porta: e.PORTA,

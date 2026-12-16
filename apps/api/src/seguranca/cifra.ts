@@ -69,6 +69,11 @@ export function chaveDoSistema(mestra: Buffer): Buffer {
   return Buffer.from(hkdfSync("sha256", mestra, Buffer.alloc(0), "cnt-organiza/sistema/v1", 32));
 }
 
+/** Subchave para um uso só, derivada (HKDF) de uma chave-raiz: vazar uma não expõe as outras. */
+export function subchave(raiz: Buffer, uso: string): Buffer {
+  return Buffer.from(hkdfSync("sha256", raiz, Buffer.alloc(0), `cnt-organiza/${uso}/v1`, 32));
+}
+
 export function normalizarEmail(email: string): string {
   return email.trim().toLowerCase();
 }

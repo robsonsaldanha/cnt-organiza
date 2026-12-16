@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNull, ne } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { emailEntrada } from "../../validacao.js";
@@ -68,6 +68,27 @@ export function rotasFamilias(app: FastifyInstance, ctx: Contexto) {
       const { chave } = await acessoFamilia(ctx, req, fid, "admin_familia");
       const alvo = await membroDaFamilia(ctx, fid, mid);
       const autor = usuarioDe(req).id;
+      // A senha é da pessoa inteira: o admin desta família não pode resetar quem também é de
+      // outra família, nem uma conta de suporte. Nesses casos, só o suporte reseta.
+      const [u] = await ctx.db
+        .select({ eDev: usuario.eDev })
+        .from(usuario)
+        .where(eq(usuario.id, alvo.usuarioId));
+      const [outra] = await ctx.db
+        .select({ id: membro.id })
+        .from(membro)
+        .where(
+          and(
+            eq(membro.usuarioId, alvo.usuarioId),
+            ne(membro.familiaId, fid),
+            isNull(membro.excluidoEm),
+          ),
+        )
+        .limit(1);
+      if (u?.eDev || outra)
+        throw erros.conflito(
+          "Esta pessoa também participa de outra família. Peça o reset de senha ao suporte.",
+        );
       const { senha, campos } = await dadosSenhaTemporaria(ctx);
       await emTransacao(ctx, async (ctx) => {
         await ctx.db

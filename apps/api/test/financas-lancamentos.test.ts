@@ -66,8 +66,12 @@ describe("lançamentos", () => {
       (await c.esposaApi.get(`/lancamentos?mes=2026-12&categoriaId=${cats[0].id}`)).json(),
     ).toHaveLength(0);
     expect(
-      (await c.esposaApi.get(`/lancamentos?mes=2026-12&contaId=${conta.id}`)).json(),
+      (await c.adminApi.get(`/lancamentos?mes=2026-12&contaId=${conta.id}`)).json(),
     ).toHaveLength(1);
+    // A conta é pessoal do admin: a esposa vê o gasto da família, mas não filtra pela conta.
+    expect((await c.esposaApi.get(`/lancamentos?mes=2026-12&contaId=${conta.id}`)).statusCode).toBe(
+      400,
+    );
   });
 
   it("individual fica escondido do outro adulto até ele poder ver", async () => {
