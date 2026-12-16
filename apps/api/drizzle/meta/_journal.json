@@ -22,6 +22,13 @@
       "when": 1797424427015,
       "tag": "0002_auditoria_acoes",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1797436626816,
+      "tag": "0003_compromissos",
+      "breakpoints": true
     }
   ]
 }

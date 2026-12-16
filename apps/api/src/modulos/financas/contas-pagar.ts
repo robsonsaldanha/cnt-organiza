@@ -69,6 +69,7 @@ export function contaPagarParaApi(chave: Buffer, l: LinhaContaPagar, dataHoje?: 
     escopo: l.escopo,
     lancamentoId: l.lancamentoId,
     lembreteDias: l.lembreteDias,
+    compromissoId: l.compromissoId,
     atrasada: dataHoje !== undefined && l.status === "pendente" && l.vencimento < dataHoje,
   };
 }
@@ -271,6 +272,8 @@ export function rotasContasPagar(app: FastifyInstance, ctx: Contexto) {
         escopo: d.escopo,
         lancamentoId: null,
         lembreteDias: d.lembreteDias,
+        compromissoId: null,
+        ciclo: null,
         criadoEm: agora,
         criadoPor: acc.autor,
         atualizadoEm: agora,

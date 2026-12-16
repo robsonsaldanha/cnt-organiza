@@ -3,6 +3,7 @@ import type { MySqlColumn } from "drizzle-orm/mysql-core";
 import { registrarAuditoria } from "./auditoria.js";
 import type { Db } from "./db/cliente.js";
 import {
+  compromisso,
   aviso,
   cartaoRepasse,
   categoria,
@@ -30,6 +31,7 @@ export const TABELAS_DOMINIO = {
   lancamento,
   conta_pagar: contaPagar,
   sugestao,
+  compromisso,
 } as const;
 export type NomeTabelaDominio = keyof typeof TABELAS_DOMINIO;
 

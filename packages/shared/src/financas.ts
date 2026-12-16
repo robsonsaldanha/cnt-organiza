@@ -46,6 +46,16 @@ export type Recorrencia = (typeof RECORRENCIAS)[number];
 export const STATUS_SUGESTAO = ["pendente", "confirmada", "descartada"] as const;
 export type StatusSugestao = (typeof STATUS_SUGESTAO)[number];
 
+/** Compromisso: o que se paga (aluguel, internet, financiamento). Cada data é um vencimento. */
+export const TIPOS_COMPROMISSO = ["unico", "parcelado", "recorrente"] as const;
+export const PERIODICIDADES = ["mensal", "anual"] as const;
+export const AO_TERMINAR = ["encerrar", "renovar", "reajustar"] as const;
+export const STATUS_COMPROMISSO = ["ativo", "encerrado"] as const;
+export type TipoCompromisso = (typeof TIPOS_COMPROMISSO)[number];
+export type Periodicidade = (typeof PERIODICIDADES)[number];
+export type AoTerminar = (typeof AO_TERMINAR)[number];
+export type StatusCompromisso = (typeof STATUS_COMPROMISSO)[number];
+
 /** Rótulos para exibir (pt-BR). */
 export const NOMES_BANCOS: Record<Banco, string> = {
   nubank: "Nubank",

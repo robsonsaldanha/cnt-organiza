@@ -44,6 +44,12 @@ export const COLUNAS_CIFRADAS: { tabela: string; colunas: string[]; regra: Regra
     regra: "familia",
   },
   { tabela: "sugestao", colunas: ["valor_cifrado", "estabelecimento_cifrado"], regra: "familia" },
+  {
+    tabela: "compromisso",
+    colunas: ["descricao_cifrado", "favorecido_cifrado", "valor_cifrado"],
+    regra: "familia",
+  },
+  { tabela: "compromisso_valor", colunas: ["valor_cifrado"], regra: "familia" },
 ];
 
 export type ResultadoMigracao = { familias: number; migrados: number; jaNoFormatoNovo: number };
