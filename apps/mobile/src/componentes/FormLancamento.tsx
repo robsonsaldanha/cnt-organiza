@@ -2,6 +2,7 @@ import { Botao, Faixa, Folha, Grupo, Interruptor, Linha, Segmentos, Texto } from
 import { useEffect, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { ErroApi } from "../lib/api";
+import { cartaoDaConta, contasParaPagar, lerEscolha } from "../lib/cartaoNaConta";
 import { confirmar, vibrar } from "../lib/dialogo";
 import {
   NOMES_METODO,
@@ -86,6 +87,18 @@ export function FormLancamento({
 
   const conta = contas.find((c) => c.id === contaId);
   const ehCartao = conta?.tipo === "cartao_credito";
+  // Despesa: cartão dentro de uma conta aparece como a própria conta + Débito/Crédito.
+  const despesa = tipo === "despesa";
+  const escolha = despesa ? lerEscolha(contas, contaId) : { base: contaId, credito: false };
+  const cartaoBase = despesa ? cartaoDaConta(contas, escolha.base) : undefined;
+  const opcoesConta = (despesa ? contasParaPagar(contas) : contas).map((c) => ({
+    valor: c.id,
+    rotulo: c.nome,
+  }));
+  function mudarConta(v: string | null) {
+    const cartaoDela = despesa ? cartaoDaConta(contas, v) : undefined;
+    setContaId(metodo === "credito" && cartaoDela ? cartaoDela.id : v);
+  }
 
   async function salvar() {
     const centavos = lerReais(valor);
@@ -196,11 +209,26 @@ export function FormLancamento({
         ) : null}
         <Seletor
           rotulo={tipo === "transferencia" ? "De" : tipo === "receita" ? "Entrou em" : "Pago com"}
-          valor={contaId}
-          aoMudar={setContaId}
-          opcoes={contas.map((c) => ({ valor: c.id, rotulo: c.nome }))}
+          valor={escolha.base}
+          aoMudar={mudarConta}
+          opcoes={opcoesConta}
           permitirNenhum="Não informar"
         />
+        {cartaoBase ? (
+          <View style={{ paddingVertical: 8 }}>
+            <Segmentos<"debito" | "credito">
+              opcoes={[
+                { valor: "debito", rotulo: "Débito" },
+                { valor: "credito", rotulo: "Crédito" },
+              ]}
+              valor={escolha.credito ? "credito" : "debito"}
+              aoMudar={(m) => {
+                setContaId(m === "credito" ? cartaoBase.id : escolha.base);
+                setMetodo(m);
+              }}
+            />
+          </View>
+        ) : null}
         {tipo === "transferencia" ? (
           <Seletor
             rotulo="Para"

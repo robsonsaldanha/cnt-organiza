@@ -29,6 +29,13 @@
       "when": 1797437865494,
       "tag": "0003_compromissos",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1797449343273,
+      "tag": "0004_cartao_na_conta",
+      "breakpoints": true
     }
   ]
 }

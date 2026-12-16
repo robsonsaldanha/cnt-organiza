@@ -35,6 +35,7 @@ describe("contas", () => {
       limiteCentavos: null,
       diaFechamento: null,
       diaVencimento: null,
+      contaVinculadaId: null,
       usadoNoMesCentavos: null,
       repasses: [],
       parcial: false,
@@ -214,5 +215,106 @@ describe("contas", () => {
       (await a.adminApi.post("/contas", { nome: "X", tipo: "corrente", banco: "bradesco" }))
         .statusCode,
     ).toBe(400);
+  });
+
+  describe("cartão dentro da conta", () => {
+    it("cartão vinculado a conta corrente: cria, lista com o vínculo e desfaz", async () => {
+      const c = await casal(amb);
+      const corrente = await criarConta(c.adminApi, { nome: "Conta Itaú", banco: "itau" });
+      const cartao = await criarConta(c.adminApi, {
+        nome: "Itaú crédito",
+        banco: "itau",
+        tipo: "cartao_credito",
+        limiteCentavos: 500000,
+        diaFechamento: 3,
+        diaVencimento: 10,
+        contaVinculadaId: corrente.id,
+      });
+      expect(cartao.contaVinculadaId).toBe(corrente.id);
+      const lista = (await c.adminApi.get("/contas")).json() as {
+        id: string;
+        contaVinculadaId: string | null;
+      }[];
+      expect(lista.find((x) => x.id === corrente.id)!.contaVinculadaId).toBeNull();
+      expect(lista.find((x) => x.id === cartao.id)!.contaVinculadaId).toBe(corrente.id);
+
+      const solto = await c.adminApi.patch(`/contas/${cartao.id}`, { contaVinculadaId: null });
+      expect(solto.statusCode).toBe(200);
+      expect(solto.json().contaVinculadaId).toBeNull();
+      const [ev] = await amb.banco.db
+        .select()
+        .from(auditoria)
+        .where(eq(auditoria.entidadeId, cartao.id));
+      expect(ev).toBeTruthy();
+    });
+
+    it("recusa vínculo inválido: conta não-cartão, outro cartão, conta invisível ou de outra família", async () => {
+      const c = await casal(amb);
+      const corrente = await criarConta(c.adminApi, { nome: "Corrente" });
+      const outroCartao = await criarConta(c.adminApi, {
+        nome: "Outro",
+        tipo: "cartao_credito",
+      });
+      const dela = await criarConta(c.esposaApi, { nome: "Conta dela" });
+      // Só cartão pode ter conta vinculada.
+      expect(
+        (
+          await c.adminApi.post("/contas", {
+            nome: "Poupança",
+            tipo: "poupanca",
+            banco: "nubank",
+            contaVinculadaId: corrente.id,
+          })
+        ).statusCode,
+      ).toBe(400);
+      // Vínculo só com conta (não com outro cartão).
+      expect(
+        (
+          await c.adminApi.post("/contas", {
+            nome: "C",
+            tipo: "cartao_credito",
+            banco: "nubank",
+            contaVinculadaId: outroCartao.id,
+          })
+        ).statusCode,
+      ).toBe(400);
+      // Conta que a pessoa não vê conta como inexistente.
+      expect(
+        (
+          await c.adminApi.post("/contas", {
+            nome: "C",
+            tipo: "cartao_credito",
+            banco: "nubank",
+            contaVinculadaId: dela.id,
+          })
+        ).statusCode,
+      ).toBe(400);
+      expect(
+        (
+          await c.adminApi.post("/contas", {
+            nome: "C",
+            tipo: "cartao_credito",
+            banco: "nubank",
+            contaVinculadaId: "00000000-0000-4000-8000-000000000000",
+          })
+        ).statusCode,
+      ).toBe(400);
+    });
+
+    it("conta vinculada excluída: o cartão fica solto na lista", async () => {
+      const c = await casal(amb);
+      const corrente = await criarConta(c.adminApi, { nome: "Corrente" });
+      const cartao = await criarConta(c.adminApi, {
+        nome: "Crédito",
+        tipo: "cartao_credito",
+        contaVinculadaId: corrente.id,
+      });
+      expect((await c.adminApi.del(`/contas/${corrente.id}`)).statusCode).toBe(204);
+      const lista = (await c.adminApi.get("/contas")).json() as {
+        id: string;
+        contaVinculadaId: string | null;
+      }[];
+      expect(lista.find((x) => x.id === cartao.id)!.contaVinculadaId).toBeNull();
+    });
   });
 });

@@ -33,7 +33,7 @@ Ferramenta de migração: **Drizzle Kit** (`apps/api/drizzle/`). Schema em `apps
 | `ativacao_dev` | Códigos de ativação da conta dev (hash, validade, uso único) |
 | `auditoria` | Quem fez o quê, quando; antes/depois cifrados |
 | `categoria` | Categorias de despesa/receita da família: nome cifrado, ícone (estilo SF Symbols), cor, ordem. Família nova recebe a lista padrão |
-| `conta` | Contas e cartões: dono (`membro`), `conjunta`, tipo, banco, nome e saldo inicial cifrados; cartão: limite cifrado, dias de fechamento e vencimento |
+| `conta` | Contas e cartões: dono (`membro`), `conjunta`, tipo, banco, nome e saldo inicial cifrados; cartão: limite cifrado, dias de fechamento e vencimento e `conta_vinculada_id` (cartão que faz parte de uma conta corrente/poupança) |
 | `cartao_repasse` | Cartão repassado a outro membro com limite próprio (cifrado); único por cartão + membro |
 | `lancamento` | Despesa, receita ou transferência: valor, descrição e favorecido cifrados, `data` (`DATE`, em claro para filtro por mês), categoria, conta(s), escopo, método, origem, parcela/grupo, conta a pagar de origem |
 | `conta_pagar` | Vencimentos (o que se paga em cada data): descrição, favorecido e valor cifrados (valor nulo = a definir), vencimento, status, recorrência/parcelas (grupo), lançamento gerado ao pagar; `compromisso_id` + `ciclo` + `parcela_numero` (único) quando gerado por compromisso |
@@ -66,3 +66,4 @@ Use a skill `organiza-banco`: backup antes, migração versionada, aplicar, regi
 | 2026-12-15 | `0001_financas` | Tabelas da Fase 4 (só `CREATE TABLE`/`CREATE INDEX`): categoria, conta, cartao_repasse, lancamento, conta_pagar, sugestao |
 | 2026-12-16 | `0002_auditoria_acoes` | `auditoria.acao` ganha `trocar_senha_falhou` e `sessoes_revogadas` |
 | 2026-12-16 | `0003_compromissos` | Tabelas `compromisso` e `compromisso_valor`; `conta_pagar` ganha `compromisso_id`, `ciclo` e índice único (compromisso, ciclo, parcela) |
+| 2026-12-16 | `0004_cartao_na_conta` | `conta` ganha `conta_vinculada_id` (cartão dentro da conta corrente) |
