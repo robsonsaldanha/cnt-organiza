@@ -34,7 +34,7 @@ Tokens portados (nomes mantidos, sem o prefixo `--cnt-`):
 | `Carregando`, `Vazio`, `Faixa` | Estados de carregamento, vazio e faixa de aviso (info/alerta/perigo/sucesso) |
 | `Texto` | Escala tipográfica iOS (`titulo1`, `destaque`, `corpo`, `nota`...) |
 
-No app (`apps/mobile/src/componentes`): `Seletor` (lista de escolha numa folha), `CampoLinha`/`CampoValor` (campos em linha e valor grande em R$), `FormLancamento`, `FormContaPagar`, `SeletorMes`, `BotaoMais`, `SenhaTemporaria`.
+No app (`apps/mobile/src/componentes`): `Seletor` (lista de escolha numa folha), `CampoLinha` (campo em linha), `CampoValor` (valor grande em R$, digitado em centavos como app de banco: "2" → 0,02, "205" → 2,05), `CampoData` (data digitável só com números, barras automáticas, e ícone que abre um calendário logo abaixo), `FormLancamento`, `FormContaPagar`, `FormCompromisso`, `FolhaCompromisso`, `SeletorMes`, `BotaoMais`, `SenhaTemporaria`.
 
 ## Navegação
 

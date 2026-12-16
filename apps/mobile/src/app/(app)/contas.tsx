@@ -26,7 +26,7 @@ import {
   type Conta,
   type TipoConta,
 } from "../../lib/financas";
-import { lerReais, paraCampo, reais } from "../../lib/formato";
+import { mascaraCentavos, lerReais, paraCampo, reais } from "../../lib/formato";
 import { recarregarCadastros } from "../../lib/useCadastros";
 import { useSessao } from "../../lib/sessao";
 import { useDados } from "../../lib/useDados";
@@ -301,8 +301,8 @@ function FormConta({
             <CampoLinha
               rotulo="Limite (R$)"
               value={limite}
-              onChangeText={setLimite}
-              keyboardType="decimal-pad"
+              onChangeText={(t) => setLimite(mascaraCentavos(t))}
+              keyboardType="number-pad"
               placeholder="Opcional"
             />
             <CampoLinha
@@ -330,8 +330,8 @@ function FormConta({
                   key={m.id}
                   rotulo={m.nome.split(" ")[0] ?? m.nome}
                   value={repasses[m.id] ?? ""}
-                  onChangeText={(t) => setRepasses((r) => ({ ...r, [m.id]: t }))}
-                  keyboardType="decimal-pad"
+                  onChangeText={(t) => setRepasses((r) => ({ ...r, [m.id]: mascaraCentavos(t) }))}
+                  keyboardType="number-pad"
                   placeholder="Limite R$"
                 />
               ))}

@@ -5,7 +5,7 @@ import { ErroApi } from "../lib/api";
 import { NOMES_METODO, type ContaPagar, type Metodo } from "../lib/financas";
 import { dataBr, hojeIso, lerData, lerReais, paraCampo } from "../lib/formato";
 import { useCadastros } from "../lib/useCadastros";
-import { CampoLinha, CampoValor } from "./CampoLinha";
+import { CampoData, CampoLinha, CampoValor } from "./CampoLinha";
 import { Seletor } from "./Seletor";
 
 type Recorrencia = "nenhuma" | "mensal" | "anual";
@@ -137,13 +137,7 @@ export function FormContaPagar({
           onChangeText={setFavorecido}
           placeholder="Opcional"
         />
-        <CampoLinha
-          rotulo="Vencimento"
-          value={vencimento}
-          onChangeText={setVencimento}
-          placeholder="dd/mm/aaaa"
-          keyboardType="numbers-and-punctuation"
-        />
+        <CampoData rotulo="Vencimento" valor={vencimento} aoMudar={setVencimento} />
         <Seletor
           rotulo="Categoria"
           valor={categoriaId}

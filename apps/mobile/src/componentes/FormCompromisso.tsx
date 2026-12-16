@@ -11,7 +11,7 @@ import {
 } from "../lib/financas";
 import { dataBr, hojeIso, lerData, lerReais, paraCampo } from "../lib/formato";
 import { useCadastros } from "../lib/useCadastros";
-import { CampoLinha, CampoValor } from "./CampoLinha";
+import { CampoData, CampoLinha, CampoValor } from "./CampoLinha";
 import { Seletor } from "./Seletor";
 
 type Periodicidade = "mensal" | "anual";
@@ -214,12 +214,10 @@ export function FormCompromisso({
                 />
               </View>
             ) : null}
-            <CampoLinha
+            <CampoData
               rotulo={tipo === "unico" ? "Vencimento" : "1º vencimento"}
-              value={inicio}
-              onChangeText={setInicio}
-              placeholder="dd/mm/aaaa"
-              keyboardType="numbers-and-punctuation"
+              valor={inicio}
+              aoMudar={setInicio}
             />
             {tipo === "parcelado" ? (
               <CampoLinha

@@ -15,7 +15,7 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { BotaoMais } from "../../../componentes/BotaoMais";
-import { CampoLinha, CampoValor } from "../../../componentes/CampoLinha";
+import { CampoData, CampoValor } from "../../../componentes/CampoLinha";
 import { FolhaCompromisso } from "../../../componentes/FolhaCompromisso";
 import { FormCompromisso } from "../../../componentes/FormCompromisso";
 import { FormContaPagar } from "../../../componentes/FormContaPagar";
@@ -295,12 +295,7 @@ function FolhaPagar({
       ) : null}
       <CampoValor valor={valor} aoMudar={setValor} />
       <Grupo rodape="Pagar gera o lançamento automaticamente, com a categoria da conta.">
-        <CampoLinha
-          rotulo="Pago em"
-          value={data}
-          onChangeText={setData}
-          keyboardType="numbers-and-punctuation"
-        />
+        <CampoData rotulo="Pago em" valor={data} aoMudar={setData} />
         <Seletor
           rotulo="Pago com"
           valor={contaId}
