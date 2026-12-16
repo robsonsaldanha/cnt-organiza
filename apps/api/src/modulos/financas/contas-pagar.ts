@@ -25,6 +25,7 @@ import {
   mesSchema,
   somarMeses,
 } from "./comum.js";
+import { abastecer } from "./compromissos.js";
 import { inserirLancamentos, lancamentoParaApi, validarLancamento } from "./lancamentos.js";
 import { ESCOPOS, METODOS, RECORRENCIAS, STATUS_CONTA_PAGAR, type Metodo } from "./listas.js";
 import {
@@ -76,6 +77,7 @@ export function contaPagarParaApi(chave: Buffer, l: LinhaContaPagar, dataHoje?: 
 
 /** Contas a pagar ativas da família visíveis para a pessoa, com filtro opcional. */
 export async function contasPagarVisiveis(ctx: Contexto, acc: AcessoFin, cond: SQL[] = []) {
+  await abastecer(ctx, acc);
   const linhas = await ctx.db
     .select()
     .from(contaPagar)

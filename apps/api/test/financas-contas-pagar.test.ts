@@ -42,6 +42,7 @@ describe("contas a pagar", () => {
       escopo: "familia",
       lancamentoId: null,
       lembreteDias: 2,
+      compromissoId: null,
       atrasada: false,
     });
     const [crua] = await amb.banco.db.select().from(contaPagar).where(eq(contaPagar.id, cp.id));
