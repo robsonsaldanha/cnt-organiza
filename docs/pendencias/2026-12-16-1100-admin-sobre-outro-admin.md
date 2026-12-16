@@ -1,11 +1,11 @@
 ---
 titulo: Admin pode resetar a senha ou excluir outro admin da mesma família?
-status: aberta
+status: fechada
 prioridade: baixa
 criada: 2026-12-16
 modulo: usuarios
-branch:
-fechada_em:
+branch: docs/admin-sobre-admin
+fechada_em: 2026-12-16
 ---
 
 ## Contexto
@@ -19,4 +19,4 @@ Decisão de produto (Robson). Hoje um `admin_familia` pode resetar a senha e rem
 
 ## Resolução
 
-(preencher ao fechar)
+Robson decidiu: **pode, como hoje**. Comportamento travado por teste (`seguranca-fase-2.test.ts`) e registrado em `docs/PERMISSOES.md`.

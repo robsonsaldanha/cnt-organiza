@@ -135,4 +135,27 @@ describe("melhorias de segurança da Fase 2", () => {
       .where(and(eq(membro.familiaId, a.familiaId), eq(membro.usuarioId, pessoa.usuarioId)));
     expect(m).toBeDefined();
   });
+
+  it("admin pode resetar a senha e remover outro admin da mesma família (decisão do Robson)", async () => {
+    const { familiaId, admin } = await cenarioFamilia(amb);
+    const r = await amb.app.inject({
+      method: "POST",
+      url: `/api/familias/${familiaId}/membros`,
+      headers: auth(admin),
+      payload: { nome: "Outro Admin", email: "outro-admin@exemplo.test", papel: "admin_familia" },
+    });
+    const { membroId } = r.json();
+    const reset = await amb.app.inject({
+      method: "POST",
+      url: `/api/familias/${familiaId}/membros/${membroId}/resetar-senha`,
+      headers: auth(admin),
+    });
+    expect(reset.statusCode).toBe(200);
+    const remover = await amb.app.inject({
+      method: "DELETE",
+      url: `/api/familias/${familiaId}/membros/${membroId}`,
+      headers: auth(admin),
+    });
+    expect(remover.statusCode).toBe(204);
+  });
 });
