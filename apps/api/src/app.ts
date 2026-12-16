@@ -32,7 +32,16 @@ export function criarApp(deps: Deps): FastifyInstance {
     logger:
       process.env.NODE_ENV === "test" || process.env.VITEST
         ? false
-        : { redact: ["req.headers.authorization", "req.body", "res.body"] },
+        : {
+            redact: ["req.headers.authorization", "req.body", "res.body"],
+            serializers: {
+              // Tokens na URL (link do APK: ?t=) não vão para o log.
+              req: (req: { method: string; url: string; ip?: string }) => ({
+                method: req.method,
+                url: mascararUrl(req.url),
+              }),
+            },
+          },
     // Só aceita X-Forwarded-For vindo do nginx local: o cliente não consegue forjar o IP.
     trustProxy: "127.0.0.1",
   });
@@ -100,4 +109,9 @@ export function criarApp(deps: Deps): FastifyInstance {
   });
 
   return app;
+}
+
+/** Esconde valores de parâmetros sensíveis da URL antes de logar. */
+export function mascararUrl(url: string): string {
+  return url.replace(/([?&](?:t|token)=)[^&#]*/gi, "$1***");
 }

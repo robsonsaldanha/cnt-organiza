@@ -28,6 +28,7 @@ import { ESCOPOS, METODOS, TIPOS_LANCAMENTO, type Escopo, type Metodo } from "./
 import {
   acessoFinancas,
   contaUsavel,
+  contasQueVejo,
   donoDoRegistro,
   podeAlterar,
   registroVisivel,
@@ -236,8 +237,12 @@ export function rotasLancamentos(app: FastifyInstance, ctx: Contexto) {
       gte(lancamento.data, inicio),
       lt(lancamento.data, fim),
     ];
-    if (f.contaId)
+    // Lançamento da família numa conta que a pessoa não vê: mostra o gasto, mas não a conta.
+    const minhas = await contasQueVejo(ctx, acc);
+    if (f.contaId) {
+      if (!minhas.has(f.contaId)) throw erros.dadosInvalidos("Conta inválida.");
       cond.push(or(eq(lancamento.contaId, f.contaId), eq(lancamento.contaDestinoId, f.contaId))!);
+    }
     if (f.categoriaId) cond.push(eq(lancamento.categoriaId, f.categoriaId));
     if (f.escopo) cond.push(eq(lancamento.escopo, f.escopo));
     const linhas = await ctx.db
@@ -245,9 +250,17 @@ export function rotasLancamentos(app: FastifyInstance, ctx: Contexto) {
       .from(lancamento)
       .where(and(...cond))
       .orderBy(desc(lancamento.data), desc(lancamento.criadoEm), desc(lancamento.id));
+    const esconder = (id: string | null) => (id && minhas.has(id) ? id : null);
     const visiveis = [];
     for (const l of linhas)
-      if (await registroVisivel(acc, l)) visiveis.push(lancamentoParaApi(acc.chave, l));
+      if (await registroVisivel(acc, l)) {
+        const api = lancamentoParaApi(acc.chave, l);
+        visiveis.push({
+          ...api,
+          contaId: esconder(api.contaId),
+          contaDestinoId: esconder(api.contaDestinoId),
+        });
+      }
     return visiveis;
   });
 

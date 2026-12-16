@@ -1,6 +1,7 @@
 import { lerNotificacao, NOMES_BANCOS, type Leitura } from "@organiza/shared/src/leitores";
 import { leitorNativo, type NotificacaoCapturada } from "../../modules/leitor-notificacoes/src";
 import { api } from "./api";
+import { tratarFila } from "./fila";
 
 /** Notificações de banco que nenhum leitor entendeu (só nesta sessão, só no aparelho), para o diagnóstico. */
 export const naoReconhecidas: NotificacaoCapturada[] = [];
@@ -22,48 +23,35 @@ async function enviar(fid: string, n: NotificacaoCapturada, l: Leitura) {
   });
 }
 
+let emAndamento: Promise<number> | null = null;
+
 /**
  * Lê a fila nativa, interpreta cada notificação NO APARELHO e envia só o resultado
- * como sugestão (a confirmar). O texto bruto não é enviado.
+ * como sugestão (a confirmar). O texto bruto não é enviado. Um item só sai da fila depois
+ * de enviado: se o app fechar no meio, nada se perde (a API ignora repetidas em 10 min).
  * Devolve quantas sugestões foram criadas/encontradas.
  */
-export async function processarPendentes(fid: string): Promise<number> {
-  if (!leitorNativo) return 0;
-  const fila = leitorNativo.retirarPendentes();
-  let enviadas = 0;
-  const falharam: NotificacaoCapturada[] = [];
-  for (const n of fila) {
-    const leitura = lerNotificacao(n);
-    if (!leitura) {
-      naoReconhecidas.unshift(n);
-      continue;
-    }
-    if (leitura.generica) naoReconhecidas.unshift(n);
+export function processarPendentes(fid: string): Promise<number> {
+  if (!leitorNativo) return Promise.resolve(0);
+  // Uma rodada por vez: abertura do app e notificação nova podem chegar juntas.
+  emAndamento ??= (async () => {
     try {
-      await enviar(fid, n, leitura);
-      enviadas++;
-    } catch {
-      falharam.push(n);
+      const nativo = leitorNativo!;
+      const fila = nativo.lerPendentes();
+      const r = await tratarFila(fila, lerNotificacao, (n, l) => enviar(fid, n, l));
+      nativo.removerPendentes(r.tratados);
+      naoReconhecidas.unshift(...r.desconhecidas.reverse());
+      naoReconhecidas.splice(30);
+      return r.enviadas;
+    } finally {
+      emAndamento = null;
     }
-  }
-  naoReconhecidas.splice(30);
-  // Sem conexão: devolve para a fila nativa na próxima captura não é possível; guardamos para tentar já já.
-  pendentesLocais.push(...falharam);
-  return enviadas;
+  })();
+  return emAndamento;
 }
 
-const pendentesLocais: NotificacaoCapturada[] = [];
-
-/** Reenvia o que falhou por falta de conexão. */
-export async function reenviarFalhas(fid: string): Promise<void> {
-  const lote = pendentesLocais.splice(0);
-  for (const n of lote) {
-    const l = lerNotificacao(n);
-    if (!l) continue;
-    try {
-      await enviar(fid, n, l);
-    } catch {
-      pendentesLocais.push(n);
-    }
-  }
+/** Ao sair da conta: nada da pessoa fica no aparelho para o próximo usuário. */
+export function limparNotificacoesLocais(): void {
+  naoReconhecidas.splice(0);
+  leitorNativo?.limparPendentes();
 }

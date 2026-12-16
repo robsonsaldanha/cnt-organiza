@@ -79,7 +79,11 @@ async function sugestaoVisivel(
 }
 
 async function mapasDeContas(ctx: Contexto, fid: string) {
-  const contas = await ctx.db.select().from(conta).where(eq(conta.familiaId, fid));
+  // Conta excluída não abre a sugestão para mais ninguém.
+  const contas = await ctx.db
+    .select()
+    .from(conta)
+    .where(and(eq(conta.familiaId, fid), naoExcluido(conta)));
   const repassados = new Map<string, Set<string>>();
   for (const r of await repassesAtivos(ctx, fid)) {
     if (!repassados.has(r.contaId)) repassados.set(r.contaId, new Set());

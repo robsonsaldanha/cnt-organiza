@@ -127,6 +127,20 @@ export async function visaoDaConta(
   return { visivel: false, veTudo: false };
 }
 
+/** Ids das contas da família que a pessoa vê (inclusive as excluídas, para o histórico). */
+export async function contasQueVejo(ctx: Contexto, acc: AcessoFin): Promise<Set<string>> {
+  const contas = await ctx.db.select().from(conta).where(eq(conta.familiaId, acc.fid));
+  const repassados = new Map<string, Set<string>>();
+  for (const r of await repassesAtivos(ctx, acc.fid)) {
+    if (!repassados.has(r.contaId)) repassados.set(r.contaId, new Set());
+    repassados.get(r.contaId)!.add(r.membroId);
+  }
+  const ids = new Set<string>();
+  for (const c of contas)
+    if ((await visaoDaConta(acc, c, repassados.get(c.id) ?? new Set())).visivel) ids.add(c.id);
+  return ids;
+}
+
 /** Conta ativa da família que a pessoa pode usar num lançamento; senão 400. */
 export async function contaUsavel(ctx: Contexto, acc: AcessoFin, contaId: string) {
   const [c] = await ctx.db

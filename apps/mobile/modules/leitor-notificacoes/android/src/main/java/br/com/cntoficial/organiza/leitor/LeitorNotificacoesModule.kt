@@ -36,6 +36,12 @@ class LeitorNotificacoesModule : Module() {
 
     /** Devolve e esvazia a fila de notificações capturadas. */
     Function("retirarPendentes") { Fila.retirarTodas(contexto) }
+
+    Function("lerPendentes") { Fila.ler(contexto) }
+
+    Function("removerPendentes") { ids: List<String> -> Fila.remover(contexto, ids) }
+
+    Function("limparPendentes") { Fila.limpar(contexto) }
   }
 
   companion object {

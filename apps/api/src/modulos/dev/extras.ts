@@ -131,14 +131,6 @@ export function rotasDevExtras(app: FastifyInstance, ctx: Contexto) {
         depois: { entidade: f.entidade, pagina: f.pagina },
         ipHash: ipHash(ctx, req),
       });
-    } else {
-      await registrarAuditoria(ctx.db, ctx.chaves.sistema, {
-        acao: "acesso_dev",
-        entidade: "lixeira",
-        usuarioId: autor,
-        depois: { entidade: f.entidade, pagina: f.pagina },
-        ipHash: ipHash(ctx, req),
-      });
     }
     const t = TABELAS_DOMINIO[f.entidade] as unknown as typeof membro;
     const linhas = (await ctx.db
@@ -153,6 +145,27 @@ export function rotasDevExtras(app: FastifyInstance, ctx: Contexto) {
       excluidoEm: Date;
       excluidoPor: string | null;
     })[];
+    if (!f.familiaId) {
+      await registrarAuditoria(ctx.db, ctx.chaves.sistema, {
+        acao: "acesso_dev",
+        entidade: "lixeira",
+        usuarioId: autor,
+        depois: { entidade: f.entidade, pagina: f.pagina },
+        ipHash: ipHash(ctx, req),
+      });
+      // E também na auditoria de cada família que apareceu na página.
+      const familias = new Set(linhas.slice(0, POR_PAGINA).map((l) => l.familiaId));
+      for (const fid of familias) {
+        await registrarAuditoria(ctx.db, await ctx.chaves.daFamilia(fid), {
+          acao: "acesso_dev",
+          entidade: "lixeira",
+          familiaId: fid,
+          usuarioId: autor,
+          depois: { entidade: f.entidade, pagina: f.pagina, todasAsFamilias: true },
+          ipHash: ipHash(ctx, req),
+        });
+      }
+    }
     const itens = [];
     for (const l of linhas.slice(0, POR_PAGINA)) {
       const chave = await ctx.chaves.daFamilia(l.familiaId);
@@ -176,10 +189,11 @@ export function rotasDevExtras(app: FastifyInstance, ctx: Contexto) {
       const alvoId = z.string().length(36).parse(req.params.id);
       if (alvoId === autor) throw erros.conflito("Use a troca de senha para a sua própria conta.");
       const [alvo] = await ctx.db
-        .select({ id: usuario.id })
+        .select({ id: usuario.id, eDev: usuario.eDev })
         .from(usuario)
         .where(and(eq(usuario.id, alvoId), isNull(usuario.excluidoEm)));
       if (!alvo) throw erros.naoEncontrado();
+      if (alvo.eDev) throw erros.proibido();
       const { senha, campos } = await dadosSenhaTemporaria(ctx);
       await emTransacao(ctx, async (ctx) => {
         await ctx.db

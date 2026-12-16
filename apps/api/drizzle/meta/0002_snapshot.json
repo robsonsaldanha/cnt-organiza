@@ -47,9 +47,7 @@
       "indexes": {
         "ativacao_codigo": {
           "name": "ativacao_codigo",
-          "columns": [
-            "codigo_hash"
-          ],
+          "columns": ["codigo_hash"],
           "isUnique": true
         }
       },
@@ -57,9 +55,7 @@
       "compositePrimaryKeys": {
         "ativacao_dev_id": {
           "name": "ativacao_dev_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -143,18 +139,12 @@
       "indexes": {
         "auditoria_familia_quando": {
           "name": "auditoria_familia_quando",
-          "columns": [
-            "familia_id",
-            "quando"
-          ],
+          "columns": ["familia_id", "quando"],
           "isUnique": false
         },
         "auditoria_usuario_quando": {
           "name": "auditoria_usuario_quando",
-          "columns": [
-            "usuario_id",
-            "quando"
-          ],
+          "columns": ["usuario_id", "quando"],
           "isUnique": false
         }
       },
@@ -162,9 +152,7 @@
       "compositePrimaryKeys": {
         "auditoria_id": {
           "name": "auditoria_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -263,9 +251,7 @@
       "indexes": {
         "aviso_usuario": {
           "name": "aviso_usuario",
-          "columns": [
-            "usuario_id"
-          ],
+          "columns": ["usuario_id"],
           "isUnique": false
         }
       },
@@ -273,9 +259,7 @@
       "compositePrimaryKeys": {
         "aviso_id": {
           "name": "aviso_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -367,10 +351,7 @@
       "indexes": {
         "cartao_repasse_conta_membro": {
           "name": "cartao_repasse_conta_membro",
-          "columns": [
-            "conta_id",
-            "membro_id"
-          ],
+          "columns": ["conta_id", "membro_id"],
           "isUnique": true
         }
       },
@@ -378,9 +359,7 @@
       "compositePrimaryKeys": {
         "cartao_repasse_id": {
           "name": "cartao_repasse_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -487,9 +466,7 @@
       "indexes": {
         "categoria_familia": {
           "name": "categoria_familia",
-          "columns": [
-            "familia_id"
-          ],
+          "columns": ["familia_id"],
           "isUnique": false
         }
       },
@@ -497,9 +474,7 @@
       "compositePrimaryKeys": {
         "categoria_id": {
           "name": "categoria_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -634,9 +609,7 @@
       "indexes": {
         "conta_familia": {
           "name": "conta_familia",
-          "columns": [
-            "familia_id"
-          ],
+          "columns": ["familia_id"],
           "isUnique": false
         }
       },
@@ -644,9 +617,7 @@
       "compositePrimaryKeys": {
         "conta_id": {
           "name": "conta_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -839,17 +810,12 @@
       "indexes": {
         "conta_pagar_familia_vencimento": {
           "name": "conta_pagar_familia_vencimento",
-          "columns": [
-            "familia_id",
-            "vencimento"
-          ],
+          "columns": ["familia_id", "vencimento"],
           "isUnique": false
         },
         "conta_pagar_grupo": {
           "name": "conta_pagar_grupo",
-          "columns": [
-            "grupo_id"
-          ],
+          "columns": ["grupo_id"],
           "isUnique": false
         }
       },
@@ -857,9 +823,7 @@
       "compositePrimaryKeys": {
         "conta_pagar_id": {
           "name": "conta_pagar_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -939,9 +903,7 @@
       "compositePrimaryKeys": {
         "familia_id": {
           "name": "familia_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -1131,31 +1093,22 @@
       "indexes": {
         "lancamento_familia_data": {
           "name": "lancamento_familia_data",
-          "columns": [
-            "familia_id",
-            "data"
-          ],
+          "columns": ["familia_id", "data"],
           "isUnique": false
         },
         "lancamento_conta": {
           "name": "lancamento_conta",
-          "columns": [
-            "conta_id"
-          ],
+          "columns": ["conta_id"],
           "isUnique": false
         },
         "lancamento_conta_destino": {
           "name": "lancamento_conta_destino",
-          "columns": [
-            "conta_destino_id"
-          ],
+          "columns": ["conta_destino_id"],
           "isUnique": false
         },
         "lancamento_grupo": {
           "name": "lancamento_grupo",
-          "columns": [
-            "grupo_id"
-          ],
+          "columns": ["grupo_id"],
           "isUnique": false
         }
       },
@@ -1163,9 +1116,7 @@
       "compositePrimaryKeys": {
         "lancamento_id": {
           "name": "lancamento_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -1257,10 +1208,7 @@
       "indexes": {
         "membro_familia_usuario": {
           "name": "membro_familia_usuario",
-          "columns": [
-            "familia_id",
-            "usuario_id"
-          ],
+          "columns": ["familia_id", "usuario_id"],
           "isUnique": true
         }
       },
@@ -1268,9 +1216,7 @@
       "compositePrimaryKeys": {
         "membro_id": {
           "name": "membro_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -1333,16 +1279,12 @@
       "indexes": {
         "sessao_refresh": {
           "name": "sessao_refresh",
-          "columns": [
-            "refresh_hash"
-          ],
+          "columns": ["refresh_hash"],
           "isUnique": true
         },
         "sessao_usuario": {
           "name": "sessao_usuario",
-          "columns": [
-            "usuario_id"
-          ],
+          "columns": ["usuario_id"],
           "isUnique": false
         }
       },
@@ -1350,9 +1292,7 @@
       "compositePrimaryKeys": {
         "sessao_id": {
           "name": "sessao_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -1501,18 +1441,12 @@
       "indexes": {
         "sugestao_familia_dedup": {
           "name": "sugestao_familia_dedup",
-          "columns": [
-            "familia_id",
-            "chave_dedup"
-          ],
+          "columns": ["familia_id", "chave_dedup"],
           "isUnique": true
         },
         "sugestao_familia_status": {
           "name": "sugestao_familia_status",
-          "columns": [
-            "familia_id",
-            "status"
-          ],
+          "columns": ["familia_id", "status"],
           "isUnique": false
         }
       },
@@ -1520,9 +1454,7 @@
       "compositePrimaryKeys": {
         "sugestao_id": {
           "name": "sugestao_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -1652,9 +1584,7 @@
       "indexes": {
         "usuario_email_hash": {
           "name": "usuario_email_hash",
-          "columns": [
-            "email_hash"
-          ],
+          "columns": ["email_hash"],
           "isUnique": true
         }
       },
@@ -1662,9 +1592,7 @@
       "compositePrimaryKeys": {
         "usuario_id": {
           "name": "usuario_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -1749,11 +1677,7 @@
       "indexes": {
         "visibilidade_par": {
           "name": "visibilidade_par",
-          "columns": [
-            "familia_id",
-            "quem_ve_id",
-            "quem_e_visto_id"
-          ],
+          "columns": ["familia_id", "quem_ve_id", "quem_e_visto_id"],
           "isUnique": true
         }
       },
@@ -1761,9 +1685,7 @@
       "compositePrimaryKeys": {
         "visibilidade_id": {
           "name": "visibilidade_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
