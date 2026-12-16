@@ -37,7 +37,7 @@ Prefixo `/api/familias/:fid`, autenticação `Bearer`. Código em `apps/api/src/
 | `PATCH/DELETE /lancamentos/:id` | Dono, admin ou dev; exclusão lógica |
 | `GET /contas-pagar?mes&status`, `GET /contas-pagar/atrasadas` | Lista (sem `mes`: todas) |
 | `POST /contas-pagar` | Cria; `recorrencia=mensal` gera 12 ocorrências, `anual` gera 2; `parcelas>1` gera N |
-| `PATCH /contas-pagar/:id?aplicar=esta\|futuras` | Edita uma ou ela + as pendentes seguintes do grupo (vencimento só com `esta`) |
+| `PATCH /contas-pagar/:id?aplicar=esta\|futuras` | Edita uma ou ela + as pendentes seguintes do grupo (vencimento só com `esta`). Paga ou descartada → 409 (edite o lançamento) |
 | `POST /contas-pagar/:id/pagar` | Cria o lançamento (`origem=conta_pagar`) e marca paga, numa transação |
 | `POST /contas-pagar/:id/descartar`, `DELETE /contas-pagar/:id` | Descarta pendente / exclusão lógica |
 | `GET /resumo?mes` | Entradas, saídas e por categoria (família e individual), a pagar, atrasadas, faturas, saldos |
@@ -52,6 +52,8 @@ Rotas do dev: `GET /api/dev/familias` (famílias com membros), `GET /api/dev/lix
 
 - Lançamento e conta a pagar `escopo=familia`: todos os membros. `individual`: dono + quem [`podeVer`](../PERMISSOES.md) o dono. Fora da visão → 404.
 - Conta pessoal: dono + quem `podeVer` o dono + (cartão) membro com repasse, que só vê o próprio repasse: a API devolve o cartão com `parcial: true`, sem saldo e com o limite e o uso do mês **dele**; o cartão não entra nas faturas nem na lista de contas do resumo dessa pessoa. Conjunta: todos.
+- Lançamento da família numa conta que a pessoa não vê: o gasto aparece, mas sem a conta (`contaId` nulo); filtrar por essa conta → 400.
+- Sugestão em conta conjunta excluída volta a ser vista só por quem recebeu.
 - "A vê B" é só leitura: A não paga, edita nem descarta conta individual de B (403). Conta a pagar da família qualquer adulto paga.
 - Sugestão: quem recebeu; se a conta for conjunta ou cartão repassado, todos que usam a conta. Ao confirmar, o lançamento fica no nome de quem recebeu.
 - O dev vê tudo (suporte), sempre auditado.

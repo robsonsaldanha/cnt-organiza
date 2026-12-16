@@ -15,7 +15,7 @@ Origem: [design §8](../superpowers/specs/2026-12-15-cnt-organiza-design.md). Es
 |---|---|
 | Ouvinte nativo (Kotlin) | [`apps/mobile/modules/leitor-notificacoes`](../../apps/mobile/modules/leitor-notificacoes) — `OuvinteNotificacoes` filtra pelos pacotes escolhidos e por texto com "R$", guarda numa fila local (máx. 200, sem repetição) e mostra a notificação do próprio app ("Toque para confirmar", abre `cntorganiza://confirmar`) |
 | Leitores | [`packages/shared/src/leitores.ts`](../../packages/shared/src/leitores.ts) — `lerNotificacao({pacote, titulo, texto})` |
-| Envio | [`apps/mobile/src/lib/notificacoes.ts`](../../apps/mobile/src/lib/notificacoes.ts) — retira a fila, interpreta e manda `POST /sugestoes` (só os campos extraídos). Ao abrir o app, ao voltar para ele e a cada notificação nova |
+| Envio | [`apps/mobile/src/lib/notificacoes.ts`](../../apps/mobile/src/lib/notificacoes.ts) — lê a fila (sem apagar), interpreta e manda `POST /sugestoes`; cada item só sai da fila depois de enviado (ou se não for de banco). Ao sair da conta, a fila é apagada. (só os campos extraídos). Ao abrir o app, ao voltar para ele e a cada notificação nova |
 | Tela | Ajustes › Notificações dos bancos: permissão, bancos ligados, diagnóstico das não reconhecidas (só na memória do aparelho) |
 
 ## Bancos
