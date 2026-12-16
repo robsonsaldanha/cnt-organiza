@@ -1,3 +1,4 @@
+import { SeletorFinancas } from "../../../../componentes/SeletorFinancas";
 import {
   Botao,
   Carregando,
@@ -14,16 +15,16 @@ import {
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
-import { BotaoMais } from "../../../componentes/BotaoMais";
-import { CampoData, CampoValor } from "../../../componentes/CampoLinha";
-import { FolhaCompromisso } from "../../../componentes/FolhaCompromisso";
-import { FormCompromisso } from "../../../componentes/FormCompromisso";
-import { FormContaPagar } from "../../../componentes/FormContaPagar";
-import { Seletor } from "../../../componentes/Seletor";
-import { SeletorMes } from "../../../componentes/SeletorMes";
-import { api, ErroApi } from "../../../lib/api";
-import { confirmar, vibrar } from "../../../lib/dialogo";
-import { financas, NOMES_METODO, type ContaPagar, type Metodo } from "../../../lib/financas";
+import { BotaoMais } from "../../../../componentes/BotaoMais";
+import { CampoData, CampoValor } from "../../../../componentes/CampoLinha";
+import { FolhaCompromisso } from "../../../../componentes/FolhaCompromisso";
+import { FormCompromisso } from "../../../../componentes/FormCompromisso";
+import { FormContaPagar } from "../../../../componentes/FormContaPagar";
+import { Seletor } from "../../../../componentes/Seletor";
+import { SeletorMes } from "../../../../componentes/SeletorMes";
+import { api, ErroApi } from "../../../../lib/api";
+import { confirmar, vibrar } from "../../../../lib/dialogo";
+import { financas, NOMES_METODO, type ContaPagar, type Metodo } from "../../../../lib/financas";
 import {
   dataBr,
   diaCurto,
@@ -33,10 +34,10 @@ import {
   mesAtual,
   paraCampo,
   reais,
-} from "../../../lib/formato";
-import { useCadastros } from "../../../lib/useCadastros";
-import { useSessao } from "../../../lib/sessao";
-import { useDados } from "../../../lib/useDados";
+} from "../../../../lib/formato";
+import { useCadastros } from "../../../../lib/useCadastros";
+import { useSessao } from "../../../../lib/sessao";
+import { useDados } from "../../../../lib/useDados";
 
 export default function Pagar() {
   const { familia } = useSessao();
@@ -94,6 +95,7 @@ export default function Pagar() {
       recarregando={recarregando}
       aoRecarregar={recarregar}
     >
+      <SeletorFinancas atual="pagar" />
       <SeletorMes mes={mes} aoMudar={setMes} />
       {erro ? <Faixa texto={erro} tom="perigo" /> : null}
       {carregando && !dados ? (

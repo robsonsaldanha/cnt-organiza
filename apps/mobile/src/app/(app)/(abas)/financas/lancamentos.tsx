@@ -1,14 +1,15 @@
+import { SeletorFinancas } from "../../../../componentes/SeletorFinancas";
 import { Carregando, Faixa, Grupo, Linha, Segmentos, Tela, Vazio, useTema } from "@organiza/ui";
 import { useMemo, useState } from "react";
-import { BotaoMais } from "../../../componentes/BotaoMais";
-import { corpoLancamento, FormLancamento } from "../../../componentes/FormLancamento";
-import { SeletorMes } from "../../../componentes/SeletorMes";
-import { api } from "../../../lib/api";
-import { financas, type Lancamento } from "../../../lib/financas";
-import { diaCurto, mesAtual, reais } from "../../../lib/formato";
-import { useCadastros } from "../../../lib/useCadastros";
-import { useSessao } from "../../../lib/sessao";
-import { useDados } from "../../../lib/useDados";
+import { BotaoMais } from "../../../../componentes/BotaoMais";
+import { corpoLancamento, FormLancamento } from "../../../../componentes/FormLancamento";
+import { SeletorMes } from "../../../../componentes/SeletorMes";
+import { api } from "../../../../lib/api";
+import { financas, type Lancamento } from "../../../../lib/financas";
+import { diaCurto, mesAtual, reais } from "../../../../lib/formato";
+import { useCadastros } from "../../../../lib/useCadastros";
+import { useSessao } from "../../../../lib/sessao";
+import { useDados } from "../../../../lib/useDados";
 
 type Filtro = "todos" | "familia" | "individual";
 
@@ -83,6 +84,7 @@ export default function Lancamentos() {
       recarregando={recarregando}
       aoRecarregar={recarregar}
     >
+      <SeletorFinancas atual="lancamentos" />
       <SeletorMes mes={mes} aoMudar={setMes} />
       <Segmentos<Filtro>
         opcoes={[

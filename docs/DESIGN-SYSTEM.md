@@ -34,11 +34,11 @@ Tokens portados (nomes mantidos, sem o prefixo `--cnt-`):
 | `Carregando`, `Vazio`, `Faixa` | Estados de carregamento, vazio e faixa de aviso (info/alerta/perigo/sucesso) |
 | `Texto` | Escala tipográfica iOS (`titulo1`, `destaque`, `corpo`, `nota`...) |
 
-No app (`apps/mobile/src/componentes`): `Seletor` (lista de escolha numa folha), `CampoLinha` (campo em linha), `CampoValor` (valor grande em R$, digitado em centavos como app de banco: "2" → 0,02, "205" → 2,05), `CampoData` (data digitável só com números, barras automáticas, e ícone que abre um calendário logo abaixo), `FormLancamento`, `FormContaPagar`, `FormCompromisso`, `FolhaCompromisso`, `SeletorMes`, `BotaoMais`, `SenhaTemporaria`.
+No app (`apps/mobile/src/componentes`): `Seletor` (lista de escolha numa folha), `CampoLinha` (campo em linha), `CampoValor` (valor grande em R$, digitado em centavos como app de banco: "2" → 0,02, "205" → 2,05), `CampoData` (data digitável só com números, barras automáticas, e ícone que abre um calendário logo abaixo), `FormLancamento`, `FormContaPagar`, `FormCompromisso`, `FolhaCompromisso`, `SeletorFinancas`; em `src/lib`, `lembretes.ts` (lembretes locais por origem, `agendarLembretes("tarefas" | "fitness", itens)`, apagados ao sair), `SeletorMes`, `BotaoMais`, `SenhaTemporaria`.
 
 ## Navegação
 
-Tab bar inferior (Início, Lançamentos, A confirmar com contador, A pagar, Ajustes) e pilha com gesto de voltar para as telas internas (contas, categorias, usuários, visibilidade, notificações, painel de suporte).
+Tab bar inferior por módulo: **Início · Finanças · Tarefas · Fitness · Ajustes**. Finanças (`/financas/...`) junta Lançamentos, A confirmar e A pagar com um seletor no topo (`SeletorFinancas`; contador de "A confirmar" no ícone da aba); os endereços antigos (`/lancamentos`, `/confirmar`, `/pagar`) redirecionam. No PC a barra lateral mostra cada tela separada. Pilha com gesto de voltar para as telas internas (contas, categorias, usuários, visibilidade, notificações, painel de suporte).
 
 ## Web
 
