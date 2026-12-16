@@ -1,10 +1,10 @@
 ---
 titulo: Melhorias menores de segurança apontadas na revisão da Fase 2
-status: aberta
+status: em-andamento
 prioridade: media
 criada: 2026-12-15
 modulo: usuarios
-branch:
+branch: fix/melhorias-seguranca
 fechada_em:
 ---
 

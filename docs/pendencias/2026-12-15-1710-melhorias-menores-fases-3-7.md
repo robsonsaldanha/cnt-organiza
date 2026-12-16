@@ -1,10 +1,10 @@
 ---
 titulo: Melhorias menores da revisão das fases 3–7
-status: aberta
+status: em-andamento
 prioridade: baixa
 criada: 2026-12-15
 modulo: financas
-branch:
+branch: fix/melhorias-seguranca
 fechada_em:
 ---
 

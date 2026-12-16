@@ -1,0 +1,1 @@
+ALTER TABLE `auditoria` MODIFY COLUMN `acao` enum('incluir','editar','excluir','reativar','login','login_falhou','trocar_senha','resetar_senha','visibilidade','acesso_dev','ativar_dev','trocar_senha_falhou','sessoes_revogadas') NOT NULL;

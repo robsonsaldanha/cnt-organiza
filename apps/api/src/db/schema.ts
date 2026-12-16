@@ -151,6 +151,8 @@ export const ACOES = [
   "visibilidade",
   "acesso_dev",
   "ativar_dev",
+  "trocar_senha_falhou",
+  "sessoes_revogadas",
 ] as const;
 export type AcaoAuditoria = (typeof ACOES)[number];
 

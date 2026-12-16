@@ -18,6 +18,13 @@ const BLOQUEIO_MS = 15 * 60_000;
 const credenciaisInvalidas = () =>
   new ErroApi(401, "credenciais_invalidas", "E-mail ou senha incorretos.");
 
+const contaBloqueada = () =>
+  new ErroApi(
+    423,
+    "conta_bloqueada",
+    "Muitas tentativas erradas. Tente de novo em alguns minutos.",
+  );
+
 // Hash fixo para gastar o mesmo tempo quando o e-mail não existe (não revela quais e-mails têm conta).
 const hashFalso = hashSenha("senha-inexistente-para-tempo-constante");
 
@@ -61,13 +68,7 @@ export function rotasAuth(app: FastifyInstance, ctx: Contexto) {
       });
       throw credenciaisInvalidas();
     }
-    if (bloqueado) {
-      throw new ErroApi(
-        423,
-        "conta_bloqueada",
-        "Muitas tentativas erradas. Tente de novo em alguns minutos.",
-      );
-    }
+    if (bloqueado) throw contaBloqueada();
     if (u.senhaTemporaria && u.senhaExpiraEm && u.senhaExpiraEm.getTime() <= agora.getTime()) {
       throw new ErroApi(
         401,
@@ -95,7 +96,7 @@ export function rotasAuth(app: FastifyInstance, ctx: Contexto) {
     return { acesso, refresh: novo };
   });
 
-  app.post("/api/auth/sair", async (req, reply) => {
+  app.post("/api/auth/sair", { config: LIMITE_SENSIVEL }, async (req, reply) => {
     const { refresh } = corpoRefresh.parse(req.body);
     await revogarRefresh(ctx, refresh);
     return reply.status(204).send();
@@ -108,8 +109,39 @@ export function rotasAuth(app: FastifyInstance, ctx: Contexto) {
       const { senhaAtual, senhaNova } = corpoTroca.parse(req.body);
       const { id } = usuarioDe(req);
       const [u] = await ctx.db.select().from(usuario).where(eq(usuario.id, id));
-      if (!u?.senhaHash || !(await verificarSenha(u.senhaHash, senhaAtual)))
+      if (!u?.senhaHash) throw credenciaisInvalidas();
+      const agora = ctx.agora();
+      const bloqueado = u.bloqueadoAte !== null && u.bloqueadoAte.getTime() > agora.getTime();
+      // Erros de senha atual contam para o mesmo bloqueio do login: quem roubou um token de
+      // acesso não pode adivinhar a senha à vontade. No bloqueio, todas as sessões caem.
+      if (bloqueado || !(await verificarSenha(u.senhaHash, senhaAtual))) {
+        if (!bloqueado) await contarFalha(ctx, id, agora);
+        await registrarAuditoria(ctx.db, ctx.chaves.sistema, {
+          acao: "trocar_senha_falhou",
+          entidade: "usuario",
+          entidadeId: id,
+          usuarioId: id,
+          ipHash: ipHash(ctx, req),
+        });
+        if (bloqueado) throw contaBloqueada();
+        const [depois] = await ctx.db
+          .select({ ate: usuario.bloqueadoAte })
+          .from(usuario)
+          .where(eq(usuario.id, id));
+        if (depois?.ate && depois.ate.getTime() > agora.getTime()) {
+          await revogarTodas(ctx, id);
+          await registrarAuditoria(ctx.db, ctx.chaves.sistema, {
+            acao: "sessoes_revogadas",
+            entidade: "usuario",
+            entidadeId: id,
+            usuarioId: id,
+            depois: { motivo: "tentativas_troca_senha" },
+            ipHash: ipHash(ctx, req),
+          });
+          throw contaBloqueada();
+        }
         throw credenciaisInvalidas();
+      }
       validarSenhaNova(senhaNova);
       if (await verificarSenha(u.senhaHash, senhaNova)) {
         throw new ErroApi(400, "dados_invalidos", "A nova senha precisa ser diferente da atual.");
