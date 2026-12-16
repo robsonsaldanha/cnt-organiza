@@ -27,6 +27,8 @@ export type Conta = {
   limiteCentavos?: number | null;
   diaFechamento?: number | null;
   diaVencimento?: number | null;
+  /** Cartão que faz parte de uma conta corrente (null = cartão avulso). */
+  contaVinculadaId?: string | null;
   usadoNoMesCentavos?: number | null;
   repasses: { membroId: string; limiteCentavos: number; usadoNoMesCentavos: number }[];
   parcial: boolean;

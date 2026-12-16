@@ -5,7 +5,7 @@ Origem: [design §7 e §7.1](../superpowers/specs/2026-12-15-cnt-organiza-design
 ## Conceitos
 
 - **Conta financeira:** pessoal por padrão; **conjunta** opcional (habilitada pelo admin). Tipos: corrente, poupança, carteira digital, dinheiro. Tem **saldo inicial**; saldo atual = inicial + lançamentos confirmados.
-- **Cartão de crédito:** tem dono, dia de fechamento e vencimento. Pode ser **repassado** a outro membro com **limite próprio**. Estourar limite gera alerta (usuário e admin), não bloqueio.
+- **Cartão de crédito:** tem dono, dia de fechamento e vencimento. Pode ficar **dentro de uma conta corrente ou poupança** (`contaVinculadaId`, contas que têm débito e crédito, como Nubank e Inter): na lista aparece embaixo da conta; no lançamento de despesa a pessoa escolhe a conta e depois **Débito** (sai do saldo da conta) ou **Crédito** (grava no cartão). Na conta, o interruptor "Tem cartão de crédito" cria, edita ou solta o cartão (soltar não apaga: ele vira avulso). O vínculo só aceita conta (não cartão) da mesma família que a pessoa vê por inteiro; conta excluída ou invisível → o cartão aparece avulso. Pode ser **repassado** a outro membro com **limite próprio**. Estourar limite gera alerta (usuário e admin), não bloqueio.
 - **Lançamento:** valor, tipo (despesa, receita, transferência), data, descrição, **categoria**, **favorecido**, conta ou cartão, escopo (família/individual), **pago por**, origem (manual/notificação), parcela.
 - **Nomes:** **conta** é só conta bancária, carteira ou cartão ("Contas e cartões"). O que se paga é um **compromisso**; cada data a pagar de um compromisso é um **vencimento** (tabela `conta_pagar`, aba "A pagar").
 - **Compromisso** ([design](../superpowers/specs/2026-12-16-compromissos-design.md)): nome, para quem, valor (ou "a definir"), categoria, forma de pagamento, conta/cartão de onde sai, quem paga, família/individual. Três tipos:
@@ -34,7 +34,7 @@ Prefixo `/api/familias/:fid`, autenticação `Bearer`. Código em `apps/api/src/
 |---|---|
 | `GET /categorias` | Lista; família sem nenhuma categoria recebe a lista padrão na hora |
 | `POST /categorias`, `PATCH/DELETE /categorias/:id` | Admin ou adulto; exclusão lógica |
-| `GET /contas?mes` | Contas visíveis com `saldoCentavos`; cartão traz `limiteCentavos`, `usadoNoMesCentavos` e `repasses` |
+| `GET /contas?mes` | Contas visíveis com `saldoCentavos`; cartão traz `limiteCentavos`, `usadoNoMesCentavos`, `repasses` e `contaVinculadaId` (aceito também em `POST`/`PATCH /contas`) |
 | `POST /contas`, `PATCH/DELETE /contas/:id` | Dono, admin ou dev altera; `conjunta` e troca de dono só admin |
 | `PUT /contas/:id/repasses` | Substitui os repasses do cartão: `[{membroId, limiteCentavos}]` (dono ou admin) |
 | `GET /lancamentos?mes&contaId&categoriaId&escopo` | Lançamentos visíveis do mês |

@@ -211,6 +211,8 @@ export const conta = mysqlTable(
     limiteCifrado: cifrado("limite_cifrado"),
     diaFechamento: int("dia_fechamento"),
     diaVencimento: int("dia_vencimento"),
+    /** Cartão de crédito que faz parte de uma conta corrente (mesmo banco, mesma conta). */
+    contaVinculadaId: char("conta_vinculada_id", { length: 36 }),
     ...rastreio,
   },
   (t) => [index("conta_familia").on(t.familiaId)],

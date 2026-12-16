@@ -1,0 +1,1 @@
+ALTER TABLE `conta` ADD `conta_vinculada_id` char(36);

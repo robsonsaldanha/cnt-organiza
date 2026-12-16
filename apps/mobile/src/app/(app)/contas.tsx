@@ -16,6 +16,7 @@ import { Pressable, View } from "react-native";
 import { CampoLinha, CampoValor } from "../../componentes/CampoLinha";
 import { Seletor } from "../../componentes/Seletor";
 import { api, ErroApi } from "../../lib/api";
+import { cartaoDaConta } from "../../lib/cartaoNaConta";
 import { confirmar } from "../../lib/dialogo";
 import {
   CORES_BANCO,
@@ -43,8 +44,18 @@ export default function Contas() {
     [fid],
   );
 
-  const contas = (dados ?? []).filter((c) => c.tipo !== "cartao_credito");
-  const cartoes = (dados ?? []).filter((c) => c.tipo === "cartao_credito");
+  const todas = dados ?? [];
+  const contas = todas.filter((c) => c.tipo !== "cartao_credito");
+  // Cartão dentro de uma conta aparece embaixo dela; o resto fica em "Cartões de crédito".
+  const cartoes = todas.filter(
+    (c) =>
+      c.tipo === "cartao_credito" &&
+      !(c.contaVinculadaId && contas.some((x) => x.id === c.contaVinculadaId)),
+  );
+  const usoCartao = (c: Conta) =>
+    c.limiteCentavos
+      ? `Usado no mês ${reais(c.usadoNoMesCentavos ?? 0)} de ${reais(c.limiteCentavos)}`
+      : `Usado no mês ${reais(c.usadoNoMesCentavos ?? 0)}`;
   const atualizar = async () => {
     setEditando(null);
     await recarregar();
@@ -77,18 +88,33 @@ export default function Contas() {
               recuoSeparador={58}
             >
               {contas.length ? (
-                contas.map((c) => (
-                  <Linha
-                    key={c.id}
-                    icone="wallet"
-                    corIcone={CORES_BANCO[c.banco]}
-                    titulo={c.nome}
-                    subtitulo={`${NOMES_TIPO_CONTA[c.tipo]}${c.conjunta ? " · conjunta" : ""}`}
-                    valor={reais(c.saldoCentavos)}
-                    corValor={(c.saldoCentavos ?? 0) < 0 ? cor.perigo : undefined}
-                    aoTocar={() => setEditando(c)}
-                  />
-                ))
+                contas.flatMap((c) => {
+                  const cartaoDela = todas.filter(
+                    (k) => k.tipo === "cartao_credito" && k.contaVinculadaId === c.id,
+                  );
+                  return [
+                    <Linha
+                      key={c.id}
+                      icone="wallet"
+                      corIcone={CORES_BANCO[c.banco]}
+                      titulo={c.nome}
+                      subtitulo={`${NOMES_TIPO_CONTA[c.tipo]}${c.conjunta ? " · conjunta" : ""}${cartaoDela.length ? " · com cartão" : ""}`}
+                      valor={reais(c.saldoCentavos)}
+                      corValor={(c.saldoCentavos ?? 0) < 0 ? cor.perigo : undefined}
+                      aoTocar={() => setEditando(c)}
+                    />,
+                    ...cartaoDela.map((k) => (
+                      <Linha
+                        key={k.id}
+                        icone="card"
+                        corIcone={CORES_BANCO[k.banco]}
+                        titulo={`↳ ${k.nome}`}
+                        subtitulo={`Crédito · ${usoCartao(k)}`}
+                        aoTocar={k.parcial ? undefined : () => setEditando(k)}
+                      />
+                    )),
+                  ];
+                })
               ) : (
                 <Linha
                   titulo="Nenhuma conta ainda"
@@ -100,7 +126,7 @@ export default function Contas() {
             </Grupo>
             <Grupo
               titulo="Cartões de crédito"
-              rodape="Compra no cartão conta como gasto no mês da compra. A fatura aparece em A pagar."
+              rodape="Cartões avulsos (sem conta). Cartão de uma conta corrente aparece embaixo dela. Compra no cartão conta como gasto no mês da compra."
               recuoSeparador={58}
             >
               {cartoes.length ? (
@@ -110,11 +136,7 @@ export default function Contas() {
                     icone="card"
                     corIcone={CORES_BANCO[c.banco]}
                     titulo={c.nome}
-                    subtitulo={
-                      c.limiteCentavos
-                        ? `Usado no mês ${reais(c.usadoNoMesCentavos ?? 0)} de ${reais(c.limiteCentavos)}`
-                        : `Usado no mês ${reais(c.usadoNoMesCentavos ?? 0)}`
-                    }
+                    subtitulo={usoCartao(c)}
                     aoTocar={c.parcial ? undefined : () => setEditando(c)}
                   />
                 ))
@@ -128,6 +150,7 @@ export default function Contas() {
       <FormConta
         fid={fid}
         conta={editando === "nova" ? null : editando}
+        todas={todas}
         visivel={editando !== null}
         aoFechar={() => setEditando(null)}
         aoConcluir={atualizar}
@@ -139,12 +162,14 @@ export default function Contas() {
 function FormConta({
   fid,
   conta,
+  todas,
   visivel,
   aoFechar,
   aoConcluir,
 }: {
   fid: string;
   conta: Conta | null;
+  todas: Conta[];
   visivel: boolean;
   aoFechar: () => void;
   aoConcluir: () => Promise<void>;
@@ -163,6 +188,12 @@ function FormConta({
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const cartao = tipo === "cartao_credito";
+  // Cartão de crédito avulso: em que conta ele fica (opcional).
+  const [vinculada, setVinculada] = useState<string | null>(null);
+  // Conta corrente/poupança: cartão de crédito dela.
+  const [temCartao, setTemCartao] = useState(false);
+  const cartaoAtual = conta ? cartaoDaConta(todas, conta.id) : undefined;
+  const podeTerCartao = tipo === "corrente" || tipo === "poupanca";
 
   useEffect(() => {
     if (!visivel) return;
@@ -174,6 +205,14 @@ function FormConta({
     setLimite(paraCampo(conta?.limiteCentavos ?? null));
     setFechamento(conta?.diaFechamento ? String(conta.diaFechamento) : "");
     setVencimento(conta?.diaVencimento ? String(conta.diaVencimento) : "");
+    setVinculada(conta?.contaVinculadaId ?? null);
+    const k = conta ? cartaoDaConta(todas, conta.id) : undefined;
+    setTemCartao(!!k);
+    if (k) {
+      setLimite(paraCampo(k.limiteCentavos ?? null));
+      setFechamento(k.diaFechamento ? String(k.diaFechamento) : "");
+      setVencimento(k.diaVencimento ? String(k.diaVencimento) : "");
+    }
     setRepasses(
       Object.fromEntries(
         (conta?.repasses ?? []).map((r) => [r.membroId, paraCampo(r.limiteCentavos)]),
@@ -183,23 +222,22 @@ function FormConta({
     void api<Membro[]>(`/api/familias/${fid}/membros`)
       .then(setMembros)
       .catch(() => setMembros([]));
-  }, [visivel, conta, fid]);
+  }, [visivel, conta, fid, todas]);
 
   async function salvar() {
     if (!nome.trim()) return setErro("Dê um nome (ex.: Nubank Robson).");
+    const dadosCartao = {
+      limiteCentavos: lerReais(limite),
+      diaFechamento: Number(fechamento) || null,
+      diaVencimento: Number(vencimento) || null,
+    };
     const corpo = {
       nome: nome.trim(),
-      tipo,
+      ...(conta ? {} : { tipo }),
       banco,
       conjunta,
       saldoInicialCentavos: cartao ? 0 : (lerReais(saldo) ?? 0),
-      ...(cartao
-        ? {
-            limiteCentavos: lerReais(limite),
-            diaFechamento: Number(fechamento) || null,
-            diaVencimento: Number(vencimento) || null,
-          }
-        : {}),
+      ...(cartao ? { ...dadosCartao, contaVinculadaId: vinculada } : {}),
     };
     setOcupado(true);
     setErro(null);
@@ -207,6 +245,32 @@ function FormConta({
       const salva = conta
         ? await api<Conta>(`${financas.base(fid)}/contas/${conta.id}`, { metodo: "PATCH", corpo })
         : await api<Conta>(`${financas.base(fid)}/contas`, { corpo });
+      if (!cartao && podeTerCartao && salva?.id) {
+        if (temCartao && cartaoAtual) {
+          await api(`${financas.base(fid)}/contas/${cartaoAtual.id}`, {
+            metodo: "PATCH",
+            corpo: dadosCartao,
+          });
+        } else if (temCartao) {
+          await api(`${financas.base(fid)}/contas`, {
+            corpo: {
+              nome: `${nome.trim()} crédito`,
+              tipo: "cartao_credito",
+              banco,
+              conjunta,
+              donoMembroId: salva.donoMembroId,
+              ...dadosCartao,
+              contaVinculadaId: salva.id,
+            },
+          });
+        } else if (cartaoAtual) {
+          // Desligar não apaga o cartão: ele vira avulso, com o histórico intacto.
+          await api(`${financas.base(fid)}/contas/${cartaoAtual.id}`, {
+            metodo: "PATCH",
+            corpo: { contaVinculadaId: null },
+          });
+        }
+      }
       const lista = Object.entries(repasses)
         .filter(([, v]) => v.trim())
         .map(([membroId, v]) => ({ membroId, limiteCentavos: lerReais(v) ?? 0 }));
@@ -294,10 +358,58 @@ function FormConta({
             SALDO INICIAL
           </Texto>
           <CampoValor valor={saldo} aoMudar={setSaldo} permitirNegativo />
+          {podeTerCartao ? (
+            <Grupo
+              rodape={
+                temCartao
+                  ? "Ao lançar um gasto nesta conta você escolhe Débito ou Crédito. Repasse e nome do cartão: toque nele na lista."
+                  : "Ligue se esta conta também tem cartão de crédito (ex.: Nubank, Inter, C6)."
+              }
+            >
+              <Linha
+                titulo="Tem cartão de crédito"
+                direita={<Interruptor valor={temCartao} aoMudar={setTemCartao} />}
+              />
+              {temCartao ? (
+                <>
+                  <CampoLinha
+                    rotulo="Limite (R$)"
+                    value={limite}
+                    onChangeText={(t) => setLimite(mascaraCentavos(t))}
+                    keyboardType="number-pad"
+                    placeholder="Opcional"
+                  />
+                  <CampoLinha
+                    rotulo="Dia que fecha"
+                    value={fechamento}
+                    onChangeText={(t) => setFechamento(t.replace(/\D/g, "").slice(0, 2))}
+                    keyboardType="number-pad"
+                    placeholder="Ex.: 3"
+                  />
+                  <CampoLinha
+                    rotulo="Dia que vence"
+                    value={vencimento}
+                    onChangeText={(t) => setVencimento(t.replace(/\D/g, "").slice(0, 2))}
+                    keyboardType="number-pad"
+                    placeholder="Ex.: 10"
+                  />
+                </>
+              ) : null}
+            </Grupo>
+          ) : null}
         </>
       ) : (
         <>
           <Grupo titulo="Cartão">
+            <Seletor
+              rotulo="Fica na conta"
+              valor={vinculada}
+              aoMudar={setVinculada}
+              opcoes={todas
+                .filter((c) => c.tipo === "corrente" || c.tipo === "poupanca")
+                .map((c) => ({ valor: c.id, rotulo: c.nome }))}
+              permitirNenhum="Cartão avulso"
+            />
             <CampoLinha
               rotulo="Limite (R$)"
               value={limite}

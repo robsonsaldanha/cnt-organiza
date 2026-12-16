@@ -53,6 +53,7 @@ export function contaBasica(chave: Buffer, c: LinhaConta) {
         : null,
     diaFechamento: cartao ? c.diaFechamento : null,
     diaVencimento: cartao ? c.diaVencimento : null,
+    contaVinculadaId: cartao ? c.contaVinculadaId : null,
   };
 }
 
@@ -76,8 +77,17 @@ export async function contasVisiveis(ctx: Contexto, acc: AcessoFin, mes: string)
     acc.fid,
     visiveis.map((v) => v.linha.id),
   );
+  const idsVisiveis = new Set(visiveis.map((v) => v.linha.id));
   return visiveis.map(({ linha, veTudo }) => {
-    const b = contaBasica(acc.chave, linha);
+    const basica = contaBasica(acc.chave, linha);
+    // Vínculo só aparece se a conta ainda existe e a pessoa a vê.
+    const b = {
+      ...basica,
+      contaVinculadaId:
+        basica.contaVinculadaId && idsVisiveis.has(basica.contaVinculadaId)
+          ? basica.contaVinculadaId
+          : null,
+    };
     const cartao = linha.tipo === "cartao_credito";
     const meus = repasses
       .filter((r) => r.contaId === linha.id && (veTudo || r.membroId === acc.membroId))
@@ -125,6 +135,7 @@ const corpoNova = z.object({
   limiteCentavos: centavosLimite.nullable().optional(),
   diaFechamento: dia.nullable().optional(),
   diaVencimento: dia.nullable().optional(),
+  contaVinculadaId: idSchema.nullable().optional(),
 });
 
 const corpoEdicao = z
@@ -137,6 +148,7 @@ const corpoEdicao = z
     limiteCentavos: centavosLimite.nullable(),
     diaFechamento: dia.nullable(),
     diaVencimento: dia.nullable(),
+    contaVinculadaId: idSchema.nullable(),
   })
   .partial();
 
@@ -154,6 +166,22 @@ async function contaDaFamilia(ctx: Contexto, fid: string, id: string) {
     .where(and(eq(conta.id, id), eq(conta.familiaId, fid), naoExcluido(conta)));
   if (!c) throw erros.naoEncontrado();
   return c;
+}
+
+/**
+ * Valida a conta onde o cartão fica: da mesma família, visível para a pessoa e que não seja
+ * cartão. Inválida → 400 (sem dizer se existe).
+ */
+async function validarVinculo(ctx: Contexto, acc: AcessoFin, cartaoId: string, id: string) {
+  const invalido = () => erros.dadosInvalidos("Escolha uma conta válida para o cartão.");
+  if (id === cartaoId) throw invalido();
+  const [c] = await ctx.db
+    .select()
+    .from(conta)
+    .where(and(eq(conta.id, id), eq(conta.familiaId, acc.fid), naoExcluido(conta)));
+  if (!c || c.tipo === "cartao_credito") throw invalido();
+  const v = await visaoDaConta(acc, c, new Set());
+  if (!v.visivel || !v.veTudo) throw invalido();
 }
 
 /** Conta que a pessoa pode alterar: visível e (dono, admin ou dev). Invisível → 404. */
@@ -185,6 +213,10 @@ export function rotasContas(app: FastifyInstance, ctx: Contexto) {
     const dono = await donoDoRegistro(ctx, acc, d.donoMembroId);
     const cartao = d.tipo === "cartao_credito";
     const id = novoId();
+    if (d.contaVinculadaId) {
+      if (!cartao) throw erros.dadosInvalidos("Só cartão de crédito fica dentro de uma conta.");
+      await validarVinculo(ctx, acc, id, d.contaVinculadaId);
+    }
     const local = em("conta", id);
     const linha = {
       id,
@@ -205,6 +237,7 @@ export function rotasContas(app: FastifyInstance, ctx: Contexto) {
           : null,
       diaFechamento: cartao ? (d.diaFechamento ?? null) : null,
       diaVencimento: cartao ? (d.diaVencimento ?? null) : null,
+      contaVinculadaId: cartao ? (d.contaVinculadaId ?? null) : null,
       criadoPor: acc.autor,
       atualizadoPor: acc.autor,
     };
@@ -238,6 +271,11 @@ export function rotasContas(app: FastifyInstance, ctx: Contexto) {
     }
     const antes = contaBasica(acc.chave, atual);
     const cartao = atual.tipo === "cartao_credito";
+    if (d.contaVinculadaId) {
+      if (!cartao) throw erros.dadosInvalidos("Só cartão de crédito fica dentro de uma conta.");
+      if (d.contaVinculadaId !== atual.contaVinculadaId)
+        await validarVinculo(ctx, acc, atual.id, d.contaVinculadaId);
+    }
     const depois = { ...antes, ...d };
     await emTransacao(ctx, async (ctx) => {
       await ctx.db
@@ -262,6 +300,7 @@ export function rotasContas(app: FastifyInstance, ctx: Contexto) {
               : null,
           diaFechamento: cartao ? depois.diaFechamento : null,
           diaVencimento: cartao ? depois.diaVencimento : null,
+          contaVinculadaId: cartao ? depois.contaVinculadaId : null,
           atualizadoEm: ctx.agora(),
           atualizadoPor: acc.autor,
         })
