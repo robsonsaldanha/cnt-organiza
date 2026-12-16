@@ -77,7 +77,7 @@ Despesa em cartão repassado que deixa o uso do mês do membro **acima** do limi
 | Aba / tela | O que faz |
 |---|---|
 | **Início** | Saldo nas contas, entradas e saídas do mês, contas atrasadas e a pagar, faturas, gastos por categoria (barras). Alterna Família / Meus individuais. Botão + lança. |
-| **Lançamentos** | Lista do mês agrupada por dia, filtro Todos/Família/Individuais. Toque edita ou exclui. |
+| **Lançamentos** | Lista do mês agrupada por dia, filtro Todos/Família/Individuais. Toque edita ou exclui. Os vencimentos pendentes do mês aparecem em cinza como **previsto** (ou em vermelho, **atrasado**) e não entram em total nenhum; tocar leva a "A pagar". |
 | **A confirmar** | Sugestões vindas das notificações dos bancos. Toque abre o formulário preenchido; Salvar confirma, Descartar descarta. Se parecer pagamento de uma conta a pagar, oferece "Marcar essa conta como paga". |
 | **A pagar** | Vencimentos do mês: atrasados, pendentes e pagos. Aviso "renovou: informe o valor novo". Toque em pendente: Pagar (gera o lançamento), Ver compromisso, Editar só este vencimento, Descartar. + cria um compromisso. |
 | Compromissos (barra lateral, Ajustes e topo de "A pagar") | Ativos e encerrados com o prazo ("Todo mês por 12 meses · renova com reajuste depois de 12/2027") e o próximo vencimento. Toque: valor, prazo, próximo vencimento, histórico de valores, valor novo, Editar, Encerrar, Excluir. |
