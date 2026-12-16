@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, isNotNull, isNull, max, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNotNull, isNull, max, sql } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { registrarAuditoria } from "../../auditoria.js";
@@ -49,7 +49,7 @@ function valorDe(chave: Buffer, c: LinhaCompromisso): number | null {
 export function compromissoParaApi(chave: Buffer, c: LinhaCompromisso) {
   const fimCiclo =
     c.tipo !== "unico" && c.parcelas !== null
-      ? dataDoVencimento(c.inicioCiclo, c.periodicidade, c.parcelas)
+      ? dataDoVencimento(c.inicio, c.periodicidade, c.ciclo * c.parcelas)
       : null;
   return {
     id: c.id,
@@ -80,6 +80,7 @@ export function compromissoParaApi(chave: Buffer, c: LinhaCompromisso) {
 function novoVencimento(
   acc: AcessoFin,
   c: LinhaCompromisso,
+  dados: { descricao: string; favorecido: string | null },
   ciclo: number,
   numero: number,
   vencimento: string,
@@ -88,7 +89,6 @@ function novoVencimento(
 ): LinhaContaPagar {
   const id = novoId();
   const l = em("conta_pagar", id);
-  const dados = compromissoParaApi(acc.chave, c);
   return {
     id,
     familiaId: c.familiaId,
@@ -126,6 +126,28 @@ function novoVencimento(
  * (compromisso, ciclo, número) e renovação condicional ao ciclo atual.
  */
 export async function abastecer(ctx: Contexto, acc: AcessoFin, so?: string): Promise<void> {
+  // Uma vez por requisição (a tela "A pagar" e o resumo fazem várias leituras).
+  if (!so) {
+    if (jaAbastecidos.has(acc)) return;
+    jaAbastecidos.add(acc);
+  }
+  for (let tentativa = 1; ; tentativa++) {
+    try {
+      return await abastecerAgora(ctx, acc, so);
+    } catch (e) {
+      // Leituras simultâneas podem colidir (deadlock): tenta de novo; se insistir, a leitura
+      // segue sem os vencimentos novos (a próxima completa).
+      if (tentativa >= 3) {
+        console.error("abastecer compromissos falhou:", (e as Error).message);
+        return;
+      }
+    }
+  }
+}
+
+const jaAbastecidos = new WeakSet<AcessoFin>();
+
+async function abastecerAgora(ctx: Contexto, acc: AcessoFin, so?: string): Promise<void> {
   const ativos = await ctx.db
     .select()
     .from(compromisso)
@@ -139,6 +161,7 @@ export async function abastecer(ctx: Contexto, acc: AcessoFin, so?: string): Pro
     );
   if (!ativos.length) return;
   // Vencimentos excluídos também contam: excluir um vencimento não faz ele voltar.
+  const ids = ativos.map((a) => a.id);
   const feitos = await ctx.db
     .select({
       cid: contaPagar.compromissoId,
@@ -146,7 +169,7 @@ export async function abastecer(ctx: Contexto, acc: AcessoFin, so?: string): Pro
       n: max(contaPagar.parcelaNumero),
     })
     .from(contaPagar)
-    .where(and(eq(contaPagar.familiaId, acc.fid), isNotNull(contaPagar.compromissoId)))
+    .where(and(eq(contaPagar.familiaId, acc.fid), inArray(contaPagar.compromissoId, ids)))
     .groupBy(contaPagar.compromissoId, contaPagar.ciclo);
   const dataHoje = hoje(ctx);
 
@@ -195,15 +218,23 @@ export async function abastecer(ctx: Contexto, acc: AcessoFin, so?: string): Pro
           }
         }
       }
-      const valorAtual = valorDe(acc.chave, c);
+      const dados = compromissoParaApi(acc.chave, c);
       for (const g of plano.gerar) {
         // Ciclos novos de um reajuste nascem com valor a definir.
-        const valor = g.ciclo > c.ciclo && c.aoTerminar === "reajustar" ? null : valorAtual;
-        const v = novoVencimento(acc, c, g.ciclo, g.numero, g.vencimento, valor, ctx.agora());
-        const [r] = await ctx.db
-          .insert(contaPagar)
-          .values(v)
-          .onDuplicateKeyUpdate({ set: { id: sql`id` } });
+        const valor =
+          g.ciclo > c.ciclo && c.aoTerminar === "reajustar" ? null : dados.valorCentavos;
+        const v = novoVencimento(
+          acc,
+          c,
+          dados,
+          g.ciclo,
+          g.numero,
+          g.vencimento,
+          valor,
+          ctx.agora(),
+        );
+        // IGNORE: o índice único barra o repetido e devolve 0 linhas (sem auditoria fantasma).
+        const [r] = await ctx.db.insert(contaPagar).ignore().values(v);
         if (r.affectedRows !== 1) continue; // já existia
         await registrarAuditoria(ctx.db, acc.chave, {
           acao: "incluir",
@@ -419,6 +450,8 @@ export function rotasCompromissos(app: FastifyInstance, ctx: Contexto) {
       .where(and(eq(contaPagar.compromissoId, c.id), naoExcluido(contaPagar)))
       .orderBy(asc(contaPagar.vencimento));
     const dataHoje = hoje(ctx);
+    const visiveis: LinhaContaPagar[] = [];
+    for (const v of vencs) if (await registroVisivel(acc, v)) visiveis.push(v);
     return {
       ...compromissoParaApi(acc.chave, c),
       historico: hist.map((h) => ({
@@ -430,7 +463,7 @@ export function rotasCompromissos(app: FastifyInstance, ctx: Contexto) {
           em("compromisso_valor", h.id)("valor_cifrado"),
         ),
       })),
-      vencimentos: vencs.map((v) => contaPagarParaApi(acc.chave, v, dataHoje)),
+      vencimentos: visiveis.map((v) => contaPagarParaApi(acc.chave, v, dataHoje)),
     };
   });
 
@@ -459,6 +492,8 @@ export function rotasCompromissos(app: FastifyInstance, ctx: Contexto) {
       parcelas: d.tipo === "unico" ? 1 : (d.parcelas ?? null),
       aoTerminar: d.tipo === "recorrente" && d.parcelas ? d.aoTerminar : "encerrar",
       ciclo: 1,
+      inicio: d.inicio,
+      gerarDesde: hoje(ctx),
       inicioCiclo: d.inicio,
       precisaValor: false,
       status: "ativo",
@@ -493,9 +528,15 @@ export function rotasCompromissos(app: FastifyInstance, ctx: Contexto) {
 
   app.patch<PI>(`${base}/:id`, { preHandler: guarda(ctx) }, async (req) => {
     const acc = await acessoFinancas(ctx, req, req.params.fid, true);
-    const m = corpoEdicao.parse(req.body);
+    const pedido = corpoEdicao.parse(req.body);
     const c = await compromissoVisivel(ctx, acc, req.params.id);
     if (!podeAlterar(acc, c.membroId)) throw erros.proibido();
+    // Só o que mudou: o app manda o formulário inteiro, e um campo repetido não pode
+    // sobrescrever o ajuste feito em um vencimento só.
+    const atualApi: Record<string, unknown> = compromissoParaApi(acc.chave, c);
+    const m = Object.fromEntries(
+      Object.entries(pedido).filter(([k, v]) => v !== undefined && v !== atualApi[k]),
+    ) as z.infer<typeof corpoEdicao>;
     if (m.categoriaId) await validarCategoria(ctx, acc.fid, m.categoriaId);
     if (m.contaId) await contaUsavel(ctx, acc, m.contaId);
     if (m.pagoPorMembroId) await validarMembro(ctx, acc.fid, m.pagoPorMembroId);
@@ -503,7 +544,7 @@ export function rotasCompromissos(app: FastifyInstance, ctx: Contexto) {
       throw erros.dadosInvalidos("Só recorrente com prazo renova.");
     const l = local(c.id);
     const dataHoje = hoje(ctx);
-    const mudouValor = m.valorCentavos !== undefined && m.valorCentavos !== valorDe(acc.chave, c);
+    const mudouValor = m.valorCentavos !== undefined;
     const campos = {
       ...(m.descricao !== undefined && {
         descricaoCifrado: cifrar(acc.chave, m.descricao, l("descricao_cifrado")),
@@ -561,6 +602,7 @@ export function rotasCompromissos(app: FastifyInstance, ctx: Contexto) {
     const { valorCentavos } = z.object({ valorCentavos: centavosPositivo }).parse(req.body);
     const c = await compromissoVisivel(ctx, acc, req.params.id);
     if (!podeAlterar(acc, c.membroId)) throw erros.proibido();
+    if (!c.precisaValor) throw erros.conflito("Este compromisso não está esperando valor novo.");
     const novo = {
       ...c,
       valorCifrado: cifrarCentavos(acc.chave, valorCentavos, local(c.id)("valor_cifrado")),
@@ -578,6 +620,13 @@ export function rotasCompromissos(app: FastifyInstance, ctx: Contexto) {
           atualizadoPor: acc.autor,
         })
         .where(eq(compromisso.id, c.id));
+      // Só os períodos renovados depois do último valor conhecido (nunca o 1º período, que pode
+      // ser "valor a definir" de propósito, como conta de luz).
+      const [ultimo] = await ctx.db
+        .select({ ciclo: max(compromissoValor.ciclo) })
+        .from(compromissoValor)
+        .where(eq(compromissoValor.compromissoId, c.id));
+      const desdeCiclo = Math.max(2, (ultimo?.ciclo ?? 0) + 1);
       await registrarValor(ctx, acc, c, c.inicioCiclo, valorCentavos);
       await registrarAuditoria(ctx.db, acc.chave, {
         acao: "editar",
@@ -590,7 +639,7 @@ export function rotasCompromissos(app: FastifyInstance, ctx: Contexto) {
         ipHash: ipHash(ctx, req),
       });
       const semValor = (await pendentesDesde(ctx, acc, c.id, "0000-01-01")).filter(
-        (v) => v.valorCifrado === null,
+        (v) => v.valorCifrado === null && (v.ciclo ?? 0) >= desdeCiclo,
       );
       await propagar(ctx, acc, req, semValor, { valorCentavos });
     });

@@ -183,7 +183,14 @@ export function FormCompromisso({
 
       {!editando ? (
         <>
-          <Grupo titulo="Como se paga">
+          <Grupo
+            titulo="Como se paga"
+            rodape={
+              tipo === "unico"
+                ? undefined
+                : "Já começou? Use a data do 1º vencimento de verdade: os anteriores a hoje não entram, e a contagem continua (ex.: parcela 5 de 12)."
+            }
+          >
             <View style={{ paddingVertical: 10 }}>
               <Segmentos<TipoCompromisso>
                 opcoes={[

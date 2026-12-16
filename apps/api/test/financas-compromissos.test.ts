@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { compromisso } from "../src/db/schema.js";
+import { and, eq as igual } from "drizzle-orm";
+import { auditoria, compromisso } from "../src/db/schema.js";
 import { ambienteDeTeste, auth } from "./apoio/app.js";
 import { api, casal } from "./apoio/financas.js";
 
@@ -220,5 +221,86 @@ describe("compromissos", () => {
       403,
     );
     expect((await c.esposaApi.post(`/compromissos/${id}/encerrar`)).statusCode).toBe(403);
+  });
+
+  it("leituras simultâneas não registram inclusões fantasmas na auditoria", async () => {
+    relogio("2027-01-10");
+    const c = await casal(amb);
+    await criar(c.adminApi, { tipo: "recorrente", inicio: "2027-01-31" });
+    await viajar(c, "2027-06-10");
+    await Promise.all([
+      c.adminApi.get("/compromissos"),
+      c.adminApi.get("/contas-pagar?mes=2027-06"),
+      c.adminApi.get("/contas-pagar/atrasadas"),
+      c.adminApi.get("/resumo?mes=2027-06"),
+    ]);
+    const inclusoes = await amb.banco.db
+      .select()
+      .from(auditoria)
+      .where(and(igual(auditoria.acao, "incluir"), igual(auditoria.entidade, "conta_pagar")));
+    expect(inclusoes).toHaveLength(17);
+  });
+
+  it("editar o compromisso só propaga o que mudou (não desfaz ajuste de um vencimento)", async () => {
+    relogio("2027-01-01");
+    const c = await casal(amb);
+    const id = await criar(c.adminApi, { tipo: "parcelado", parcelas: 3, inicio: "2027-01-10" });
+    const [, v2] = (await detalhe(c.adminApi, id)).vencimentos;
+    expect(
+      (await c.adminApi.patch(`/contas-pagar/${v2!.id}`, { valorCentavos: 170000 })).statusCode,
+    ).toBe(200);
+    // O app manda o formulário inteiro: valor igual ao atual não deve sobrescrever.
+    const r = await c.adminApi.patch(`/compromissos/${id}`, {
+      descricao: "Carro novo",
+      valorCentavos: 150000,
+      favorecido: null,
+      categoriaId: null,
+      contaId: null,
+      metodo: null,
+      escopo: "familia",
+    });
+    expect(r.statusCode, r.body).toBe(200);
+    const d = await detalhe(c.adminApi, id);
+    expect(d.vencimentos.map((v) => v.valorCentavos)).toEqual([150000, 170000, 150000]);
+    expect(d.historico).toHaveLength(1);
+  });
+
+  it("valor novo só vale depois de um reajuste e só preenche o período novo", async () => {
+    relogio("2027-01-01");
+    const c = await casal(amb);
+    const luz = await criar(c.adminApi, {
+      tipo: "recorrente",
+      inicio: "2027-01-10",
+      valorCentavos: null,
+    });
+    expect(
+      (await c.adminApi.post(`/compromissos/${luz}/valor`, { valorCentavos: 100 })).statusCode,
+    ).toBe(409);
+    const id = await criar(c.adminApi, {
+      tipo: "recorrente",
+      parcelas: 2,
+      aoTerminar: "reajustar",
+      inicio: "2027-01-10",
+      valorCentavos: null,
+    });
+    await viajar(c, "2027-02-01");
+    expect((await detalhe(c.adminApi, id)).ciclo).toBe(2);
+    expect(
+      (await c.adminApi.post(`/compromissos/${id}/valor`, { valorCentavos: 5000 })).statusCode,
+    ).toBe(200);
+    const d = await detalhe(c.adminApi, id);
+    expect(d.vencimentos.map((v) => v.valorCentavos)).toEqual([null, null, 5000, 5000]);
+  });
+
+  it("vencimento que virou individual não aparece no detalhe para quem não vê", async () => {
+    relogio("2027-01-01");
+    const c = await casal(amb);
+    const id = await criar(c.adminApi, { tipo: "parcelado", parcelas: 2, inicio: "2027-01-10" });
+    const [v1] = (await detalhe(c.adminApi, id)).vencimentos;
+    expect(
+      (await c.adminApi.patch(`/contas-pagar/${v1!.id}`, { escopo: "individual" })).statusCode,
+    ).toBe(200);
+    const daEsposa = await detalhe(c.esposaApi, id);
+    expect(daEsposa.vencimentos.map((v) => v.id)).not.toContain(v1!.id);
   });
 });

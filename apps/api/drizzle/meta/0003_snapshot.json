@@ -1,7 +1,7 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "61ae22c7-63bd-4d8c-8b44-59338646966b",
+  "id": "91d692e2-32a7-4743-a496-e53e7080122a",
   "prevId": "c5c13dbf-caf2-40c4-b4d3-c38ef0ee3c2f",
   "tables": {
     "ativacao_dev": {
@@ -569,6 +569,20 @@
           "notNull": true,
           "autoincrement": false,
           "default": 1
+        },
+        "inicio": {
+          "name": "inicio",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "gerar_desde": {
+          "name": "gerar_desde",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
         },
         "inicio_ciclo": {
           "name": "inicio_ciclo",

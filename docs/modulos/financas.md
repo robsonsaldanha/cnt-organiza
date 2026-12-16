@@ -12,7 +12,8 @@ Origem: [design §7 e §7.1](../superpowers/specs/2026-12-15-cnt-organiza-design
   - **Uma vez:** um vencimento.
   - **Parcelado:** N parcelas mensais (2–120), todas geradas na criação; progresso "5/12".
   - **Recorrente** (todo mês ou todo ano): **sem prazo** (gera 12 meses / 2 anos à frente e completa com o tempo) ou **com prazo** (N meses/anos). No fim do prazo: **encerra**, **renova** (mesmo valor) ou **renova com reajuste** (próximo período com valor a definir; o dono recebe aviso e informa o valor novo, que preenche os vencimentos). A renovação acontece quando faltam 45 dias ou menos para o último vencimento.
-  - **Editar** vale para os vencimentos pendentes de hoje em diante (pagos e atrasados ficam como estão). **Encerrar** para de gerar e descarta os pendentes de hoje em diante. Toda mudança de valor entra no **histórico de valores**.
+  - **Datas:** tudo é contado a partir do 1º vencimento (dia 31 cai no último dia dos meses curtos e volta ao 31, também depois de renovar). Vencimentos **anteriores ao cadastro não são criados**, mas a numeração continua: um financiamento cadastrado no meio começa em "parcela 5 de 12". "Uma vez" é sempre criado, mesmo com data passada.
+  - **Editar** vale para os vencimentos pendentes de hoje em diante, e só os campos que mudaram (um ajuste feito em um vencimento só não é desfeito) (pagos e atrasados ficam como estão). **Encerrar** para de gerar e descarta os pendentes de hoje em diante. Toda mudança de valor entra no **histórico de valores**.
 - **Vencimento:** valor, data, status (pendente/paga/descartada), lembrete local antes. Pagar gera o lançamento. Também dá para editar só um vencimento.
 - **Categorias:** lista padrão editável pela família. **Favorecido** é campo separado (proprietário, banco credor, loja).
 - **Listas fixas** para método (PIX, boleto, crédito, débito, dinheiro), banco e categoria — sem texto livre.
@@ -47,7 +48,7 @@ Prefixo `/api/familias/:fid`, autenticação `Bearer`. Código em `apps/api/src/
 | `GET /compromissos`, `GET /compromissos/:id` | Lista (com `proximoVencimento`) / detalhe com `historico` e `vencimentos`. Leituras de compromissos, contas a pagar e resumo geram os vencimentos que faltam e as renovações (idempotente) |
 | `POST /compromissos` | Cria (`tipo` unico/parcelado/recorrente, `inicio`, `periodicidade`, `parcelas` = prazo, `aoTerminar` encerrar/renovar/reajustar) |
 | `PATCH /compromissos/:id` | Edita; propaga aos vencimentos pendentes com data ≥ hoje |
-| `POST /compromissos/:id/valor` | Valor novo depois do reajuste: preenche os vencimentos sem valor |
+| `POST /compromissos/:id/valor` | Valor novo depois do reajuste (409 se não está esperando): preenche os vencimentos sem valor dos períodos renovados |
 | `POST /compromissos/:id/encerrar`, `DELETE /compromissos/:id` | Encerra / exclusão lógica; ambos descartam os pendentes de hoje em diante |
 | `GET /resumo?mes` | Entradas, saídas e por categoria (família e individual), a pagar, atrasadas, faturas, saldos |
 | `GET /sugestoes?status`, `GET /sugestoes/contagem` | "A confirmar" (padrão `pendente`) |

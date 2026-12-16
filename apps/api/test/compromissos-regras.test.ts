@@ -11,7 +11,8 @@ const base: RegraCompromisso = {
   parcelas: null,
   aoTerminar: "encerrar",
   ciclo: 1,
-  inicioCiclo: "2027-01-31",
+  inicio: "2027-01-31",
+  gerarDesde: "2027-01-01",
   status: "ativo",
 };
 
@@ -46,7 +47,7 @@ describe("regras dos compromissos", () => {
       ...base,
       parcelas: 12,
       aoTerminar: "reajustar" as const,
-      inicioCiclo: "2027-01-10",
+      inicio: "2027-01-10",
     };
     expect(planejar(c, "2027-10-01").renovacoes).toBe(0); // último: 2027-12-10
     const p = planejar(c, "2027-10-27");
@@ -57,7 +58,7 @@ describe("regras dos compromissos", () => {
   });
 
   it("atrasado vários ciclos: renova em sequência, sem pular nem repetir", () => {
-    const c = { ...base, parcelas: 6, aoTerminar: "renovar" as const, inicioCiclo: "2027-01-10" };
+    const c = { ...base, parcelas: 6, aoTerminar: "renovar" as const, inicio: "2027-01-10" };
     const p = planejar(c, "2028-08-01");
     expect(p.ciclo).toBe(4);
     const chaves = p.gerar.map((g) => `${g.ciclo}:${g.numero}`);
@@ -67,7 +68,46 @@ describe("regras dos compromissos", () => {
 
   it("encerrado não gera nada; encerrar no fim não renova", () => {
     expect(planejar({ ...base, status: "encerrado" }, "2027-01-01").gerar).toHaveLength(0);
-    const p = planejar({ ...base, parcelas: 2, inicioCiclo: "2027-01-10" }, "2027-12-01");
+    const p = planejar({ ...base, parcelas: 2, inicio: "2027-01-10" }, "2027-12-01");
     expect(p.renovacoes).toBe(0);
+  });
+
+  it("dia 31 não anda depois de renovar (âncora no 1º vencimento)", () => {
+    const c = { ...base, parcelas: 6, aoTerminar: "renovar" as const, inicio: "2027-08-31" };
+    const p = planejar(c, "2028-01-20");
+    expect(p.ciclo).toBe(2);
+    expect(p.inicioCiclo).toBe("2028-02-29");
+    expect(
+      p.gerar
+        .filter((g) => g.ciclo === 2)
+        .map((g) => g.vencimento)
+        .slice(0, 3),
+    ).toEqual(["2028-02-29", "2028-03-31", "2028-04-30"]);
+  });
+
+  it("não cria vencimentos anteriores à data do cadastro, mas mantém a numeração", () => {
+    const parc = {
+      ...base,
+      tipo: "parcelado" as const,
+      parcelas: 12,
+      inicio: "2026-01-10",
+      gerarDesde: "2026-05-01",
+    };
+    const p = planejar(parc, "2026-05-01");
+    expect(p.gerar[0]).toEqual({ ciclo: 1, numero: 5, vencimento: "2026-05-10" });
+    expect(p.gerar).toHaveLength(8);
+    const errado = planejar(
+      { ...base, inicio: "2016-01-31", gerarDesde: "2026-05-01" },
+      "2026-05-01",
+    );
+    expect(errado.gerar.every((g) => g.vencimento >= "2026-05-01")).toBe(true);
+    expect(errado.gerar.length).toBeLessThanOrEqual(13);
+    // Uma vez: gera mesmo no passado (é uma conta já vencida que a pessoa quer registrar).
+    expect(
+      planejar(
+        { ...base, tipo: "unico", inicio: "2026-04-01", gerarDesde: "2026-05-01" },
+        "2026-05-01",
+      ).gerar,
+    ).toHaveLength(1);
   });
 });

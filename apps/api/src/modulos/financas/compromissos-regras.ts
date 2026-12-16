@@ -15,7 +15,10 @@ export type RegraCompromisso = {
   parcelas: number | null;
   aoTerminar: "encerrar" | "renovar" | "reajustar";
   ciclo: number;
-  inicioCiclo: string;
+  /** 1º vencimento de todos: âncora das datas (o dia 31 nunca "anda"). */
+  inicio: string;
+  /** Data do cadastro: nada antes dela é criado (exceto "uma vez"). */
+  gerarDesde: string;
   status: "ativo" | "encerrado";
 };
 
@@ -45,49 +48,65 @@ export function deveRenovar(ultimoVencimento: string, hoje: string): boolean {
   return diasEntre(hoje, ultimoVencimento) <= ANTECEDENCIA_RENOVACAO_DIAS;
 }
 
+/** 1º vencimento do ciclo `ciclo` (contado a partir do 1º vencimento de todos). */
+export function inicioDoCiclo(
+  c: Pick<RegraCompromisso, "inicio" | "periodicidade" | "parcelas">,
+  ciclo: number,
+): string {
+  return dataDoVencimento(c.inicio, c.periodicidade, (ciclo - 1) * (c.parcelas ?? 0) + 1);
+}
+
 /**
  * O que precisa existir hoje: vencimentos (já existentes são filtrados por `existentes`, o maior
- * número gerado em cada ciclo) e renovações de ciclo que já chegaram na hora.
+ * número gerado em cada ciclo) e renovações de ciclo que já chegaram na hora. Vencimentos antes de
+ * `gerarDesde` não são criados (a numeração continua: "parcela 5 de 12").
  */
 export function planejar(
   c: RegraCompromisso,
   hoje: string,
   existentes: Map<number, number> = new Map(),
 ): Plano {
-  const plano: Plano = { gerar: [], ciclo: c.ciclo, inicioCiclo: c.inicioCiclo, renovacoes: 0 };
+  const plano: Plano = {
+    gerar: [],
+    ciclo: c.ciclo,
+    inicioCiclo: inicioDoCiclo(c, c.ciclo),
+    renovacoes: 0,
+  };
   if (c.status !== "ativo") return plano;
   const incluir = (ciclo: number, numero: number, vencimento: string) => {
+    if (c.tipo !== "unico" && vencimento < c.gerarDesde) return;
     if (numero > (existentes.get(ciclo) ?? 0)) plano.gerar.push({ ciclo, numero, vencimento });
   };
 
   if (c.tipo === "unico") {
-    incluir(c.ciclo, 1, c.inicioCiclo);
+    incluir(c.ciclo, 1, c.inicio);
     return plano;
   }
 
   if (c.parcelas === null) {
     const ate = horizonte(hoje, c.periodicidade);
-    for (let n = 1; n <= 1000; n++) {
-      const data = dataDoVencimento(c.inicioCiclo, c.periodicidade, n);
-      if (n > 1 && data > ate) break;
+    let n = (existentes.get(c.ciclo) ?? 0) + 1;
+    for (let passos = 0; passos < 2000; passos++, n++) {
+      const data = dataDoVencimento(c.inicio, c.periodicidade, n);
+      if (data > ate && data >= c.gerarDesde) break;
       incluir(c.ciclo, n, data);
     }
     return plano;
   }
 
+  const parcelas = c.parcelas;
   let ciclo = c.ciclo;
-  let inicio = c.inicioCiclo;
   for (let volta = 0; volta < MAX_CICLOS_POR_VEZ; volta++) {
-    for (let n = 1; n <= c.parcelas; n++)
-      incluir(ciclo, n, dataDoVencimento(inicio, c.periodicidade, n));
+    const base = (ciclo - 1) * parcelas;
+    for (let n = 1; n <= parcelas; n++)
+      incluir(ciclo, n, dataDoVencimento(c.inicio, c.periodicidade, base + n));
     if (c.tipo === "parcelado" || c.aoTerminar === "encerrar") break;
-    const ultimo = dataDoVencimento(inicio, c.periodicidade, c.parcelas);
+    const ultimo = dataDoVencimento(c.inicio, c.periodicidade, base + parcelas);
     if (!deveRenovar(ultimo, hoje)) break;
     ciclo++;
-    inicio = dataDoVencimento(inicio, c.periodicidade, c.parcelas + 1);
     plano.renovacoes++;
   }
   plano.ciclo = ciclo;
-  plano.inicioCiclo = inicio;
+  plano.inicioCiclo = inicioDoCiclo(c, ciclo);
   return plano;
 }

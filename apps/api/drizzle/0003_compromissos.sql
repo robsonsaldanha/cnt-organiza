@@ -11,6 +11,8 @@ CREATE TABLE `compromisso` (
 	`parcelas` int,
 	`ao_terminar` enum('encerrar','renovar','reajustar') NOT NULL DEFAULT 'encerrar',
 	`ciclo` int NOT NULL DEFAULT 1,
+	`inicio` date NOT NULL,
+	`gerar_desde` date NOT NULL,
 	`inicio_ciclo` date NOT NULL,
 	`precisa_valor` boolean NOT NULL DEFAULT false,
 	`status` enum('ativo','encerrado') NOT NULL DEFAULT 'ativo',
