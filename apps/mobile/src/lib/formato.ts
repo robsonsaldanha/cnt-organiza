@@ -81,3 +81,38 @@ export function diaCurto(iso: string): string {
   const [, m, d] = iso.split("-").map(Number);
   return `${d} ${MESES[(m ?? 1) - 1]!.slice(0, 3)}`;
 }
+
+const reaisSemSimbolo = new Intl.NumberFormat("pt-BR", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/**
+ * Máscara de valor estilo app de banco: cada dígito entra pela direita, em centavos.
+ * "2" → "0,02"; "20" → "0,20"; "205" → "2,05". Vazio ou zero → "".
+ */
+export function mascaraCentavos(texto: string, permitirNegativo = false): string {
+  const negativo = permitirNegativo && texto.trim().startsWith("-");
+  const digitos = texto.replace(/\D/g, "").replace(/^0+/, "").slice(0, 13);
+  if (!digitos) return "";
+  return (negativo ? "-" : "") + reaisSemSimbolo.format(Number(digitos) / 100);
+}
+
+/** Digita a data só com números: "15122026" → "15/12/2026". */
+export function mascaraData(texto: string): string {
+  const d = texto.replace(/\D/g, "").slice(0, 8);
+  if (d.length <= 2) return d;
+  if (d.length <= 4) return `${d.slice(0, 2)}/${d.slice(2)}`;
+  return `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`;
+}
+
+/** Células do calendário de um mês ("AAAA-MM"), semana começando no domingo; null = vazio. */
+export function gradeDoMes(mes: string): (string | null)[] {
+  const [a, m] = mes.split("-").map(Number) as [number, number];
+  const primeiro = new Date(Date.UTC(a, m - 1, 1)).getUTCDay();
+  const dias = new Date(Date.UTC(a, m, 0)).getUTCDate();
+  const celulas: (string | null)[] = Array.from({ length: primeiro }, () => null);
+  for (let d = 1; d <= dias; d++) celulas.push(`${mes}-${String(d).padStart(2, "0")}`);
+  while (celulas.length % 7) celulas.push(null);
+  return celulas;
+}

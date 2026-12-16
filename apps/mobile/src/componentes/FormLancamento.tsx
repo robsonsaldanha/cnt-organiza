@@ -12,7 +12,7 @@ import {
 } from "../lib/financas";
 import { dataBr, hojeIso, lerData, lerReais, paraCampo } from "../lib/formato";
 import { useCadastros } from "../lib/useCadastros";
-import { CampoLinha, CampoValor } from "./CampoLinha";
+import { CampoData, CampoLinha, CampoValor } from "./CampoLinha";
 import { Seletor } from "./Seletor";
 
 export type DadosLancamento = {
@@ -182,13 +182,7 @@ export function FormLancamento({
             placeholder="Opcional"
           />
         ) : null}
-        <CampoLinha
-          rotulo="Data"
-          value={data}
-          onChangeText={setData}
-          placeholder="dd/mm/aaaa"
-          keyboardType="numbers-and-punctuation"
-        />
+        <CampoData rotulo="Data" valor={data} aoMudar={setData} />
       </Grupo>
       <Grupo>
         {tipo !== "transferencia" ? (
