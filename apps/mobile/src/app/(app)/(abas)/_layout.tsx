@@ -41,28 +41,28 @@ export default function Abas() {
         options={{ title: "Início", tabBarIcon: icone("home-outline", "home") }}
       />
       <Tabs.Screen
-        name="lancamentos"
+        name="financas"
         options={{
-          title: "Lançamentos",
-          tabBarIcon: icone("list-outline", "list"),
-          href: semFamilia ? null : undefined,
-        }}
-      />
-      <Tabs.Screen
-        name="confirmar"
-        options={{
-          title: "A confirmar",
-          tabBarIcon: icone("notifications-outline", "notifications"),
+          title: "Finanças",
+          tabBarIcon: icone("wallet-outline", "wallet"),
           tabBarBadge: aConfirmar > 0 ? aConfirmar : undefined,
           tabBarBadgeStyle: { backgroundColor: "#ff3b30" },
           href: semFamilia ? null : undefined,
         }}
       />
       <Tabs.Screen
-        name="pagar"
+        name="tarefas"
         options={{
-          title: "A pagar",
-          tabBarIcon: icone("calendar-outline", "calendar"),
+          title: "Tarefas",
+          tabBarIcon: icone("checkbox-outline", "checkbox"),
+          href: semFamilia ? null : undefined,
+        }}
+      />
+      <Tabs.Screen
+        name="fitness"
+        options={{
+          title: "Fitness",
+          tabBarIcon: icone("barbell-outline", "barbell"),
           href: semFamilia ? null : undefined,
         }}
       />

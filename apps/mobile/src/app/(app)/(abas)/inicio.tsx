@@ -123,7 +123,7 @@ export default function Inicio() {
                     titulo={`${dados.atrasadas.quantidade} atrasada(s)`}
                     valor={reais(dados.atrasadas.totalCentavos)}
                     corValor={cor.perigo}
-                    aoTocar={() => router.push("/pagar")}
+                    aoTocar={() => router.push("/financas/pagar")}
                   />
                 ) : null}
                 {dados.aPagar.quantidade > 0 ? (
@@ -137,7 +137,7 @@ export default function Inicio() {
                         : undefined
                     }
                     valor={reais(dados.aPagar.totalCentavos)}
-                    aoTocar={() => router.push("/pagar")}
+                    aoTocar={() => router.push("/financas/pagar")}
                   />
                 ) : null}
                 {dados.faturas.map((f) => (
@@ -147,7 +147,7 @@ export default function Inicio() {
                     corIcone="#5856d6"
                     titulo={`Fatura ${f.nome}`}
                     valor={reais(f.totalCentavos)}
-                    aoTocar={() => router.push("/pagar")}
+                    aoTocar={() => router.push("/financas/pagar")}
                   />
                 ))}
               </Grupo>

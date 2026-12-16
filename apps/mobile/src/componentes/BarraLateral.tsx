@@ -20,24 +20,38 @@ type Item = {
 const PRINCIPAIS: Item[] = [
   { rota: "/inicio", titulo: "Início", icone: "home-outline", iconeAtivo: "home" },
   {
-    rota: "/lancamentos",
+    rota: "/financas/lancamentos",
     titulo: "Lançamentos",
     icone: "list-outline",
     iconeAtivo: "list",
     soFamilia: true,
   },
   {
-    rota: "/confirmar",
+    rota: "/financas/confirmar",
     titulo: "A confirmar",
     icone: "notifications-outline",
     iconeAtivo: "notifications",
     soFamilia: true,
   },
   {
-    rota: "/pagar",
+    rota: "/financas/pagar",
     titulo: "A pagar",
     icone: "calendar-outline",
     iconeAtivo: "calendar",
+    soFamilia: true,
+  },
+  {
+    rota: "/tarefas",
+    titulo: "Tarefas",
+    icone: "checkbox-outline",
+    iconeAtivo: "checkbox",
+    soFamilia: true,
+  },
+  {
+    rota: "/fitness",
+    titulo: "Fitness",
+    icone: "barbell-outline",
+    iconeAtivo: "barbell",
     soFamilia: true,
   },
 ];
@@ -98,7 +112,7 @@ export function BarraLateral() {
   const botao = (i: Item) => {
     const ativo = caminho === i.rota || caminho.startsWith(`${i.rota}/`);
     const corItem = ativo ? cor.primaria : cor.texto;
-    const selo = i.rota === "/confirmar" && aConfirmar > 0 ? aConfirmar : null;
+    const selo = i.rota === "/financas/confirmar" && aConfirmar > 0 ? aConfirmar : null;
     return (
       <Pressable
         key={i.rota}

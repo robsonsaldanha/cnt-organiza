@@ -1,13 +1,14 @@
+import { SeletorFinancas } from "../../../../componentes/SeletorFinancas";
 import { Botao, Carregando, Faixa, Grupo, Linha, Tela, Vazio, useTema } from "@organiza/ui";
 import { useState } from "react";
 import { View } from "react-native";
-import { corpoLancamento, FormLancamento } from "../../../componentes/FormLancamento";
-import { api } from "../../../lib/api";
-import { atualizarContagem } from "../../../lib/contagem";
-import { CORES_BANCO, financas, NOMES_BANCO, type Sugestao } from "../../../lib/financas";
-import { dataBr, reais } from "../../../lib/formato";
-import { useSessao } from "../../../lib/sessao";
-import { useDados } from "../../../lib/useDados";
+import { corpoLancamento, FormLancamento } from "../../../../componentes/FormLancamento";
+import { api } from "../../../../lib/api";
+import { atualizarContagem } from "../../../../lib/contagem";
+import { CORES_BANCO, financas, NOMES_BANCO, type Sugestao } from "../../../../lib/financas";
+import { dataBr, reais } from "../../../../lib/formato";
+import { useSessao } from "../../../../lib/sessao";
+import { useDados } from "../../../../lib/useDados";
 
 /** Sugestões vindas das notificações dos bancos. Nada vira lançamento sem alguém salvar. */
 export default function Confirmar() {
@@ -41,6 +42,7 @@ export default function Confirmar() {
 
   return (
     <Tela titulo="A confirmar" recarregando={recarregando} aoRecarregar={recarregar}>
+      <SeletorFinancas atual="confirmar" />
       {erro ? <Faixa texto={erro} tom="perigo" /> : null}
       {carregando && !dados ? (
         <Carregando />
