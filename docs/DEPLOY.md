@@ -99,3 +99,4 @@ O código vai para o Robson **só pelo chat**, nunca em arquivo. Ver [modulos/pa
 |---|---|---|
 | 2026-12-15 | Fase 2 | Primeiro deploy: banco, API no pm2 (`127.0.0.1:4100`), backup diário cifrado com restauração testada. |
 | 2026-12-15 | Fases 3–7 | Domínio com HTTPS, site web, finanças, notificações, painel de suporte e APK. |
+| 2026-12-16 | Segurança (#16) | Migração 0002 (enum da auditoria) com backup antes; nginx: rota do APK fora do log de acesso; APK 0.3.0. |
