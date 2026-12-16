@@ -1,12 +1,14 @@
 import { SeletorFinancas } from "../../../../componentes/SeletorFinancas";
 import { Carregando, Faixa, Grupo, Linha, Segmentos, Tela, Vazio, useTema } from "@organiza/ui";
+import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { BotaoMais } from "../../../../componentes/BotaoMais";
 import { corpoLancamento, FormLancamento } from "../../../../componentes/FormLancamento";
 import { SeletorMes } from "../../../../componentes/SeletorMes";
 import { api } from "../../../../lib/api";
-import { financas, type Lancamento } from "../../../../lib/financas";
-import { diaCurto, mesAtual, reais } from "../../../../lib/formato";
+import { financas, type ContaPagar, type Lancamento } from "../../../../lib/financas";
+import { diaCurto, hojeIso, mesAtual, reais } from "../../../../lib/formato";
+import { juntarPorDia } from "../../../../lib/previstos";
 import { useCadastros } from "../../../../lib/useCadastros";
 import { useSessao } from "../../../../lib/sessao";
 import { useDados } from "../../../../lib/useDados";
@@ -22,19 +24,20 @@ export default function Lancamentos() {
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const [editando, setEditando] = useState<Lancamento | null>(null);
   const [novo, setNovo] = useState(false);
-  const { dados, erro, carregando, recarregando, recarregar } = useDados(
-    () => financas.lancamentos(fid, mes),
-    [fid, mes],
-  );
+  const { dados, erro, carregando, recarregando, recarregar } = useDados(async () => {
+    const [lancamentos, vencimentos] = await Promise.all([
+      financas.lancamentos(fid, mes),
+      financas.contasPagar(fid, mes),
+    ]);
+    return { lancamentos, vencimentos };
+  }, [fid, mes]);
 
-  const porDia = useMemo(() => {
-    const lista = (dados ?? []).filter((l) => filtro === "todos" || l.escopo === filtro);
-    const grupos = new Map<string, Lancamento[]>();
-    for (const l of lista.sort((a, b) => b.data.localeCompare(a.data))) {
-      grupos.set(l.data, [...(grupos.get(l.data) ?? []), l]);
-    }
-    return [...grupos.entries()];
-  }, [dados, filtro]);
+  // Previstos = vencimentos pendentes do mês: aparecem em cinza e não entram em total nenhum.
+  const porDia = useMemo(
+    () => juntarPorDia(dados?.lancamentos ?? [], dados?.vencimentos ?? [], filtro),
+    [dados, filtro],
+  );
+  const hoje = hojeIso();
 
   const nomeCategoria = (id: string | null) => categorias.find((c) => c.id === id)?.nome;
   const nomeConta = (id: string | null | undefined) => contas.find((c) => c.id === id)?.nome;
@@ -77,6 +80,29 @@ export default function Lancamentos() {
     );
   }
 
+  function previsto(v: ContaPagar) {
+    const atrasado = v.vencimento < hoje;
+    const partes = [
+      atrasado ? "atrasado" : "previsto",
+      nomeCategoria(v.categoriaId),
+      v.parcelaTotal && v.parcelaTotal > 1 ? `${v.parcelaNumero}/${v.parcelaTotal}` : null,
+      v.escopo === "individual" ? "individual" : null,
+    ].filter(Boolean);
+    return (
+      <Linha
+        key={`p-${v.id}`}
+        icone="time-outline"
+        corIcone={atrasado ? "#ff3b30" : "#c7c7cc"}
+        titulo={v.descricao}
+        subtitulo={partes.join(" · ")}
+        valor={v.valorCentavos == null ? "a definir" : `− ${reais(v.valorCentavos)}`}
+        corValor={atrasado ? cor.perigo : cor.textoDesativado}
+        aoTocar={() => router.push("/financas/pagar")}
+        seta={false}
+      />
+    );
+  }
+
   return (
     <Tela
       titulo="Lançamentos"
@@ -107,7 +133,7 @@ export default function Lancamentos() {
       ) : (
         porDia.map(([dia, itens]) => (
           <Grupo key={dia} titulo={diaCurto(dia)} recuoSeparador={58}>
-            {itens.map(linha)}
+            {itens.map((i) => (i.tipo === "lancamento" ? linha(i.l) : previsto(i.v)))}
           </Grupo>
         ))
       )}
