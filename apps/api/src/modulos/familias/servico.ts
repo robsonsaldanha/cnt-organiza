@@ -32,8 +32,8 @@ export async function listarMembros(ctx: Contexto, familiaId: string) {
   return linhas.map((l) => ({
     id: l.id,
     usuarioId: l.usuarioId,
-    nome: nomeDe(ctx, { nomeCifrado: l.nome }),
-    email: emailDe(ctx, { emailCifrado: l.email }),
+    nome: nomeDe(ctx, { id: l.usuarioId, nomeCifrado: l.nome }),
+    email: emailDe(ctx, { id: l.usuarioId, emailCifrado: l.email }),
     papel: l.papel as Papel,
     senhaTemporaria: l.temporaria,
   }));

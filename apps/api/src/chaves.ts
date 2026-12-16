@@ -22,9 +22,9 @@ export class Chaves {
   }
 
   /** Gera a chave de uma família nova; devolve a chave e a versão embrulhada para gravar. */
-  nova(): { chave: Buffer; embrulhada: Buffer } {
+  nova(familiaId: string): { chave: Buffer; embrulhada: Buffer } {
     const chave = gerarChave();
-    return { chave, embrulhada: embrulharChave(this.mestra, chave) };
+    return { chave, embrulhada: embrulharChave(this.mestra, chave, familiaId) };
   }
 
   async daFamilia(familiaId: string): Promise<Buffer> {
@@ -35,7 +35,7 @@ export class Chaves {
       .from(familia)
       .where(eq(familia.id, familiaId));
     if (!f) throw erros.naoEncontrado();
-    const chave = desembrulharChave(this.mestra, f.chave);
+    const chave = desembrulharChave(this.mestra, f.chave, familiaId);
     this.cache.set(familiaId, chave);
     return chave;
   }

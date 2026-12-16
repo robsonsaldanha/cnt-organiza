@@ -19,15 +19,18 @@ export type EventoAuditoria = {
  * Antes/depois são cifrados: nunca passe senha, token ou código aqui.
  */
 export async function registrarAuditoria(db: Db, chave: Buffer, e: EventoAuditoria): Promise<void> {
+  const id = novoId();
+  const local = (coluna: string) => ({ tabela: "auditoria", coluna, id });
   await db.insert(auditoria).values({
-    id: novoId(),
+    id,
     acao: e.acao,
     entidade: e.entidade,
     entidadeId: e.entidadeId ?? null,
     usuarioId: e.usuarioId ?? null,
     familiaId: e.familiaId ?? null,
-    antesCifrado: e.antes === undefined ? null : cifrarJson(chave, e.antes),
-    depoisCifrado: e.depois === undefined ? null : cifrarJson(chave, e.depois),
+    antesCifrado: e.antes === undefined ? null : cifrarJson(chave, e.antes, local("antes_cifrado")),
+    depoisCifrado:
+      e.depois === undefined ? null : cifrarJson(chave, e.depois, local("depois_cifrado")),
     ipHash: e.ipHash ?? null,
   });
 }
@@ -35,6 +38,7 @@ export async function registrarAuditoria(db: Db, chave: Buffer, e: EventoAuditor
 type LinhaAuditoria = typeof auditoria.$inferSelect;
 
 export function lerAuditoria(chave: Buffer, linha: LinhaAuditoria) {
+  const local = (coluna: string) => ({ tabela: "auditoria", coluna, id: linha.id });
   return {
     id: linha.id,
     quando: linha.quando,
@@ -43,7 +47,11 @@ export function lerAuditoria(chave: Buffer, linha: LinhaAuditoria) {
     acao: linha.acao,
     entidade: linha.entidade,
     entidadeId: linha.entidadeId,
-    antes: linha.antesCifrado ? decifrarJson(chave, linha.antesCifrado) : null,
-    depois: linha.depoisCifrado ? decifrarJson(chave, linha.depoisCifrado) : null,
+    antes: linha.antesCifrado
+      ? decifrarJson(chave, linha.antesCifrado, local("antes_cifrado"))
+      : null,
+    depois: linha.depoisCifrado
+      ? decifrarJson(chave, linha.depoisCifrado, local("depois_cifrado"))
+      : null,
   };
 }

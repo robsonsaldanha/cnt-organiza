@@ -10,6 +10,7 @@ import { novoId } from "../../ids.js";
 import { cifrar, decifrar, hmac } from "../../seguranca/cifra.js";
 import { guarda } from "../auth/guarda.js";
 import {
+  em,
   centavosPositivo,
   cifrarCentavos,
   dataNoFuso,
@@ -45,8 +46,12 @@ export function sugestaoParaApi(chave: Buffer, s: LinhaSugestao) {
     id: s.id,
     banco: s.banco,
     tipo: s.tipo,
-    valorCentavos: decifrarCentavos(chave, s.valorCifrado),
-    estabelecimento: decifrar(chave, s.estabelecimentoCifrado),
+    valorCentavos: decifrarCentavos(chave, s.valorCifrado, em("sugestao", s.id)("valor_cifrado")),
+    estabelecimento: decifrar(
+      chave,
+      s.estabelecimentoCifrado,
+      em("sugestao", s.id)("estabelecimento_cifrado"),
+    ),
     dataHora: s.dataHora,
     contaId: s.contaId,
     status: s.status,
@@ -102,7 +107,7 @@ function provavel(
   const dia = dataNoFuso(s.dataHora);
   for (const p of pendentes) {
     if (!p.valorCifrado) continue;
-    const v = decifrarCentavos(chave, p.valorCifrado);
+    const v = decifrarCentavos(chave, p.valorCifrado, em("conta_pagar", p.id)("valor_cifrado"));
     if (Math.abs(v - s.valorCentavos) > v * 0.01) continue;
     if (Math.abs(diasEntre(dia, p.vencimento)) > 5) continue;
     const api = contaPagarParaApi(chave, p);
@@ -213,14 +218,19 @@ export function rotasSugestoes(app: FastifyInstance, ctx: Contexto) {
     const ja = await existente();
     if (ja) return reply.status(200).send((await comProvavel(acc, [ja]))[0]);
 
+    const id = novoId();
     const linha: LinhaSugestao = {
-      id: novoId(),
+      id,
       familiaId: acc.fid,
       membroId: acc.membroId,
       banco: d.banco,
       tipo: d.tipo,
-      valorCifrado: cifrarCentavos(acc.chave, d.valorCentavos),
-      estabelecimentoCifrado: cifrar(acc.chave, d.estabelecimento),
+      valorCifrado: cifrarCentavos(acc.chave, d.valorCentavos, em("sugestao", id)("valor_cifrado")),
+      estabelecimentoCifrado: cifrar(
+        acc.chave,
+        d.estabelecimento,
+        em("sugestao", id)("estabelecimento_cifrado"),
+      ),
       dataHora,
       contaId: d.contaId ?? null,
       status: "pendente",

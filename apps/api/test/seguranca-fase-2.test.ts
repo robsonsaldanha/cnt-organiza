@@ -83,7 +83,11 @@ describe("melhorias de segurança da Fase 2", () => {
       id,
       usuarioId: eu,
       tipo: "teste",
-      textoCifrado: cifrar(amb.ctx.chaves.sistema, "oi"),
+      textoCifrado: cifrar(amb.ctx.chaves.sistema, "oi", {
+        tabela: "aviso",
+        coluna: "texto_cifrado",
+        id,
+      }),
       excluidoEm: new Date(),
     });
     const r = await amb.app.inject({

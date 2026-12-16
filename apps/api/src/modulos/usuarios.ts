@@ -22,12 +22,14 @@ export async function buscarPorEmail(
   return u;
 }
 
-export function nomeDe(ctx: Contexto, u: Pick<LinhaUsuario, "nomeCifrado">): string {
-  return decifrar(ctx.chaves.sistema, u.nomeCifrado);
+const localUsuario = (id: string, coluna: string) => ({ tabela: "usuario", coluna, id });
+
+export function nomeDe(ctx: Contexto, u: Pick<LinhaUsuario, "id" | "nomeCifrado">): string {
+  return decifrar(ctx.chaves.sistema, u.nomeCifrado, localUsuario(u.id, "nome_cifrado"));
 }
 
-export function emailDe(ctx: Contexto, u: Pick<LinhaUsuario, "emailCifrado">): string {
-  return decifrar(ctx.chaves.sistema, u.emailCifrado);
+export function emailDe(ctx: Contexto, u: Pick<LinhaUsuario, "id" | "emailCifrado">): string {
+  return decifrar(ctx.chaves.sistema, u.emailCifrado, localUsuario(u.id, "email_cifrado"));
 }
 
 /** Senha temporária nova: hash, validade de 48h e troca obrigatória. Devolve a senha em claro. */
@@ -59,8 +61,8 @@ export async function criarUsuario(
   await ctx.db.insert(usuario).values({
     id,
     emailHash: hashEmail(ctx.config.chaveHmac, email),
-    emailCifrado: cifrar(ctx.chaves.sistema, email),
-    nomeCifrado: cifrar(ctx.chaves.sistema, dados.nome.trim()),
+    emailCifrado: cifrar(ctx.chaves.sistema, email, localUsuario(id, "email_cifrado")),
+    nomeCifrado: cifrar(ctx.chaves.sistema, dados.nome.trim(), localUsuario(id, "nome_cifrado")),
     ...campos,
     criadoPor,
     atualizadoPor: criadoPor,

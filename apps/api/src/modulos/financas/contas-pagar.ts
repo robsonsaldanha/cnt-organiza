@@ -11,6 +11,7 @@ import { cifrar, decifrar } from "../../seguranca/cifra.js";
 import { guarda } from "../auth/guarda.js";
 import { validarCategoria } from "./categorias.js";
 import {
+  em,
   MAX_PARCELAS,
   centavosPositivo,
   cifrarCentavos,
@@ -45,10 +46,16 @@ const PASSO_MESES = { nenhuma: 0, mensal: 1, anual: 12 } as const;
 export function contaPagarParaApi(chave: Buffer, l: LinhaContaPagar, dataHoje?: string) {
   return {
     id: l.id,
-    descricao: decifrar(chave, l.descricaoCifrado),
-    favorecido: decifrarOpcional(chave, l.favorecidoCifrado),
+    descricao: decifrar(chave, l.descricaoCifrado, em("conta_pagar", l.id)("descricao_cifrado")),
+    favorecido: decifrarOpcional(
+      chave,
+      l.favorecidoCifrado,
+      em("conta_pagar", l.id)("favorecido_cifrado"),
+    ),
     categoriaId: l.categoriaId,
-    valorCentavos: l.valorCifrado ? decifrarCentavos(chave, l.valorCifrado) : null,
+    valorCentavos: l.valorCifrado
+      ? decifrarCentavos(chave, l.valorCifrado, em("conta_pagar", l.id)("valor_cifrado"))
+      : null,
     vencimento: l.vencimento,
     status: l.status,
     recorrencia: l.recorrencia,
@@ -130,12 +137,13 @@ export async function pagarConta(
   };
   await validarLancamento(ctx, acc, dados);
   const lancamentoId = novoId();
+  const valorCifrado = cifrarCentavos(acc.chave, valor, em("conta_pagar", cp.id)("valor_cifrado"));
   const [r] = await ctx.db
     .update(contaPagar)
     .set({
       status: "paga",
       lancamentoId,
-      valorCifrado: cifrarCentavos(acc.chave, valor),
+      valorCifrado,
       atualizadoEm: ctx.agora(),
       atualizadoPor: acc.autor,
     })
@@ -147,7 +155,7 @@ export async function pagarConta(
     id: lancamentoId,
   });
   const paga = { ...cp, status: "paga" as const, lancamentoId };
-  paga.valorCifrado = cifrarCentavos(acc.chave, valor);
+  paga.valorCifrado = valorCifrado;
   const depois = contaPagarParaApi(acc.chave, paga);
   await registrarAuditoria(ctx.db, acc.chave, {
     acao: "editar",
@@ -239,14 +247,18 @@ export function rotasContasPagar(app: FastifyInstance, ctx: Contexto) {
     const agora = ctx.agora();
     const linhas: LinhaContaPagar[] = [];
     for (let i = 0; i < total; i++) {
+      const id = novoId();
+      const local = em("conta_pagar", id);
       linhas.push({
-        id: novoId(),
+        id,
         familiaId: acc.fid,
         membroId,
-        descricaoCifrado: cifrar(acc.chave, d.descricao),
-        favorecidoCifrado: cifrarOpcional(acc.chave, d.favorecido),
+        descricaoCifrado: cifrar(acc.chave, d.descricao, local("descricao_cifrado")),
+        favorecidoCifrado: cifrarOpcional(acc.chave, d.favorecido, local("favorecido_cifrado")),
         categoriaId: d.categoriaId ?? null,
-        valorCifrado: d.valorCentavos ? cifrarCentavos(acc.chave, d.valorCentavos) : null,
+        valorCifrado: d.valorCentavos
+          ? cifrarCentavos(acc.chave, d.valorCentavos, local("valor_cifrado"))
+          : null,
         vencimento: somarMeses(d.vencimento, i * passo),
         status: "pendente",
         recorrencia: d.recorrencia,
@@ -324,14 +336,23 @@ export function rotasContasPagar(app: FastifyInstance, ctx: Contexto) {
       const resultado: LinhaContaPagar[] = [];
       await emTransacao(ctx, async (ctx) => {
         for (const alvo of alvos) {
+          const local = em("conta_pagar", alvo.id);
           const campos = {
-            ...(m.descricao !== undefined && { descricaoCifrado: cifrar(acc.chave, m.descricao) }),
+            ...(m.descricao !== undefined && {
+              descricaoCifrado: cifrar(acc.chave, m.descricao, local("descricao_cifrado")),
+            }),
             ...(m.favorecido !== undefined && {
-              favorecidoCifrado: cifrarOpcional(acc.chave, m.favorecido),
+              favorecidoCifrado: cifrarOpcional(
+                acc.chave,
+                m.favorecido,
+                local("favorecido_cifrado"),
+              ),
             }),
             ...(m.categoriaId !== undefined && { categoriaId: m.categoriaId }),
             ...(m.valorCentavos !== undefined && {
-              valorCifrado: m.valorCentavos ? cifrarCentavos(acc.chave, m.valorCentavos) : null,
+              valorCifrado: m.valorCentavos
+                ? cifrarCentavos(acc.chave, m.valorCentavos, local("valor_cifrado"))
+                : null,
             }),
             ...(m.vencimento !== undefined && { vencimento: m.vencimento }),
             ...(m.contaId !== undefined && { contaId: m.contaId }),

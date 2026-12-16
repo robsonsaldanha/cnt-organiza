@@ -135,7 +135,7 @@ export function rotasVisibilidade(app: FastifyInstance, ctx: Contexto) {
         depois: { quemVe, quemEVisto, permitido },
         ipHash: ipHash(ctx, req),
       });
-      const nomeVe = nomeDe(ctx, { nomeCifrado: ve.nome });
+      const nomeVe = nomeDe(ctx, { id: ve.usuarioId, nomeCifrado: ve.nome });
       await criarAviso(ctx, {
         usuarioId: visto.usuarioId,
         familiaId: fid,

@@ -5,7 +5,7 @@ import type { Contexto } from "../../contexto.js";
 import { contaPagar, lancamento } from "../../db/schema.js";
 import { naoExcluido } from "../../exclusao.js";
 import { guarda } from "../auth/guarda.js";
-import { decifrarCentavos, hoje, intervaloMes, mesAtual, mesSchema } from "./comum.js";
+import { em, decifrarCentavos, hoje, intervaloMes, mesAtual, mesSchema } from "./comum.js";
 import { contasVisiveis } from "./contas.js";
 import { contasPagarVisiveis } from "./contas-pagar.js";
 import { acessoFinancas, registroVisivel } from "./visibilidade.js";
@@ -34,9 +34,13 @@ function totais(movs: Mov[]) {
   };
 }
 
-function somar(chave: Buffer, linhas: { valorCifrado: Buffer | null }[]) {
+function somar(chave: Buffer, linhas: { id: string; valorCifrado: Buffer | null }[]) {
   return linhas.reduce(
-    (s, l) => s + (l.valorCifrado ? decifrarCentavos(chave, l.valorCifrado) : 0),
+    (s, l) =>
+      s +
+      (l.valorCifrado
+        ? decifrarCentavos(chave, l.valorCifrado, em("conta_pagar", l.id)("valor_cifrado"))
+        : 0),
     0,
   );
 }
@@ -68,7 +72,11 @@ export function rotasResumo(app: FastifyInstance, ctx: Contexto) {
         if (!(await registroVisivel(acc, l))) continue;
         const m = {
           tipo: l.tipo,
-          valor: decifrarCentavos(acc.chave, l.valorCifrado),
+          valor: decifrarCentavos(
+            acc.chave,
+            l.valorCifrado,
+            em("lancamento", l.id)("valor_cifrado"),
+          ),
           categoriaId: l.categoriaId,
           membroId: l.membroId,
         };

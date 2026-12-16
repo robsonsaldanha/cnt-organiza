@@ -36,10 +36,12 @@ export const CATEGORIAS_PADRAO: { nome: string; tipo: Tipo; icone: string; cor: 
 
 type LinhaCategoria = typeof categoria.$inferSelect;
 
+const localCategoria = (id: string) => ({ tabela: "categoria", coluna: "nome_cifrado", id });
+
 export function categoriaParaApi(chave: Buffer, l: LinhaCategoria) {
   return {
     id: l.id,
-    nome: decifrar(chave, l.nomeCifrado),
+    nome: decifrar(chave, l.nomeCifrado, localCategoria(l.id)),
     tipo: l.tipo,
     icone: l.icone,
     cor: l.cor,
@@ -54,17 +56,20 @@ export async function semearCategorias(
   familiaId: string,
   autor: string,
 ): Promise<void> {
-  const linhas = CATEGORIAS_PADRAO.map((c, i) => ({
-    id: novoId(),
-    familiaId,
-    nomeCifrado: cifrar(chave, c.nome),
-    tipo: c.tipo,
-    icone: c.icone,
-    cor: c.cor,
-    ordem: i,
-    criadoPor: autor,
-    atualizadoPor: autor,
-  }));
+  const linhas = CATEGORIAS_PADRAO.map((c, i) => {
+    const id = novoId();
+    return {
+      id,
+      familiaId,
+      nomeCifrado: cifrar(chave, c.nome, localCategoria(id)),
+      tipo: c.tipo,
+      icone: c.icone,
+      cor: c.cor,
+      ordem: i,
+      criadoPor: autor,
+      atualizadoPor: autor,
+    };
+  });
   await ctx.db.insert(categoria).values(linhas);
   await registrarAuditoria(ctx.db, chave, {
     acao: "incluir",
@@ -149,10 +154,11 @@ export function rotasCategorias(app: FastifyInstance, ctx: Contexto) {
     const acc = await acessoFinancas(ctx, req, req.params.fid, true);
     const dados = corpoNova.parse(req.body);
     const ordem = dados.ordem ?? (await listar(ctx, acc.fid)).length;
+    const id = novoId();
     const linha = {
-      id: novoId(),
+      id,
       familiaId: acc.fid,
-      nomeCifrado: cifrar(acc.chave, dados.nome),
+      nomeCifrado: cifrar(acc.chave, dados.nome, localCategoria(id)),
       tipo: dados.tipo,
       icone: dados.icone,
       cor: dados.cor,
@@ -203,7 +209,7 @@ export function rotasCategorias(app: FastifyInstance, ctx: Contexto) {
       await ctx.db
         .update(categoria)
         .set({
-          nomeCifrado: cifrar(acc.chave, depois.nome),
+          nomeCifrado: cifrar(acc.chave, depois.nome, localCategoria(atual.id)),
           tipo: depois.tipo,
           icone: depois.icone,
           cor: depois.cor,
