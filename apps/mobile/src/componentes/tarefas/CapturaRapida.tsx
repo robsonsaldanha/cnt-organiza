@@ -18,7 +18,7 @@ export function CapturaRapida({
   membros,
   aoCriar,
   prazoPadrao,
-  dica = "Nova tarefa: pagar luz amanhã 9h #casa",
+  dica = "Nova tarefa (luz amanhã 9h #casa)",
 }: {
   membros: Membro[];
   aoCriar: (d: DadosTarefa) => Promise<void>;

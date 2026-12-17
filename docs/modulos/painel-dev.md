@@ -6,7 +6,7 @@ Origem: [design §11](../superpowers/specs/2026-12-15-cnt-organiza-design.md). E
 
 - Lista de famílias e usuários; abrir qualquer registro e **editar**.
 - **Auditoria global** com filtros (família, usuário, tipo de ação, período, entidade) e diff antes/depois.
-- **Lixeira global:** ver e **reativar** itens excluídos.
+- **Lixeira global:** ver e **reativar** itens excluídos (inclui listas e tarefas do módulo Tarefas).
 - Suporte: resetar senha de qualquer usuário (menos outra conta de suporte), criar família e admin.
 
 ## Tela

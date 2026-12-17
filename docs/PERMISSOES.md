@@ -29,4 +29,5 @@ Origem: [design §7](superpowers/specs/2026-12-15-cnt-organiza-design.md#7-model
 - Uma família nunca enxerga outra: rota com id de outra família responde **403**; membro de outra família pela rota certa responde **404**.
 - O dev acessa qualquer família; **todo acesso é auditado** como `acesso_dev`, inclusive consultar a auditoria.
 - **Fitness é exceção:** dado de saúde só a própria pessoa vê e altera — nem o admin, nem "A vê B". O dev só lê (com `?membro=`), auditado. Ver [modulos/fitness.md](modulos/fitness.md).
+- **Tarefas** têm regra própria de edição (autor, responsável, dono da lista, admin ou dev) e qualquer um que vê pode concluir: ver [modulos/tarefas.md](modulos/tarefas.md#visibilidade-e-permissões).
 - Papéis cadastráveis pelo admin hoje: `adulto` e `admin_familia`. O admin não pode excluir a si mesmo.

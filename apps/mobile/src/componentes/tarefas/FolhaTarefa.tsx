@@ -304,6 +304,7 @@ export function FolhaTarefa({
                   aoMudar={(v) => setLembrete(v === null ? null : Number(v))}
                   opcoes={LEMBRETES.map((l) => ({ valor: String(l.valor), rotulo: l.rotulo }))}
                   permitirNenhum="Sem lembrete"
+                  vazio="Sem lembrete"
                 />
               </Grupo>
               <FormRepeticao valor={repeticao} aoMudar={setRepeticao} prazo={prazoIso} />
@@ -319,6 +320,7 @@ export function FolhaTarefa({
                     subtitulo: l.escopo === "individual" ? "Só minha" : "Da família",
                   }))}
                   permitirNenhum="Caixa de entrada"
+                  vazio="Caixa de entrada"
                 />
                 <Seletor<string>
                   rotulo="Responsável"
@@ -326,6 +328,7 @@ export function FolhaTarefa({
                   aoMudar={setResponsavelId}
                   opcoes={base.membros.map((m) => ({ valor: m.id, rotulo: m.nome }))}
                   permitirNenhum="Ninguém"
+                  vazio="Ninguém"
                 />
                 {!listaId ? (
                   <Linha
