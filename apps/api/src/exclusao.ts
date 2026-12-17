@@ -14,6 +14,11 @@ import {
   lancamento,
   membro,
   sugestao,
+  tarefa,
+  tarefaColuna,
+  tarefaEtiqueta,
+  tarefaItem,
+  tarefaLista,
   usuario,
   visibilidade,
 } from "./db/schema.js";
@@ -34,6 +39,11 @@ export const TABELAS_DOMINIO = {
   sugestao,
   compromisso,
   fitness_registro: fitnessRegistro,
+  tarefa_lista: tarefaLista,
+  tarefa_coluna: tarefaColuna,
+  tarefa_etiqueta: tarefaEtiqueta,
+  tarefa,
+  tarefa_item: tarefaItem,
 } as const;
 export type NomeTabelaDominio = keyof typeof TABELAS_DOMINIO;
 
