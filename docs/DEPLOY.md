@@ -113,3 +113,4 @@ Feita uma vez (2026-12-16). Se um dia precisar repetir (ex.: restaurar um backup
 | 2026-12-17 | Fitness 2/4 (#33) | Só app: site e OTA 0.5.0 ("Fitness: treino") publicados; API sem mudança. |
 | 2026-12-17 | Fitness 3/4 (#34) | Backup `20261217-0957`, migração `0006_taco` (CREATE TABLE + 591 INSERTs da TACO), API reiniciada, site e OTA 0.5.0 ("Fitness: alimentação") publicados. |
 | 2026-12-17 | Fitness 4/4 (#35) | Só app: site e OTA 0.5.0 ("Fitness: corpo, relatórios e lembretes") publicados; API sem mudança. Módulo Fitness completo. |
+| 2026-12-17 | Tarefas (#32) | Backup `20261217-1019`, migração `0007_tarefas` (só CREATE TABLE/INDEX), API reiniciada, site publicado, atualização automática "Tarefas" para o app 0.5.0 (opcional, `fd8b9710`). |
