@@ -40,12 +40,12 @@ App/Web → HTTPS → nginx → API (`/api/...`) → valida sessão → checa pe
 
 ### Organização de `apps/api/src`
 
-| Pasta/arquivo                               | O quê                                                            |
-| ------------------------------------------- | ---------------------------------------------------------------- |
-| `app.ts`, `servidor.ts`                     | Monta o Fastify (erros, limite de tentativas) e abre a porta     |
-| `contexto.ts`                               | Config, banco, chaves, relógio; `emTransacao`                    |
-| `seguranca/`                                | Cifra (AES-256-GCM, HMAC) e senhas (argon2id, códigos)           |
-| `db/`                                       | Schema Drizzle, cliente, migrações (`../drizzle/`)               |
-| `auditoria.ts`, `exclusao.ts`, `chaves.ts`  | Auditoria cifrada, exclusão lógica/reativação, chave por família |
-| `modulos/auth`, `avisos`, `dev`, `familias` | Rotas e regras de cada módulo                                    |
-| `cli/`                                      | `migrar`, `gerar-ativacao`                                       |
+| Pasta/arquivo | O quê |
+|---|---|
+| `app.ts`, `servidor.ts` | Monta o Fastify (erros, limite de tentativas) e abre a porta |
+| `contexto.ts` | Config, banco, chaves, relógio; `emTransacao` |
+| `seguranca/` | Cifra (AES-256-GCM, HMAC) e senhas (argon2id, códigos) |
+| `db/` | Schema Drizzle, cliente, migrações (`../drizzle/`) |
+| `auditoria.ts`, `exclusao.ts`, `chaves.ts` | Auditoria cifrada, exclusão lógica/reativação, chave por família |
+| `modulos/auth`, `avisos`, `dev`, `familias` | Rotas e regras de cada módulo |
+| `cli/` | `migrar`, `gerar-ativacao` |

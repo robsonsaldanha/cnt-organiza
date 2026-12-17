@@ -12,14 +12,14 @@ Endereço público: **https://organiza.cntoficial.com.br** (DNS no Cloudflare, c
 
 ## Componentes
 
-| Componente | Como roda                                                                                                                                     | Estado                                                                 |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| API        | pm2 `cnt-organiza-api`, modo `fork`, `127.0.0.1:4100` ([`ecosystem.config.cjs`](../apps/api/ecosystem.config.cjs))                            | no ar                                                                  |
-| Backup     | cron 03:30, [`scripts/backup-banco.sh`](../scripts/backup-banco.sh), cifrado, 30 dias em `~/backups/organiza/`                                | no ar                                                                  |
-| nginx      | vhost próprio, cópia em [`infra/nginx/`](../infra/nginx/organiza.cntoficial.com.br.conf)                                                      | no ar                                                                  |
-| Web        | build estático do Expo em `/var/www/cnt-organiza-web/site`, publicado por [`scripts/publicar-web.sh`](../scripts/publicar-web.sh)             | no ar                                                                  |
-| APK        | GitHub Actions ([`android.yml`](../.github/workflows/android.yml)); arquivo em `/var/www/cnt-organiza-web/apk`, baixado só por quem tem login | no ar                                                                  |
-| OTA        | atualização do app pelo próprio app                                                                                                           | pendente ([pendência](pendencias/2026-12-15-1700-ota-expo-updates.md)) |
+| Componente | Como roda | Estado |
+|---|---|---|
+| API | pm2 `cnt-organiza-api`, modo `fork`, `127.0.0.1:4100` ([`ecosystem.config.cjs`](../apps/api/ecosystem.config.cjs)) | no ar |
+| Backup | cron 03:30, [`scripts/backup-banco.sh`](../scripts/backup-banco.sh), cifrado, 30 dias em `~/backups/organiza/` | no ar |
+| nginx | vhost próprio, cópia em [`infra/nginx/`](../infra/nginx/organiza.cntoficial.com.br.conf) | no ar |
+| Web | build estático do Expo em `/var/www/cnt-organiza-web/site`, publicado por [`scripts/publicar-web.sh`](../scripts/publicar-web.sh) | no ar |
+| APK | GitHub Actions ([`android.yml`](../.github/workflows/android.yml)); arquivo em `/var/www/cnt-organiza-web/apk`, baixado só por quem tem login | no ar |
+| OTA | atualização do app pelo próprio app | pendente ([pendência](pendencias/2026-12-15-1700-ota-expo-updates.md)) |
 
 **pm2 em modo `fork`, nunca `cluster`:** o modo cluster não carrega o `--env-file` com ESM (a API caiu em loop no primeiro deploy) e multiplicaria o limite de tentativas, que fica em memória.
 
@@ -99,13 +99,13 @@ Feita uma vez (2026-12-16). Se um dia precisar repetir (ex.: restaurar um backup
 
 ## Histórico
 
-| Data       | Versão                          | Observação                                                                                                                                                                                                                                                                                                                                                                                       |
-| ---------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 2026-12-15 | Fase 2                          | Primeiro deploy: banco, API no pm2 (`127.0.0.1:4100`), backup diário cifrado com restauração testada.                                                                                                                                                                                                                                                                                            |
-| 2026-12-15 | Fases 3–7                       | Domínio com HTTPS, site web, finanças, notificações, painel de suporte e APK.                                                                                                                                                                                                                                                                                                                    |
-| 2026-12-16 | Segurança (#16)                 | Migração 0002 (enum da auditoria) com backup antes; nginx: rota do APK fora do log de acesso; APK 0.3.0.                                                                                                                                                                                                                                                                                         |
-| 2026-12-16 | Cifra v2 (#18)                  | Backup, conferência (nada gravado), API parada ~5 s, 2059 valores regravados em v2 numa transação; segunda conferência: todos em v2.                                                                                                                                                                                                                                                             |
-| 2026-12-16 | Compromissos (#21)              | Backup, migração 0003 (tabelas novas e colunas em `conta_pagar`, só CREATE/ADD), API reiniciada, site publicado, atualização automática para o app 0.3.0 (opcional).                                                                                                                                                                                                                             |
+| Data | Versão | Observação |
+|---|---|---|
+| 2026-12-15 | Fase 2 | Primeiro deploy: banco, API no pm2 (`127.0.0.1:4100`), backup diário cifrado com restauração testada. |
+| 2026-12-15 | Fases 3–7 | Domínio com HTTPS, site web, finanças, notificações, painel de suporte e APK. |
+| 2026-12-16 | Segurança (#16) | Migração 0002 (enum da auditoria) com backup antes; nginx: rota do APK fora do log de acesso; APK 0.3.0. |
+| 2026-12-16 | Cifra v2 (#18) | Backup, conferência (nada gravado), API parada ~5 s, 2059 valores regravados em v2 numa transação; segunda conferência: todos em v2. |
+| 2026-12-16 | Compromissos (#21) | Backup, migração 0003 (tabelas novas e colunas em `conta_pagar`, só CREATE/ADD), API reiniciada, site publicado, atualização automática para o app 0.3.0 (opcional). |
 | 2026-12-16 | Banco zerado (pedido do Robson) | Backup cifrado antes (`20261216-1350`). Apagados os dados de finanças (lançamentos, contas, categorias, compromissos, vencimentos, sugestões), avisos e auditoria; mantidos logins, família, membros, visibilidade e sessões. Script de uso único (não versionado), removido da VPS depois; 1 registro de auditoria documenta o zeramento. Categorias padrão voltam sozinhas no primeiro acesso. |
-| 2026-12-16 | APK 0.4.0 (#24)                 | APK 0.4.0 (build 20) publicado, opcional: baixa e instala o APK novo por dentro do app.                                                                                                                                                                                                                                                                                                          |
-| 2026-12-16 | #26 a #29 e APK 0.5.0           | Web e OTA 0.4.0 com valor em centavos e datas com calendário (#26). APK 0.5.0 (build 26) com abas por módulo, base de Tarefas e Fitness e previstos em Lançamentos (#27, #28). Cartão dentro da conta (#29): backup `20261216-1652`, migração `0004_cartao_na_conta`, API reiniciada, web e OTA 0.5.0 publicados.                                                                                |
+| 2026-12-16 | APK 0.4.0 (#24) | APK 0.4.0 (build 20) publicado, opcional: baixa e instala o APK novo por dentro do app. |
+| 2026-12-16 | #26 a #29 e APK 0.5.0 | Web e OTA 0.4.0 com valor em centavos e datas com calendário (#26). APK 0.5.0 (build 26) com abas por módulo, base de Tarefas e Fitness e previstos em Lançamentos (#27, #28). Cartão dentro da conta (#29): backup `20261216-1652`, migração `0004_cartao_na_conta`, API reiniciada, web e OTA 0.5.0 publicados. |
