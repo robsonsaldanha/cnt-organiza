@@ -4,6 +4,7 @@ import {
   char,
   customType,
   date,
+  double,
   datetime,
   index,
   int,
@@ -415,4 +416,27 @@ export const fitnessRegistro = mysqlTable(
     index("fitness_registro_membro").on(t.membroId, t.tipo, t.data),
     uniqueIndex("fitness_registro_chave").on(t.membroId, t.tipo, t.chave),
   ],
+);
+
+/**
+ * Tabela TACO (Tabela Brasileira de Composição de Alimentos, 4ª ed., NEPA/Unicamp, 2011):
+ * dado público de referência, igual para todos, sem cifra. Valores por 100 g.
+ * Carregada pela migração `*_taco` (gerada por `scripts/taco/gerar-sql.mjs`).
+ */
+export const alimentoTaco = mysqlTable(
+  "alimento_taco",
+  {
+    id: int("id").primaryKey(),
+    grupo: varchar("grupo", { length: 60 }).notNull(),
+    nome: varchar("nome", { length: 200 }).notNull(),
+    /** Nome sem acento e em minúsculas, para a busca. */
+    nomeBusca: varchar("nome_busca", { length: 200 }).notNull(),
+    kcal: double("kcal").notNull(),
+    proteinaG: double("proteina_g"),
+    carboidratoG: double("carboidrato_g"),
+    gorduraG: double("gordura_g"),
+    fibraG: double("fibra_g"),
+    sodioMg: double("sodio_mg"),
+  },
+  (t) => [index("alimento_taco_busca").on(t.nomeBusca)],
 );

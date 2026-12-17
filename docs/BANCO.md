@@ -40,6 +40,7 @@ Ferramenta de migração: **Drizzle Kit** (`apps/api/drizzle/`). Schema em `apps
 | `compromisso` | O que se paga: descrição, favorecido e valor cifrados, tipo (unico/parcelado/recorrente), periodicidade, parcelas (prazo; nulo = sem prazo), ao terminar (encerrar/renovar/reajustar), ciclo atual e início, precisa de valor, status (ativo/encerrado) |
 | `compromisso_valor` | Histórico de valores de um compromisso (ciclo, desde, valor cifrado) |
 | `fitness_registro` | Dados de fitness de uma pessoa (dado de saúde): `tipo` (perfil, medida, exercicio, ficha, sessao, alimento, diario, receita, plano, agua), `data` em claro (filtro), `chave` (única por pessoa + tipo: um perfil por pessoa, uma água por dia) e todo o conteúdo em `dados_cifrado` (JSON cifrado). Só a própria pessoa lê; ver [modulos/fitness.md](modulos/fitness.md) |
+| `alimento_taco` | Dado público de referência (não é dado de família, não cifrado): Tabela Brasileira de Composição de Alimentos (TACO, NEPA/Unicamp), valores por 100 g — `kcal`, `proteina_g`, `carboidrato_g`, `gordura_g`, `fibra_g`, `sodio_mg`; `nome_busca` sem acento para a busca. Carregada pela própria migração; ver [scripts/taco](../scripts/taco/README.md) |
 | `sugestao` | Gasto/recebimento vindo de notificação, aguardando confirmação humana; `chave_dedup` (HMAC de banco + valor + janela de 10 min + conta) única por família |
 
 ## Testes de integração
@@ -69,3 +70,4 @@ Use a skill `organiza-banco`: backup antes, migração versionada, aplicar, regi
 | 2026-12-16 | `0003_compromissos` | Tabelas `compromisso` e `compromisso_valor`; `conta_pagar` ganha `compromisso_id`, `ciclo` e índice único (compromisso, ciclo, parcela) |
 | 2026-12-16 | `0004_cartao_na_conta` | `conta` ganha `conta_vinculada_id` (cartão dentro da conta corrente) |
 | 2026-12-17 | `0005_fitness` | Tabela `fitness_registro` (dados de fitness por pessoa, conteúdo cifrado) |
+| 2026-12-17 | `0006_taco` | Tabela `alimento_taco` com os 591 alimentos da TACO (só CREATE TABLE e INSERT) |

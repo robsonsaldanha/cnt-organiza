@@ -14,6 +14,7 @@ import type {
   Local,
   Mecanica,
 } from "@organiza/shared/src/fitness/listas";
+import { calcularMetas } from "@organiza/shared/src/fitness/calculos";
 import { api } from "./api";
 
 /** Fitness: dados de saúde, só da própria pessoa (a API não devolve os de mais ninguém). */
@@ -204,7 +205,33 @@ export const fit = {
     api<void>(`${base(fid)}/${tipo}/${id}`, { metodo: "DELETE" }),
   agua: (fid: string, data: string, ml: number) =>
     api<Registro<Agua>>(`${base(fid)}/agua/${data}`, { metodo: "PUT", corpo: { ml } }),
+  /** Busca na Tabela TACO (dado público de referência). */
+  taco: (q: string) => api<AlimentoTaco[]>(`/api/fitness/taco?q=${encodeURIComponent(q)}`),
+  tacoPorId: (id: number | string) => api<AlimentoTaco>(`/api/fitness/taco/${id}`),
 };
+
+export type AlimentoTaco = Nutrientes & { id: number; nome: string; grupo: string };
+
+export const FONTE_TACO =
+  "Valores por 100 g: Tabela Brasileira de Composição de Alimentos (TACO), 4ª edição, NEPA/Unicamp, 2011. Medidas caseiras são aproximadas.";
+
+/** Metas do dia (calorias somam o treino do dia se a pessoa escolheu) a partir do perfil. */
+export function metasDoDia(
+  perfil: Perfil,
+  medidas: Registro<Medida>[],
+  sessoesDoDia: Registro<Sessao>[],
+  data: string,
+) {
+  const peso = pesoAtual(perfil, medidas);
+  const metas = calcularMetas(paraCalculo(perfil, peso), data);
+  const kcalTreino = sessoesDoDia.reduce((s, x) => s + (x.dados.kcal ?? 0), 0);
+  return {
+    ...metas,
+    peso,
+    kcalTreino,
+    metaKcal: metas.kcal + (perfil.somarTreino ? kcalTreino : 0),
+  };
+}
 
 /** Peso mais recente: a última pesagem registrada; sem pesagem, o do perfil. */
 export function pesoAtual(perfil: Perfil, medidas: Registro<Medida>[]): number {
@@ -245,3 +272,10 @@ export const somaDia = (itens: Nutrientes[]): Nutrientes =>
     }),
     { kcal: 0, proteinaG: 0, carboidratoG: 0, gorduraG: 0, fibraG: 0, sodioMg: 0 },
   );
+
+/** Soma dias a uma data `AAAA-MM-DD`. */
+export function somarDias(data: string, dias: number): string {
+  const d = new Date(`${data}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + dias);
+  return d.toISOString().slice(0, 10);
+}
