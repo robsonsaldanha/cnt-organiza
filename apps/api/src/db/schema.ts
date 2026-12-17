@@ -374,3 +374,45 @@ export const sugestao = mysqlTable(
     index("sugestao_familia_status").on(t.familiaId, t.status),
   ],
 );
+
+// ---------------------------------------------------------------- fitness
+
+/** Tipos de registro do Fitness (todos ficam em `fitness_registro`). */
+export const TIPOS_FITNESS = [
+  "perfil",
+  "medida",
+  "exercicio",
+  "ficha",
+  "sessao",
+  "alimento",
+  "diario",
+  "receita",
+  "plano",
+  "agua",
+] as const;
+export type TipoFitness = (typeof TIPOS_FITNESS)[number];
+
+/**
+ * Dados de fitness de uma pessoa (dado de saúde, LGPD): todo o conteúdo fica em `dados_cifrado`
+ * (JSON cifrado com AAD). Só `data` e `chave` ficam em claro, para filtrar e garantir unicidade.
+ * Só a própria pessoa lê e escreve (nem o admin da família).
+ */
+export const fitnessRegistro = mysqlTable(
+  "fitness_registro",
+  {
+    id: id(),
+    familiaId: char("familia_id", { length: 36 }).notNull(),
+    membroId: char("membro_id", { length: 36 }).notNull(),
+    tipo: mysqlEnum("tipo", TIPOS_FITNESS).notNull(),
+    /** Dia a que o registro se refere (`AAAA-MM-DD`), quando houver. */
+    data: date("data", { mode: "string" }),
+    /** Unicidade por pessoa e tipo (perfil: "perfil"; água: a data). Nulo = sem restrição. */
+    chave: varchar("chave", { length: 40 }),
+    dadosCifrado: cifrado("dados_cifrado", { tamanho: "medio" }).notNull(),
+    ...rastreio,
+  },
+  (t) => [
+    index("fitness_registro_membro").on(t.membroId, t.tipo, t.data),
+    uniqueIndex("fitness_registro_chave").on(t.membroId, t.tipo, t.chave),
+  ],
+);

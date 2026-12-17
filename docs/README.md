@@ -15,6 +15,7 @@ Cada arquivo aqui descreve **como uma parte do sistema funciona hoje**. Se o có
 | [DEPLOY.md](DEPLOY.md) | VPS, nginx, serviço, OTA, APK |
 | [FLUXO-DE-TRABALHO.md](FLUXO-DE-TRABALHO.md) | Branches, commits, PR e skills |
 | [modulos/financas.md](modulos/financas.md) | Contas, cartões, lançamentos, contas a pagar |
+| [modulos/fitness.md](modulos/fitness.md) | Perfil, metas, treino, alimentação (TACO) e evolução |
 | [modulos/notificacoes-bancarias.md](modulos/notificacoes-bancarias.md) | Leitura de notificações e confirmação |
 | [modulos/usuarios.md](modulos/usuarios.md) | Login, senhas temporárias, tela de usuários |
 | [modulos/painel-dev.md](modulos/painel-dev.md) | Painel de suporte da conta dev |
@@ -33,6 +34,7 @@ Cada arquivo aqui descreve **como uma parte do sistema funciona hoje**. Se o có
 | Papéis, visibilidade, permissões | `PERMISSOES.md` |
 | Esquema do banco, migrações | `BANCO.md` |
 | `apps/api/src/modulos/financas/**`, telas de finanças | `modulos/financas.md` |
+| `apps/api/src/modulos/fitness/**`, `packages/shared/src/fitness/**`, telas de fitness | `modulos/fitness.md` |
 | Leitores de notificação, módulo nativo | `modulos/notificacoes-bancarias.md` |
 | Painel dev, auditoria, lixeira | `modulos/painel-dev.md` |
 | `packages/ui/**`, tokens, componentes | `DESIGN-SYSTEM.md` |

@@ -10,6 +10,7 @@ import {
   conta,
   contaPagar,
   familia,
+  fitnessRegistro,
   lancamento,
   membro,
   sugestao,
@@ -32,6 +33,7 @@ export const TABELAS_DOMINIO = {
   conta_pagar: contaPagar,
   sugestao,
   compromisso,
+  fitness_registro: fitnessRegistro,
 } as const;
 export type NomeTabelaDominio = keyof typeof TABELAS_DOMINIO;
 

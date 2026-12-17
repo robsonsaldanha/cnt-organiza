@@ -53,3 +53,5 @@ Tudo é excluído logicamente (`excluido_em`, `excluido_por`). Só a conta dev r
 ## LGPD (preparação)
 
 Estrutura prevista para termos/consentimento, exportação e anonimização de dados do usuário. Telas no futuro.
+
+**Dados de saúde (Fitness):** dado pessoal sensível (LGPD, art. 11). Só a própria pessoa vê; todo o conteúdo é cifrado; a auditoria registra a ação sem o conteúdo de saúde; o aviso de que o app não substitui profissionais é confirmado no primeiro cadastro. Detalhes em [modulos/fitness.md](modulos/fitness.md).

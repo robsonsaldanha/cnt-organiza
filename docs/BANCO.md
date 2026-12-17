@@ -39,6 +39,7 @@ Ferramenta de migração: **Drizzle Kit** (`apps/api/drizzle/`). Schema em `apps
 | `conta_pagar` | Vencimentos (o que se paga em cada data): descrição, favorecido e valor cifrados (valor nulo = a definir), vencimento, status, recorrência/parcelas (grupo), lançamento gerado ao pagar; `compromisso_id` + `ciclo` + `parcela_numero` (único) quando gerado por compromisso |
 | `compromisso` | O que se paga: descrição, favorecido e valor cifrados, tipo (unico/parcelado/recorrente), periodicidade, parcelas (prazo; nulo = sem prazo), ao terminar (encerrar/renovar/reajustar), ciclo atual e início, precisa de valor, status (ativo/encerrado) |
 | `compromisso_valor` | Histórico de valores de um compromisso (ciclo, desde, valor cifrado) |
+| `fitness_registro` | Dados de fitness de uma pessoa (dado de saúde): `tipo` (perfil, medida, exercicio, ficha, sessao, alimento, diario, receita, plano, agua), `data` em claro (filtro), `chave` (única por pessoa + tipo: um perfil por pessoa, uma água por dia) e todo o conteúdo em `dados_cifrado` (JSON cifrado). Só a própria pessoa lê; ver [modulos/fitness.md](modulos/fitness.md) |
 | `sugestao` | Gasto/recebimento vindo de notificação, aguardando confirmação humana; `chave_dedup` (HMAC de banco + valor + janela de 10 min + conta) única por família |
 
 ## Testes de integração
@@ -67,3 +68,4 @@ Use a skill `organiza-banco`: backup antes, migração versionada, aplicar, regi
 | 2026-12-16 | `0002_auditoria_acoes` | `auditoria.acao` ganha `trocar_senha_falhou` e `sessoes_revogadas` |
 | 2026-12-16 | `0003_compromissos` | Tabelas `compromisso` e `compromisso_valor`; `conta_pagar` ganha `compromisso_id`, `ciclo` e índice único (compromisso, ciclo, parcela) |
 | 2026-12-16 | `0004_cartao_na_conta` | `conta` ganha `conta_vinculada_id` (cartão dentro da conta corrente) |
+| 2026-12-17 | `0005_fitness` | Tabela `fitness_registro` (dados de fitness por pessoa, conteúdo cifrado) |
