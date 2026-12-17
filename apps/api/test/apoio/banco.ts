@@ -3,6 +3,11 @@ import { criarDb, type Db } from "../../src/db/cliente.js";
 
 const TABELAS = [
   "fitness_registro",
+  "tarefa_item",
+  "tarefa",
+  "tarefa_etiqueta",
+  "tarefa_coluna",
+  "tarefa_lista",
   "compromisso_valor",
   "compromisso",
   "sugestao",

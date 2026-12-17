@@ -50,6 +50,13 @@
       "when": 1797511439541,
       "tag": "0006_taco",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "5",
+      "when": 1797512240892,
+      "tag": "0007_tarefas",
+      "breakpoints": true
     }
   ]
 }

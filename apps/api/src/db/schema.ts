@@ -8,6 +8,7 @@ import {
   datetime,
   index,
   int,
+  json,
   mysqlEnum,
   mysqlTable,
   uniqueIndex,
@@ -29,6 +30,8 @@ import {
   TIPOS_CONTA,
   TIPOS_LANCAMENTO,
 } from "../modulos/financas/listas.js";
+import { PRIORIDADES, STATUS_TAREFA, VISOES_LISTA } from "../modulos/tarefas/listas.js";
+import type { Repeticao } from "../modulos/tarefas/regras.js";
 
 /** Coluna binária para dados cifrados (Buffer). */
 const cifrado = customType<{ data: Buffer; driverData: Buffer; config: { tamanho?: "medio" } }>({
@@ -439,4 +442,108 @@ export const alimentoTaco = mysqlTable(
     sodioMg: double("sodio_mg"),
   },
   (t) => [index("alimento_taco_busca").on(t.nomeBusca)],
+);
+
+// ---------------------------------------------------------------- tarefas
+
+/** Lista de tarefas: da família (todos veem) ou individual (dono + quem o vê). */
+export const tarefaLista = mysqlTable(
+  "tarefa_lista",
+  {
+    id: id(),
+    familiaId: char("familia_id", { length: 36 }).notNull(),
+    membroId: char("membro_id", { length: 36 }).notNull(),
+    escopo: mysqlEnum("escopo", ESCOPOS).notNull(),
+    nomeCifrado: cifrado("nome_cifrado").notNull(),
+    icone: varchar("icone", { length: 40 }).notNull().default("list"),
+    cor: varchar("cor", { length: 9 }).notNull().default("#007aff"),
+    visao: mysqlEnum("visao", VISOES_LISTA).notNull().default("lista"),
+    ordem: int("ordem").notNull().default(0),
+    ...rastreio,
+  },
+  (t) => [index("tarefa_lista_familia").on(t.familiaId)],
+);
+
+/** Coluna do kanban de uma lista. `concluida`: mover para ela conclui a tarefa. */
+export const tarefaColuna = mysqlTable(
+  "tarefa_coluna",
+  {
+    id: id(),
+    familiaId: char("familia_id", { length: 36 }).notNull(),
+    listaId: char("lista_id", { length: 36 }).notNull(),
+    nomeCifrado: cifrado("nome_cifrado").notNull(),
+    ordem: int("ordem").notNull().default(0),
+    concluida: boolean("concluida").notNull().default(false),
+    ...rastreio,
+  },
+  (t) => [index("tarefa_coluna_lista").on(t.listaId)],
+);
+
+/** Etiqueta (#casa), da família. */
+export const tarefaEtiqueta = mysqlTable(
+  "tarefa_etiqueta",
+  {
+    id: id(),
+    familiaId: char("familia_id", { length: 36 }).notNull(),
+    nomeCifrado: cifrado("nome_cifrado").notNull(),
+    cor: varchar("cor", { length: 9 }).notNull().default("#8e8e93"),
+    ...rastreio,
+  },
+  (t) => [index("tarefa_etiqueta_familia").on(t.familiaId)],
+);
+
+export const tarefa = mysqlTable(
+  "tarefa",
+  {
+    id: id(),
+    familiaId: char("familia_id", { length: 36 }).notNull(),
+    /** Quem criou (dono). */
+    membroId: char("membro_id", { length: 36 }).notNull(),
+    /** Vale quando a tarefa não está numa lista (caixa de entrada). Na lista, vale a da lista. */
+    escopo: mysqlEnum("escopo", ESCOPOS).notNull(),
+    /** Nulo = caixa de entrada. */
+    listaId: char("lista_id", { length: 36 }),
+    colunaId: char("coluna_id", { length: 36 }),
+    responsavelId: char("responsavel_id", { length: 36 }),
+    tituloCifrado: cifrado("titulo_cifrado").notNull(),
+    notasCifrado: cifrado("notas_cifrado", { tamanho: "medio" }),
+    prazo: date("prazo", { mode: "string" }),
+    /** "HH:MM" ou nulo (o dia todo). */
+    hora: char("hora", { length: 5 }),
+    prioridade: mysqlEnum("prioridade", PRIORIDADES).notNull().default("nenhuma"),
+    /** Ids de `tarefa_etiqueta`. */
+    etiquetas: json("etiquetas").$type<string[]>().notNull(),
+    repeticao: json("repeticao").$type<Repeticao | null>(),
+    /** Minutos antes do prazo (sem hora: antes das 8h do dia). Nulo = sem lembrete. */
+    lembreteMinutos: int("lembrete_minutos"),
+    status: mysqlEnum("status", STATUS_TAREFA).notNull().default("aberta"),
+    concluidaEm: quando("concluida_em"),
+    concluidaPorMembroId: char("concluida_por_membro_id", { length: 36 }),
+    /** Primeira tarefa da série (rotinas): junta o histórico das repetições. */
+    serieId: char("serie_id", { length: 36 }).notNull(),
+    /** Repetição criada ao concluir esta (para desfazer). */
+    proximaId: char("proxima_id", { length: 36 }),
+    ordem: int("ordem").notNull().default(0),
+    ...rastreio,
+  },
+  (t) => [
+    index("tarefa_familia_status").on(t.familiaId, t.status),
+    index("tarefa_lista").on(t.listaId),
+    index("tarefa_serie").on(t.serieId),
+  ],
+);
+
+/** Item do checklist de uma tarefa. */
+export const tarefaItem = mysqlTable(
+  "tarefa_item",
+  {
+    id: id(),
+    familiaId: char("familia_id", { length: 36 }).notNull(),
+    tarefaId: char("tarefa_id", { length: 36 }).notNull(),
+    textoCifrado: cifrado("texto_cifrado").notNull(),
+    feito: boolean("feito").notNull().default(false),
+    ordem: int("ordem").notNull().default(0),
+    ...rastreio,
+  },
+  (t) => [index("tarefa_item_tarefa").on(t.tarefaId)],
 );

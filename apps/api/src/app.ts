@@ -14,6 +14,7 @@ import { rotasFinancas } from "./modulos/financas/index.js";
 import { rotasFitness } from "./modulos/fitness/rotas.js";
 import { rotasTaco } from "./modulos/fitness/taco.js";
 import { rotasVisibilidade } from "./modulos/familias/visibilidade.js";
+import { rotasModuloTarefas } from "./modulos/tarefas/index.js";
 
 export type Deps = { ctx: Contexto };
 
@@ -110,6 +111,7 @@ export function criarApp(deps: Deps): FastifyInstance {
     rotasFinancas(rotas, deps.ctx);
     rotasFitness(rotas, deps.ctx);
     rotasTaco(rotas, deps.ctx);
+    rotasModuloTarefas(rotas, deps.ctx);
   });
 
   return app;

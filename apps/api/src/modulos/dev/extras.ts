@@ -16,6 +16,7 @@ import { contaPagarParaApi } from "../financas/contas-pagar.js";
 import { decifrarCentavos, em } from "../financas/comum.js";
 import { lancamentoParaApi } from "../financas/lancamentos.js";
 import { sugestaoParaApi } from "../financas/sugestoes.js";
+import { listaParaApi, tarefaParaApi } from "../tarefas/comum.js";
 import { dadosSenhaTemporaria, nomeDe } from "../usuarios.js";
 
 /** Entidades de família que aparecem na lixeira e podem ser reativadas pelo dev. */
@@ -28,6 +29,8 @@ export const ENTIDADES_LIXEIRA = [
   "lancamento",
   "conta_pagar",
   "sugestao",
+  "tarefa_lista",
+  "tarefa",
 ] as const;
 type EntidadeLixeira = (typeof ENTIDADES_LIXEIRA)[number];
 
@@ -73,6 +76,10 @@ async function dadosLegiveis(
       return contaPagarParaApi(chave, linha as Parameters<typeof contaPagarParaApi>[1]);
     case "sugestao":
       return sugestaoParaApi(chave, linha as Parameters<typeof sugestaoParaApi>[1]);
+    case "tarefa_lista":
+      return listaParaApi(chave, linha as Parameters<typeof listaParaApi>[1]);
+    case "tarefa":
+      return tarefaParaApi(chave, linha as Parameters<typeof tarefaParaApi>[1]);
   }
 }
 

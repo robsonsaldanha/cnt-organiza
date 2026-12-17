@@ -1,6 +1,7 @@
 import * as shared from "@organiza/shared";
 import { describe, expect, it } from "vitest";
 import * as listas from "../src/modulos/financas/listas.js";
+import * as listasTarefas from "../src/modulos/tarefas/listas.js";
 
 describe("listas fixas de finanças", () => {
   it("a cópia da API é igual à fonte oficial em packages/shared", () => {
@@ -21,6 +22,18 @@ describe("listas fixas de finanças", () => {
       "STATUS_COMPROMISSO",
     ] as const) {
       expect(listas[nome], nome).toEqual(shared[nome]);
+    }
+  });
+
+  it("a cópia de tarefas é igual à fonte oficial em packages/shared", () => {
+    for (const nome of [
+      "PRIORIDADES",
+      "STATUS_TAREFA",
+      "VISOES_LISTA",
+      "TIPOS_REPETICAO",
+      "BASES_REPETICAO",
+    ] as const) {
+      expect(listasTarefas[nome], nome).toEqual(shared[nome]);
     }
   });
 });

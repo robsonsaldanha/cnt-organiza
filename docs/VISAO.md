@@ -18,7 +18,7 @@ A família controla as contas numa planilha (vencimentos, valores, quem paga, st
 | Base: login, famílias, usuários, papéis, permissões, auditoria | API no ar (Fase 2); telas nas Fases 3 e 6 |
 | Finanças | planejado (Fase 4–5) |
 | Rotinas | futuro |
-| Tarefas | futuro |
+| Tarefas | no ar ([modulos/tarefas.md](modulos/tarefas.md)) |
 | Dependentes: mesada, controle parental | futuro (modelo de dados já prevê) |
 
 ## Não faremos (por enquanto)
