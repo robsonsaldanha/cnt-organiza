@@ -53,4 +53,29 @@ Aba **Fitness** com seletor **Hoje · Treino · Dieta · Corpo**.
 
 - **Hoje:** anel de calorias (meta × consumido; soma o treino se a pessoa quiser), barras de proteína, carboidrato e gordura, água em copos de 250 ml, atalho para o treino, resumo do corpo (peso, IMC, gasto basal e total, metas). Sem perfil: boas-vindas e cadastro.
 - **Perfil e metas:** sexo, nascimento, altura, peso, atividade, objetivo e ritmo, experiência, dias e minutos de treino, onde treina, limitações; metas manuais e "somar calorias do treino". O aviso de saúde precisa ser confirmado no primeiro cadastro.
-- Treino, Dieta e Corpo: em construção (próximas entregas do plano).
+- **Treino:** próximo treino da ficha ativa (o dia seguinte ao último registrado) com "Começar treino"; gerar ficha pelo perfil; nova ficha em branco; minhas fichas e troca da ativa; histórico (detalhe e exclusão); recordes; biblioteca.
+- **Ficha (editor):** nome, dias (A a G, adicionar e remover), exercícios (adicionar da biblioteca, trocar com sugestões do mesmo grupo, remover, reordenar), séries, repetições mínima e máxima, carga inicial, descanso, observação, bi-set com o próximo, cardio no fim do dia.
+- **Treino do dia:** cada exercício com a meta, o que foi feito da última vez e a carga sugerida; marcar cada série (carga × repetições); cronômetro de descanso com vibração (+15 s, pular; bi-set não descansa); cardio com calorias por MET; duração; ao concluir mostra volume, calorias e novos recordes.
+- **Biblioteca:** ~135 exercícios com busca sem acento e filtro por grupo; detalhe com como fazer e dicas; exercícios próprios (criar, editar, excluir).
+- Dieta e Corpo: em construção (próximas entregas do plano).
+
+## Treino
+
+Biblioteca em `packages/shared/src/fitness/exercicios.ts` (texto próprio, sem imagens de terceiros; ids estáveis, gravados nas fichas). Cada exercício tem grupo principal e secundários, equipamento, composto/isolado, **padrão de movimento** e as regiões que força (`evita`). Regras em `packages/shared/src/fitness/treino.ts` (testes em `fitness-treino.test.ts`):
+
+| Regra | Como |
+|---|---|
+| Divisão | 1 dia: corpo todo · 2: corpo todo A/B · 3: empurrar/puxar/pernas (ABC) · 4: superior/inferior ×2 · 5: empurrar/puxar/pernas + superior/inferior · 6–7: empurrar/puxar/pernas ×2 |
+| Volume | exercícios por dia: iniciante 5, intermediário 6, avançado 7; séries 3 (compostos 4 a partir do intermediário) |
+| Repetições | ganhar 6–10 (compostos) / 10–12 (isolados); perder 10–12 / 12–15; manter e recompor 8–12 / 10–15; isometrias 30–45 s |
+| Descanso | ganhar 120/60 s; perder 75/45 s; demais 90/60 s |
+| Cardio | perder: todo dia (20 min, ou 10 com treino curto); recompor: 10 min no primeiro e no último dia. Bicicleta/caminhada para quem tem limitação no joelho |
+| Local | academia: tudo; casa com halteres: halter, peso do corpo, elástico, banco, kettlebell; só peso do corpo |
+| Limitações | exercício que força a região marcada não entra na ficha nem nas sugestões de troca |
+| Tempo | cabe nos minutos do perfil (aquecimento 5 min + séries de 40 s + descansos + cardio): tira exercícios do fim (mínimo 3) e encurta o cardio |
+| Iniciante na academia | compostos em máquina e halteres antes da barra |
+| Progressão | bateu o topo das repetições em todas as séries feitas → +2,5 kg (composto) / +1 kg (isolado) na próxima vez |
+| Recordes | melhor série de cada exercício pelo 1RM estimado (Epley) |
+| Calorias do treino | musculação MET 5 × tempo de força + cardio pelo MET da atividade |
+
+A ficha ativa fica no perfil (`fichaAtivaId`). Cada treino feito é um registro `sessao` com as séries, cardio, duração, volume e calorias.
