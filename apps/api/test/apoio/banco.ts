@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { criarDb, type Db } from "../../src/db/cliente.js";
 
 const TABELAS = [
+  "fitness_registro",
   "compromisso_valor",
   "compromisso",
   "sugestao",

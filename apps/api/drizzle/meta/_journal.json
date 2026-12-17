@@ -36,6 +36,13 @@
       "when": 1797449343273,
       "tag": "0004_cartao_na_conta",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1797509320092,
+      "tag": "0005_fitness",
+      "breakpoints": true
     }
   ]
 }
