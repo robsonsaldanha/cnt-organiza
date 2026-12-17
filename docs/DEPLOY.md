@@ -110,3 +110,5 @@ Feita uma vez (2026-12-16). Se um dia precisar repetir (ex.: restaurar um backup
 | 2026-12-16 | APK 0.4.0 (#24) | APK 0.4.0 (build 20) publicado, opcional: baixa e instala o APK novo por dentro do app. |
 | 2026-12-16 | #26 a #29 e APK 0.5.0 | Web e OTA 0.4.0 com valor em centavos e datas com calendário (#26). APK 0.5.0 (build 26) com abas por módulo, base de Tarefas e Fitness e previstos em Lançamentos (#27, #28). Cartão dentro da conta (#29): backup `20261216-1652`, migração `0004_cartao_na_conta`, API reiniciada, web e OTA 0.5.0 publicados. |
 | 2026-12-17 | Fitness 1/4 (#31) | Backup `20261217-0931`, migração `0005_fitness` (só CREATE TABLE), API reiniciada, site e OTA 0.5.0 ("Fitness") publicados. |
+| 2026-12-17 | Fitness 2/4 (#33) | Só app: site e OTA 0.5.0 ("Fitness: treino") publicados; API sem mudança. |
+| 2026-12-17 | Fitness 3/4 (#34) | Backup `20261217-0957`, migração `0006_taco` (CREATE TABLE + 591 INSERTs da TACO), API reiniciada, site e OTA 0.5.0 ("Fitness: alimentação") publicados. |
