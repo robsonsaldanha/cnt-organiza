@@ -15,6 +15,7 @@ import {
 } from "../../../../componentes/fitness/Visuais";
 import { fit, num, paraCalculo, pesoAtual, somaDia, type Perfil } from "../../../../lib/fitness";
 import { hojeIso } from "../../../../lib/formato";
+import { reagendarFitness } from "../../../../lib/lembretesFitness";
 import { useSessao } from "../../../../lib/sessao";
 import { useDados } from "../../../../lib/useDados";
 
@@ -45,6 +46,8 @@ export default function FitnessHoje() {
       fit.listar(fid, "agua", hoje, hoje),
       fit.listar(fid, "sessao", hoje, hoje),
     ]);
+    // Lembretes valem 14 dias: renova ao abrir (só para quem já configurou, para não pedir permissão à toa).
+    if (perfil.dados?.lembretes) reagendarFitness(perfil.dados).catch(() => undefined);
     return { perfil: perfil.dados, medidas, diario, aguaMl: agua[0]?.dados.ml ?? 0, sessoes };
   }, [fid, hoje]);
 

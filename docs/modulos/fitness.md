@@ -69,7 +69,9 @@ Aba **Fitness** com seletor **Hoje · Treino · Dieta · Corpo**.
 - **Receitas:** ingredientes (da TACO ou próprios), rendimento em porções; mostra total e por porção (com gramas da porção); a porção entra no diário como alimento.
 - **Plano alimentar:** cardápio modelo por refeição com total do dia; "aplicar plano" copia os itens para o diário de uma data.
 - **Meus alimentos:** valores por 100 g do rótulo (calorias, proteína, carboidrato, gordura, fibra, sódio) e medidas caseiras próprias.
-- Corpo: em construção (próxima entrega do plano).
+- **Corpo:** peso atual, variação em 30 dias, IMC e % de gordura; gráfico de peso, cintura ou % de gordura (30 dias, 3 meses, 1 ano) com a **média móvel de 7 dias**; registrar peso e medidas (cintura, quadril, peito, braço, coxa, pescoço, % de gordura) com data; histórico com edição e exclusão. Sem % informado, estima pela fórmula da Marinha dos EUA.
+- **Relatórios:** 4, 8 ou 12 semanas — % de dias na meta de calorias, treinos por semana; barras de calorias médias por semana × meta; semana a semana (kcal/dia, aderência, treinos e minutos, peso no fim); treinos por semana × dias planejados; volume por grupo muscular; evolução de carga (1RM estimado) por exercício com recordes.
+- **Lembretes:** treino (horário e dias), refeições (horários), água (intervalo entre dois horários) e pesagem (dia e horário). Ficam no perfil e são agendados **no celular** para os próximos 14 dias, renovados sempre que o Fitness abre; o texto não mostra dado de saúde. Na web só configura.
 
 ## Treino
 
@@ -106,3 +108,17 @@ Regras em `packages/shared/src/fitness/alimentacao.ts` (testes em `fitness-alime
 | Item do diário | guarda nome, gramas, medida e os nutrientes **já calculados** (o histórico não muda se o alimento for editado ou excluído) |
 | Favoritos e refeições | ficam no perfil (`favoritos`, `refeicoes`) |
 | Meta do dia | a mesma da tela Hoje (inclui as calorias do treino do dia se a pessoa marcou "somar") |
+
+## Corpo, relatórios e lembretes
+
+Regras em `packages/shared/src/fitness/relatorios.ts` (testes em `fitness-relatorios.test.ts`):
+
+| Regra | Como |
+|---|---|
+| Semana | segunda a domingo |
+| Calorias médias | só dos dias com algo no diário |
+| Dias na meta | calorias do dia a até 10% da meta |
+| Peso da semana | última pesagem dentro da semana |
+| Volume por grupo | séries feitas e carga × repetições, por grupo principal do exercício |
+| Evolução de carga | melhor 1RM estimado (Epley) de cada treino do exercício |
+| Lembretes | gerados para os próximos 14 dias no horário local; o Android limita a 50 por origem (`agendarLembretes("fitness", …)`) |
