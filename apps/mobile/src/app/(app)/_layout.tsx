@@ -4,6 +4,7 @@ import { Stack } from "expo-router/stack";
 import { View } from "react-native";
 import { BarraLateral } from "../../componentes/BarraLateral";
 import { useLeitorNotificacoes } from "../../lib/useLeitorNotificacoes";
+import { useLembretesTarefas } from "../../lib/useTarefasBase";
 import { useSessao } from "../../lib/sessao";
 
 /** Área logada: exige sessão e senha definitiva. */
@@ -12,6 +13,7 @@ export default function AreaLogada() {
   const { cor } = useTema();
   const { largo } = useLayout();
   useLeitorNotificacoes();
+  useLembretesTarefas();
   if (carregando) return <Carregando />;
   if (!eu) return <Redirect href="/entrar" />;
   if (eu.trocaSenha) return <Redirect href="/trocar-senha" />;

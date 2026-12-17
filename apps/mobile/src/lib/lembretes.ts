@@ -11,7 +11,7 @@ export type Lembrete = { id: string; quando: Date; titulo: string; corpo?: strin
 const CANAL = "lembretes";
 let preparado = false;
 
-async function preparar(): Promise<boolean> {
+async function preparar(pedir = true): Promise<boolean> {
   if (Platform.OS === "web") return false;
   if (!preparado) {
     Notifications.setNotificationHandler({
@@ -31,13 +31,16 @@ async function preparar(): Promise<boolean> {
   }
   const atual = await Notifications.getPermissionsAsync();
   if (atual.granted) return true;
-  if (!atual.canAskAgain) return false;
+  if (!pedir || !atual.canAskAgain) return false;
   return (await Notifications.requestPermissionsAsync()).granted;
 }
 
-/** Substitui os lembretes futuros de uma origem. Devolve quantos foram agendados. */
+/**
+ * Substitui os lembretes futuros de uma origem. Devolve quantos foram agendados.
+ * Sem itens, só limpa (e não pede permissão de notificação à toa).
+ */
 export async function agendarLembretes(origem: Origem, itens: Lembrete[]): Promise<number> {
-  if (!(await preparar())) return 0;
+  if (!(await preparar(itens.length > 0))) return 0;
   const agendados = await Notifications.getAllScheduledNotificationsAsync();
   for (const n of agendados)
     if ((n.content.data as { origem?: string } | null)?.origem === origem)
