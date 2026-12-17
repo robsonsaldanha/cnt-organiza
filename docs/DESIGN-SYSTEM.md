@@ -18,21 +18,21 @@ Tokens portados (nomes mantidos, sem o prefixo `--cnt-`):
 
 ## Componentes (`packages/ui`)
 
-| Componente | Uso |
-|---|---|
-| `ProvedorTema`, `useTema()` | Tema claro/escuro seguindo o sistema; `cor` = paleta ativa |
-| `Tela` | Tela com large title, ação à direita, puxar para atualizar. Celular e site estreito: largura máxima 720; site no PC: ocupa a janela toda |
-| `Colunas` | Divide o conteúdo em colunas no site em tela de PC (quantas couberem, mínimo por coluna); empilhado no celular |
-| `useLayout` | Forma da tela: `largo` (site ≥ 900 px: barra lateral só com ícones) e `amplo` (≥ 1280 px: barra lateral com nomes) |
-| `Grupo`, `Linha` | Lista agrupada inset; linha com ícone em quadrado colorido, subtítulo, valor, seta, ação destrutiva |
-| `Botao` | Estilos `cheio`, `tingido`, `simples`, `perigo`; estado carregando |
-| `Campo` | Campo com rótulo, ajuda e erro |
-| `Interruptor` | Toggle iOS (verde) |
-| `Selo` | Selo de status por tom |
-| `Folha` | Bottom sheet com alça, "Cancelar" e ação; na web vira painel centralizado |
-| `Segmentos` | Controle segmentado |
-| `Carregando`, `Vazio`, `Faixa` | Estados de carregamento, vazio e faixa de aviso (info/alerta/perigo/sucesso) |
-| `Texto` | Escala tipográfica iOS (`titulo1`, `destaque`, `corpo`, `nota`...) |
+| Componente                     | Uso                                                                                                                                      |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `ProvedorTema`, `useTema()`    | Tema claro/escuro seguindo o sistema; `cor` = paleta ativa                                                                               |
+| `Tela`                         | Tela com large title, ação à direita, puxar para atualizar. Celular e site estreito: largura máxima 720; site no PC: ocupa a janela toda |
+| `Colunas`                      | Divide o conteúdo em colunas no site em tela de PC (quantas couberem, mínimo por coluna); empilhado no celular                           |
+| `useLayout`                    | Forma da tela: `largo` (site ≥ 900 px: barra lateral só com ícones) e `amplo` (≥ 1280 px: barra lateral com nomes)                       |
+| `Grupo`, `Linha`               | Lista agrupada inset; linha com ícone em quadrado colorido, subtítulo, valor, seta, ação destrutiva                                      |
+| `Botao`                        | Estilos `cheio`, `tingido`, `simples`, `perigo`; estado carregando                                                                       |
+| `Campo`                        | Campo com rótulo, ajuda e erro                                                                                                           |
+| `Interruptor`                  | Toggle iOS (verde)                                                                                                                       |
+| `Selo`                         | Selo de status por tom                                                                                                                   |
+| `Folha`                        | Bottom sheet com alça, "Cancelar" e ação; na web vira painel centralizado                                                                |
+| `Segmentos`                    | Controle segmentado                                                                                                                      |
+| `Carregando`, `Vazio`, `Faixa` | Estados de carregamento, vazio e faixa de aviso (info/alerta/perigo/sucesso)                                                             |
+| `Texto`                        | Escala tipográfica iOS (`titulo1`, `destaque`, `corpo`, `nota`...)                                                                       |
 
 No app (`apps/mobile/src/componentes`): `Seletor` (lista de escolha numa folha), `CampoLinha` (campo em linha), `CampoValor` (valor grande em R$, digitado em centavos como app de banco: "2" → 0,02, "205" → 2,05), `CampoData` (data digitável só com números, barras automáticas, e ícone que abre um calendário logo abaixo), `FormLancamento`, `FormContaPagar`, `FormCompromisso`, `FolhaCompromisso`, `SeletorFinancas`; em `src/lib`, `lembretes.ts` (lembretes locais por origem, `agendarLembretes("tarefas" | "fitness", itens)`, apagados ao sair), `SeletorMes`, `BotaoMais`, `SenhaTemporaria`.
 
