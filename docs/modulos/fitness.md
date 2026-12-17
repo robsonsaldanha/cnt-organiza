@@ -47,6 +47,13 @@ Prefixo `/api/familias/:fid/fitness`. Cada registro tem `{ id, tipo, data, dados
 
 O formato de cada tipo (Zod) está em `apps/api/src/modulos/fitness/esquemas.ts`. `medida`, `sessao`, `diario` e `agua` exigem data.
 
+A TACO é dado público de referência, igual para todos, fora do prefixo da família (só exige login):
+
+| Rota                            | O quê                                                                                                                  |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/fitness/taco?q=&limite=` | Busca por palavras, sem acento e sem diferença de maiúscula (todas as palavras precisam aparecer; começa com `q` vem antes) |
+| `GET /api/fitness/taco/:id`     | Um alimento da TACO (valores por 100 g)                                                                                |
+
 ## Telas
 
 Aba **Fitness** com seletor **Hoje · Treino · Dieta · Corpo**.
@@ -57,7 +64,12 @@ Aba **Fitness** com seletor **Hoje · Treino · Dieta · Corpo**.
 - **Ficha (editor):** nome, dias (A a G, adicionar e remover), exercícios (adicionar da biblioteca, trocar com sugestões do mesmo grupo, remover, reordenar), séries, repetições mínima e máxima, carga inicial, descanso, observação, bi-set com o próximo, cardio no fim do dia.
 - **Treino do dia:** cada exercício com a meta, o que foi feito da última vez e a carga sugerida; marcar cada série (carga × repetições); cronômetro de descanso com vibração (+15 s, pular; bi-set não descansa); cardio com calorias por MET; duração; ao concluir mostra volume, calorias e novos recordes.
 - **Biblioteca:** ~135 exercícios com busca sem acento e filtro por grupo; detalhe com como fazer e dicas; exercícios próprios (criar, editar, excluir).
-- Dieta e Corpo: em construção (próximas entregas do plano).
+- **Dieta:** navegação por dia; mini-painel (anel de calorias e macros do dia contra a meta); refeições do perfil (padrão: café da manhã, lanche da manhã, almoço, lanche da tarde, jantar, ceia) com itens, total de cada uma, editar quantidade, remover e **copiar refeição de outro dia**; resumo com fibra e sódio; atalhos para receitas, plano alimentar, meus alimentos e configurar refeições (renomear, remover, adicionar até 10). Fonte da TACO citada na tela.
+- **Adicionar alimento:** abas Buscar (TACO + alimentos próprios + receitas), Recentes (últimos 30 dias), Favoritos e Meus; quantidade em gramas ou em medida caseira, nutrientes ao vivo, favoritar.
+- **Receitas:** ingredientes (da TACO ou próprios), rendimento em porções; mostra total e por porção (com gramas da porção); a porção entra no diário como alimento.
+- **Plano alimentar:** cardápio modelo por refeição com total do dia; "aplicar plano" copia os itens para o diário de uma data.
+- **Meus alimentos:** valores por 100 g do rótulo (calorias, proteína, carboidrato, gordura, fibra, sódio) e medidas caseiras próprias.
+- Corpo: em construção (próxima entrega do plano).
 
 ## Treino
 
@@ -79,3 +91,18 @@ Biblioteca em `packages/shared/src/fitness/exercicios.ts` (texto próprio, sem i
 | Calorias do treino | musculação MET 5 × tempo de força + cardio pelo MET da atividade |
 
 A ficha ativa fica no perfil (`fichaAtivaId`). Cada treino feito é um registro `sessao` com as séries, cardio, duração, volume e calorias.
+
+## Alimentação
+
+Dados de referência: **Tabela Brasileira de Composição de Alimentos (TACO), 4ª edição revisada e ampliada — NEPA/Unicamp, 2011**, na tabela `alimento_taco` (591 alimentos, valores por 100 g da parte comestível; seed na migração `0006_taco`, gerada por `scripts/taco/` — ver o [README](../../scripts/taco/README.md)). A fonte é citada no app.
+
+Regras em `packages/shared/src/fitness/alimentacao.ts` (testes em `fitness-alimentacao.test.ts`):
+
+| Regra | Como |
+|---|---|
+| Nutrientes de um item | valor por 100 g × gramas / 100 (1 casa; calorias inteiras) |
+| Medidas caseiras | lista curada para os alimentos mais comuns da TACO (`MEDIDAS_TACO`: unidade, fatia, colher, concha…) + medidas dos alimentos próprios; sempre dá para usar gramas |
+| Receita | soma dos ingredientes; por porção = total ÷ porções; por 100 g = total ÷ peso total × 100 |
+| Item do diário | guarda nome, gramas, medida e os nutrientes **já calculados** (o histórico não muda se o alimento for editado ou excluído) |
+| Favoritos e refeições | ficam no perfil (`favoritos`, `refeicoes`) |
+| Meta do dia | a mesma da tela Hoje (inclui as calorias do treino do dia se a pessoa marcou "somar") |
