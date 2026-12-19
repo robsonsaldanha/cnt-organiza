@@ -3,9 +3,16 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { api, ErroApi } from "../lib/api";
 import { confirmar } from "../lib/dialogo";
-import { financas, NOMES_METODO, type Compromisso, type CompromissoDetalhe } from "../lib/financas";
-import { dataBr, lerReais, reais } from "../lib/formato";
+import {
+  financas,
+  NOMES_METODO,
+  type Compromisso,
+  type CompromissoDetalhe,
+  type ContaPagar,
+} from "../lib/financas";
+import { dataBr, hojeIso, lerReais, reais } from "../lib/formato";
 import { CampoValor } from "./CampoLinha";
+import { FormContaPagar } from "./FormContaPagar";
 import { FormCompromisso, type DadosCompromisso } from "./FormCompromisso";
 
 const mesAno = (iso: string) => `${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
@@ -42,6 +49,7 @@ export function FolhaCompromisso({
 }) {
   const [c, setC] = useState<CompromissoDetalhe | null>(null);
   const [editando, setEditando] = useState(false);
+  const [vencimento, setVencimento] = useState<ContaPagar | null>(null);
   const [valorNovo, setValorNovo] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -83,7 +91,7 @@ export function FolhaCompromisso({
   return (
     <>
       <Folha
-        visivel={!!id && !editando}
+        visivel={!!id && !editando && !vencimento}
         aoFechar={aoFechar}
         titulo={c?.descricao ?? ""}
         acaoTitulo={c ? "Editar" : undefined}
@@ -129,13 +137,32 @@ export function FolhaCompromisso({
                   }
                 />
               ) : null}
-              <Linha
-                titulo="Próximo vencimento"
-                valor={pendentes[0] ? dataBr(pendentes[0].vencimento) : "—"}
-              />
+              {pendentes.length === 0 ? <Linha titulo="Próximo vencimento" valor="—" /> : null}
               {c.metodo ? <Linha titulo="Forma" valor={NOMES_METODO[c.metodo]} /> : null}
               {c.favorecido ? <Linha titulo="Para quem" valor={c.favorecido} /> : null}
             </Grupo>
+            {pendentes.length ? (
+              <Grupo
+                titulo="Próximos vencimentos"
+                rodape="Toque em um vencimento para mudar a data ou o valor, só dele ou dele e dos próximos."
+              >
+                {pendentes.slice(0, 12).map((v) => (
+                  <Linha
+                    key={v.id}
+                    icone={v.vencimento < hojeIso() ? "alert-circle" : "calendar"}
+                    corIcone={v.vencimento < hojeIso() ? "#ff3b30" : "#ff9500"}
+                    titulo={dataBr(v.vencimento)}
+                    subtitulo={
+                      v.parcelaTotal && v.parcelaTotal > 1
+                        ? `Parcela ${v.parcelaNumero} de ${v.parcelaTotal}`
+                        : undefined
+                    }
+                    valor={reais(v.valorCentavos)}
+                    aoTocar={() => setVencimento(v)}
+                  />
+                ))}
+              </Grupo>
+            ) : null}
             {c.historico.length ? (
               <Grupo titulo="Histórico de valores">
                 {c.historico.map((h, i) => (
@@ -187,6 +214,23 @@ export function FolhaCompromisso({
           </>
         )}
       </Folha>
+      <FormContaPagar
+        visivel={!!vencimento}
+        inicial={vencimento}
+        aoFechar={() => setVencimento(null)}
+        aoSalvar={async (d, aplicar) => {
+          const { parcelas: _p, recorrencia: _r, ...corpo } = d;
+          void _p;
+          void _r;
+          await api(`${financas.base(fid)}/contas-pagar/${vencimento!.id}?aplicar=${aplicar}`, {
+            metodo: "PATCH",
+            corpo,
+          });
+          setVencimento(null);
+          aoMudar();
+          await carregar();
+        }}
+      />
       <FormCompromisso
         visivel={editando}
         inicial={c}

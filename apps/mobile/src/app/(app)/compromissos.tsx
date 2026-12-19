@@ -57,6 +57,15 @@ export default function Compromissos() {
       />
       <Tela semTopo aoRecarregar={recarregar}>
         {erro ? <Faixa texto={erro} tom="perigo" /> : null}
+        <Grupo>
+          <Linha
+            icone="add-circle"
+            corIcone="#007aff"
+            titulo="Novo compromisso"
+            subtitulo="Aluguel, internet, escola, parcelas..."
+            aoTocar={() => setNovo(true)}
+          />
+        </Grupo>
         {carregando && !dados ? (
           <Carregando />
         ) : ativos.length + encerrados.length === 0 ? (

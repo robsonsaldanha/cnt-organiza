@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { registrarAuditoria } from "../../auditoria.js";
 import { emTransacao, ipHash, type Contexto } from "../../contexto.js";
-import { contaPagar } from "../../db/schema.js";
+import { compromisso, contaPagar } from "../../db/schema.js";
 import { erros } from "../../erros.js";
 import { excluirLogico, naoExcluido } from "../../exclusao.js";
 import { novoId } from "../../ids.js";
@@ -25,7 +25,8 @@ import {
   mesSchema,
   somarMeses,
 } from "./comum.js";
-import { abastecer } from "./compromissos.js";
+import { abastecer, compromissoParaApi, type LinhaCompromisso } from "./compromissos.js";
+import { dataDoVencimento, inicioDoCiclo, numeroGeral } from "./compromissos-regras.js";
 import { inserirLancamentos, lancamentoParaApi, validarLancamento } from "./lancamentos.js";
 import { ESCOPOS, METODOS, RECORRENCIAS, STATUS_CONTA_PAGAR, type Metodo } from "./listas.js";
 import {
@@ -319,10 +320,59 @@ export function rotasContasPagar(app: FastifyInstance, ctx: Contexto) {
       if (m.contaId) await contaUsavel(ctx, acc, m.contaId);
       if (m.pagoPorMembroId) await validarMembro(ctx, acc.fid, m.pagoPorMembroId);
 
+      const novaData =
+        m.vencimento !== undefined && m.vencimento !== atual.vencimento ? m.vencimento : null;
       let alvos = [atual];
-      if (aplicar === "futuras" && atual.grupoId) {
-        if (m.vencimento && m.vencimento !== atual.vencimento)
-          throw erros.dadosInvalidos("Vencimento só pode ser alterado em uma conta por vez.");
+      /** Datas novas de cada vencimento (só quando a data muda em "esta e as próximas"). */
+      const datas = new Map<string, string>();
+      let reancorar: { c: LinhaCompromisso; campos: Partial<LinhaCompromisso> } | null = null;
+      const [comp] = atual.compromissoId
+        ? await ctx.db
+            .select()
+            .from(compromisso)
+            .where(
+              and(
+                eq(compromisso.id, atual.compromissoId),
+                eq(compromisso.familiaId, acc.fid),
+                naoExcluido(compromisso),
+              ),
+            )
+        : [];
+      if (comp && (aplicar === "futuras" || comp.tipo === "unico")) {
+        // Vencimento de compromisso: "as próximas" são as de número maior, e a data nova vira a
+        // âncora do compromisso (os vencimentos que ainda vão ser criados seguem o dia novo).
+        const geral = (v: LinhaContaPagar) =>
+          numeroGeral(comp.parcelas, v.ciclo ?? 1, v.parcelaNumero ?? 1);
+        const g0 = geral(atual);
+        if (aplicar === "futuras") {
+          const pendentes = await ctx.db
+            .select()
+            .from(contaPagar)
+            .where(
+              and(
+                eq(contaPagar.compromissoId, comp.id),
+                eq(contaPagar.familiaId, acc.fid),
+                eq(contaPagar.status, "pendente"),
+                naoExcluido(contaPagar),
+              ),
+            );
+          alvos = [
+            atual,
+            ...pendentes.filter(
+              (v) => v.id !== atual.id && geral(v) > g0 && podeAlterar(acc, v.membroId),
+            ),
+          ];
+        }
+        if (novaData) {
+          for (const v of alvos)
+            datas.set(v.id, dataDoVencimento(novaData, comp.periodicidade, geral(v), g0));
+          const ancora = { inicio: novaData, ancoraNumero: g0 };
+          reancorar = {
+            c: comp,
+            campos: { ...ancora, inicioCiclo: inicioDoCiclo({ ...comp, ...ancora }, comp.ciclo) },
+          };
+        }
+      } else if (aplicar === "futuras" && atual.grupoId) {
         const grupo = await ctx.db
           .select()
           .from(contaPagar)
@@ -334,14 +384,40 @@ export function rotasContasPagar(app: FastifyInstance, ctx: Contexto) {
               gte(contaPagar.vencimento, atual.vencimento),
               naoExcluido(contaPagar),
             ),
-          );
+          )
+          .orderBy(asc(contaPagar.vencimento), asc(contaPagar.parcelaNumero));
         alvos = [atual, ...grupo.filter((g) => g.id !== atual.id && podeAlterar(acc, g.membroId))];
+        if (novaData) {
+          // Parcelas ou repetição avulsa: cada próxima fica um passo depois da anterior.
+          const passo = (atual.parcelaTotal ?? 1) > 1 ? 1 : PASSO_MESES[atual.recorrencia] || 1;
+          alvos.forEach((v, i) => datas.set(v.id, somarMeses(novaData, i * passo)));
+        }
       }
       const agora = ctx.agora();
       const resultado: LinhaContaPagar[] = [];
       await emTransacao(ctx, async (ctx) => {
+        if (reancorar) {
+          const { c, campos } = reancorar;
+          const depois = { ...c, ...campos, atualizadoEm: agora, atualizadoPor: acc.autor };
+          await ctx.db
+            .update(compromisso)
+            .set({ ...campos, atualizadoEm: agora, atualizadoPor: acc.autor })
+            .where(eq(compromisso.id, c.id));
+          await registrarAuditoria(ctx.db, acc.chave, {
+            acao: "editar",
+            entidade: "compromisso",
+            entidadeId: c.id,
+            familiaId: acc.fid,
+            usuarioId: acc.autor,
+            antes: compromissoParaApi(acc.chave, c),
+            depois: compromissoParaApi(acc.chave, depois),
+            ipHash: ipHash(ctx, req),
+          });
+        }
         for (const alvo of alvos) {
           const local = em("conta_pagar", alvo.id);
+          // A data digitada vale para esta; as próximas recebem a data calculada (ou ficam).
+          const vencimento = datas.get(alvo.id) ?? (alvo.id === atual.id ? novaData : null);
           const campos = {
             ...(m.descricao !== undefined && {
               descricaoCifrado: cifrar(acc.chave, m.descricao, local("descricao_cifrado")),
@@ -359,7 +435,7 @@ export function rotasContasPagar(app: FastifyInstance, ctx: Contexto) {
                 ? cifrarCentavos(acc.chave, m.valorCentavos, local("valor_cifrado"))
                 : null,
             }),
-            ...(m.vencimento !== undefined && { vencimento: m.vencimento }),
+            ...(vencimento ? { vencimento } : {}),
             ...(m.contaId !== undefined && { contaId: m.contaId }),
             ...(m.metodo !== undefined && { metodo: m.metodo }),
             ...(m.pagoPorMembroId !== undefined && { pagoPorMembroId: m.pagoPorMembroId }),

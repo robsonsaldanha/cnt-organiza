@@ -201,8 +201,8 @@ export function FormContaPagar({
         <Grupo
           rodape={
             futuras
-              ? "A mudança vale para esta e para as próximas ainda pendentes."
-              : "A mudança vale só para esta."
+              ? "Vale para esta e para as próximas pendentes. Se mudar a data, as próximas passam para o mesmo dia, e as que ainda vão ser criadas também."
+              : "Vale só para esta. As outras continuam nas datas de antes."
           }
         >
           <Linha

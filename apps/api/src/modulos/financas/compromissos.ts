@@ -49,7 +49,7 @@ function valorDe(chave: Buffer, c: LinhaCompromisso): number | null {
 export function compromissoParaApi(chave: Buffer, c: LinhaCompromisso) {
   const fimCiclo =
     c.tipo !== "unico" && c.parcelas !== null
-      ? dataDoVencimento(c.inicio, c.periodicidade, c.ciclo * c.parcelas)
+      ? dataDoVencimento(c.inicio, c.periodicidade, c.ciclo * c.parcelas, c.ancoraNumero)
       : null;
   return {
     id: c.id,
@@ -493,6 +493,7 @@ export function rotasCompromissos(app: FastifyInstance, ctx: Contexto) {
       aoTerminar: d.tipo === "recorrente" && d.parcelas ? d.aoTerminar : "encerrar",
       ciclo: 1,
       inicio: d.inicio,
+      ancoraNumero: 1,
       gerarDesde: hoje(ctx),
       inicioCiclo: d.inicio,
       precisaValor: false,

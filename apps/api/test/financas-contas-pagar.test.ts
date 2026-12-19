@@ -185,14 +185,25 @@ describe("contas a pagar", () => {
     ]);
     expect(depois[11]!.descricao).toBe("Escola (reajuste)");
     expect(depois[3]!.descricao).toBe("Escola");
-    // Mudar o vencimento de várias de uma vez não é permitido.
-    expect(
-      (
-        await c.adminApi.patch(`/contas-pagar/${g[4]!.id}?aplicar=futuras`, {
-          vencimento: "2027-05-15",
-        })
-      ).statusCode,
-    ).toBe(400);
+    // Mudar a data de maio em diante: as próximas andam junto, um mês depois da outra.
+    r = await c.adminApi.patch(`/contas-pagar/${g[4]!.id}?aplicar=futuras`, {
+      vencimento: "2027-05-15",
+    });
+    expect(r.statusCode).toBe(200);
+    expect((await grupo()).map((x) => x.vencimento.slice(5))).toEqual([
+      "01-10",
+      "02-10",
+      "03-10",
+      "04-10",
+      "05-15",
+      "06-15",
+      "07-15",
+      "08-15",
+      "09-15",
+      "10-15",
+      "11-15",
+      "12-15",
+    ]);
   });
 
   it("atrasadas, descartar e excluir", async () => {

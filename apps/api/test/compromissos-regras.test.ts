@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   dataDoVencimento,
+  inicioDoCiclo,
+  numeroGeral,
   planejar,
   type RegraCompromisso,
 } from "../src/modulos/financas/compromissos-regras.js";
@@ -12,6 +14,7 @@ const base: RegraCompromisso = {
   aoTerminar: "encerrar",
   ciclo: 1,
   inicio: "2027-01-31",
+  ancoraNumero: 1,
   gerarDesde: "2027-01-01",
   status: "ativo",
 };
@@ -109,5 +112,43 @@ describe("regras dos compromissos", () => {
         "2026-05-01",
       ).gerar,
     ).toHaveLength(1);
+  });
+
+  it("remarcado: as datas seguem a âncora nova, para frente e para trás", () => {
+    // Vencimento 4 passou para o dia 20: os próximos seguem o dia 20.
+    expect(dataDoVencimento("2027-04-20", "mensal", 4, 4)).toBe("2027-04-20");
+    expect(dataDoVencimento("2027-04-20", "mensal", 6, 4)).toBe("2027-06-20");
+    expect(dataDoVencimento("2027-04-20", "mensal", 2, 4)).toBe("2027-02-20");
+    // Âncora no dia 31: o dia não "anda" nos meses curtos.
+    expect(dataDoVencimento("2027-03-31", "mensal", 4, 3)).toBe("2027-04-30");
+    expect(dataDoVencimento("2027-03-31", "mensal", 5, 3)).toBe("2027-05-31");
+    expect(dataDoVencimento("2027-06-15", "anual", 3, 2)).toBe("2028-06-15");
+  });
+
+  it("numeroGeral conta através dos ciclos; sem prazo é o próprio número", () => {
+    expect(numeroGeral(12, 1, 5)).toBe(5);
+    expect(numeroGeral(12, 2, 1)).toBe(13);
+    expect(numeroGeral(null, 1, 30)).toBe(30);
+  });
+
+  it("planejar usa a âncora remarcada para gerar e renovar", () => {
+    const c = {
+      ...base,
+      parcelas: null,
+      inicio: "2027-03-20",
+      ancoraNumero: 3,
+      gerarDesde: "2027-01-01",
+    };
+    const p = planejar(c, "2027-03-01", new Map([[1, 3]]));
+    expect(p.gerar[0]).toEqual({ ciclo: 1, numero: 4, vencimento: "2027-04-20" });
+    const prazo = {
+      ...base,
+      parcelas: 6,
+      aoTerminar: "renovar" as const,
+      inicio: "2027-04-05",
+      ancoraNumero: 4,
+    };
+    expect(inicioDoCiclo(prazo, 1)).toBe("2027-01-05");
+    expect(inicioDoCiclo(prazo, 2)).toBe("2027-07-05");
   });
 });

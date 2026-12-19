@@ -1,14 +1,7 @@
-import type { ReactNode } from "react";
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
+import { useRef, type ComponentRef, type ReactNode } from "react";
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTeclado } from "./teclado";
 import { Texto } from "./Texto";
 import { useTema } from "./tema";
 import { espaco, raio } from "./tokens";
@@ -37,6 +30,9 @@ export function Folha({
   const { cor } = useTema();
   const insets = useSafeAreaInsets();
   const web = Platform.OS === "web";
+  const raiz = useRef<ComponentRef<typeof View>>(null);
+  const rolagem = useRef<ComponentRef<typeof ScrollView>>(null);
+  const { altura: teclado, aoRolar } = useTeclado(raiz, rolagem);
   return (
     <Modal
       visible={visivel}
@@ -44,17 +40,16 @@ export function Folha({
       animationType={web ? "fade" : "slide"}
       onRequestClose={aoFechar}
     >
-      <View style={[estilos.fundo, web ? estilos.fundoWeb : null]}>
+      <View ref={raiz} style={[estilos.fundo, web ? estilos.fundoWeb : null]}>
         <Pressable
           style={[StyleSheet.absoluteFill, { backgroundColor: cor.sobreposicao }]}
           onPress={aoFechar}
           accessibilityLabel="Fechar"
         />
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
+        <View
           style={[
             estilos.folha,
-            web ? estilos.folhaWeb : { paddingBottom: insets.bottom },
+            web ? estilos.folhaWeb : { paddingBottom: Math.max(insets.bottom, teclado) },
             { backgroundColor: cor.fundo },
           ]}
         >
@@ -82,12 +77,15 @@ export function Folha({
             )}
           </View>
           <ScrollView
+            ref={rolagem}
+            onScroll={aoRolar}
+            scrollEventThrottle={32}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ paddingBottom: espaco[5] }}
           >
             {children}
           </ScrollView>
-        </KeyboardAvoidingView>
+        </View>
       </View>
     </Modal>
   );

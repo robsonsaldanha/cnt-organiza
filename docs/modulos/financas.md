@@ -42,7 +42,7 @@ Prefixo `/api/familias/:fid`, autenticação `Bearer`. Código em `apps/api/src/
 | `PATCH/DELETE /lancamentos/:id` | Dono, admin ou dev; exclusão lógica |
 | `GET /contas-pagar?mes&status`, `GET /contas-pagar/atrasadas` | Lista (sem `mes`: todas) |
 | `POST /contas-pagar` | Cria; `recorrencia=mensal` gera 12 ocorrências, `anual` gera 2; `parcelas>1` gera N |
-| `PATCH /contas-pagar/:id?aplicar=esta\|futuras` | Edita uma ou ela + as pendentes seguintes do grupo (vencimento só com `esta`). Paga ou descartada → 409 (edite o lançamento) |
+| `PATCH /contas-pagar/:id?aplicar=esta\|futuras` | Edita uma ou ela + as pendentes seguintes do grupo. Data nova com `futuras`: as seguintes ficam no mesmo dia, um passo depois da outra; se for de compromisso, a data vira a âncora dele (`inicio` + `ancoraNumero`) e os vencimentos ainda não criados também seguem o dia novo. Remarcar um "uma vez" atualiza o compromisso. Pagas não mudam. Paga ou descartada → 409 (edite o lançamento) |
 | `POST /contas-pagar/:id/pagar` | Cria o lançamento (`origem=conta_pagar`) e marca paga, numa transação |
 | `POST /contas-pagar/:id/descartar`, `DELETE /contas-pagar/:id` | Descarta pendente / exclusão lógica |
 | `GET /compromissos`, `GET /compromissos/:id` | Lista (com `proximoVencimento`) / detalhe com `historico` e `vencimentos`. Leituras de compromissos, contas a pagar e resumo geram os vencimentos que faltam e as renovações (idempotente) |
@@ -79,8 +79,8 @@ Despesa em cartão repassado que deixa o uso do mês do membro **acima** do limi
 | **Início** | Saldo nas contas, entradas e saídas do mês, contas atrasadas e a pagar, faturas, gastos por categoria (barras). Alterna Família / Meus individuais. Botão + lança. |
 | **Lançamentos** | Lista do mês agrupada por dia, filtro Todos/Família/Individuais. Toque edita ou exclui. Os vencimentos pendentes do mês aparecem em cinza como **previsto** (ou em vermelho, **atrasado**) e não entram em total nenhum; tocar leva a "A pagar". |
 | **A confirmar** | Sugestões vindas das notificações dos bancos. Toque abre o formulário preenchido; Salvar confirma, Descartar descarta. Se parecer pagamento de uma conta a pagar, oferece "Marcar essa conta como paga". |
-| **A pagar** | Vencimentos do mês: atrasados, pendentes e pagos. Aviso "renovou: informe o valor novo". Toque em pendente: Pagar (gera o lançamento), Ver compromisso, Editar só este vencimento, Descartar. + cria um compromisso. |
-| Compromissos (barra lateral, Ajustes e topo de "A pagar") | Ativos e encerrados com o prazo ("Todo mês por 12 meses · renova com reajuste depois de 12/2027") e o próximo vencimento. Toque: valor, prazo, próximo vencimento, histórico de valores, valor novo, Editar, Encerrar, Excluir. |
+| **A pagar** | Vencimentos do mês: atrasados, pendentes e pagos. Aviso "renovou: informe o valor novo". Toque em pendente: Pagar (gera o lançamento), Ver compromisso, Editar data ou valor (só este ou "Aplicar às próximas"), Descartar. + e a linha "Novo compromisso" criam um compromisso. |
+| Compromissos (barra lateral, Ajustes e topo de "A pagar") | Ativos e encerrados com o prazo ("Todo mês por 12 meses · renova com reajuste depois de 12/2027") e o próximo vencimento. Linha "Novo compromisso" no topo da lista (além de "Adicionar"). Toque: valor, prazo, próximos vencimentos (até 12, cada um abre a edição de data e valor, só dele ou dele e dos próximos), histórico de valores, valor novo, Editar, Encerrar, Excluir. |
 | Ajustes › Contas e cartões | Contas com saldo; cartões com limite, fechamento, vencimento e repasses por membro. |
 | Ajustes › Categorias | Despesas e receitas; criar, renomear, excluir. |
 
