@@ -116,3 +116,4 @@ Feita uma vez (2026-12-16). Se um dia precisar repetir (ex.: restaurar um backup
 | 2026-12-17 | Tarefas (#32) | Backup `20261217-1019`, migração `0007_tarefas` (só CREATE TABLE/INDEX), API reiniciada, site publicado, atualização automática "Tarefas" para o app 0.5.0 (opcional, `fd8b9710`). |
 | 2026-12-19 | Datas de compromisso e teclado (#38) | Backup `20261219-1710`, migração `0008_compromisso_ancora` (só ADD COLUMN), API reiniciada, site publicado, atualização automática para o app 0.5.0 (opcional, `d9e13d5c`). |
 | 2026-12-19 | Pagar embaixo (#40) | Só app: site e atualização automática para o app 0.5.0 (opcional, `1ce188ce`); API sem mudança. |
+| 2026-12-19 | Tarefas: responsáveis e Mercado (#42) | Backup `20261219-2030`, migração `0009_tarefas_mercado`, API, site e atualização automática para o app 0.5.0 (`bc1599ac`). |
