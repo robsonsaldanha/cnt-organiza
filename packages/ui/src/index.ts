@@ -9,6 +9,7 @@ export { Campo } from "./Campo";
 export { Interruptor } from "./Interruptor";
 export { Selo } from "./Selo";
 export { Folha } from "./Folha";
+export { useTeclado } from "./teclado";
 export { Segmentos } from "./Segmentos";
 export { Carregando, Vazio, Faixa } from "./Estados";
 export { Colunas, PONTOS, useLayout } from "./Layout";

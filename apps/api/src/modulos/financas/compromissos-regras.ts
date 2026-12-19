@@ -15,8 +15,10 @@ export type RegraCompromisso = {
   parcelas: number | null;
   aoTerminar: "encerrar" | "renovar" | "reajustar";
   ciclo: number;
-  /** 1º vencimento de todos: âncora das datas (o dia 31 nunca "anda"). */
+  /** Âncora das datas: data do vencimento `ancoraNumero` (o dia 31 nunca "anda"). */
   inicio: string;
+  /** Qual vencimento (contado desde o 1º de todos) cai em `inicio`. */
+  ancoraNumero: number;
   /** Data do cadastro: nada antes dela é criado (exceto "uma vez"). */
   gerarDesde: string;
   status: "ativo" | "encerrado";
@@ -34,9 +36,22 @@ export type Plano = {
 
 const passo = (p: Periodicidade) => (p === "anual" ? 12 : 1);
 
-/** Data do vencimento `numero` (1, 2, ...) de um ciclo, sempre contada do início (dia 31 não "anda"). */
-export function dataDoVencimento(inicio: string, p: Periodicidade, numero: number): string {
-  return somarMeses(inicio, (numero - 1) * passo(p));
+/**
+ * Data do vencimento `numero` (1, 2, ... contado desde o 1º de todos), sempre contada da âncora
+ * (dia 31 não "anda"). A âncora é o vencimento `ancora`, que cai em `inicio`.
+ */
+export function dataDoVencimento(
+  inicio: string,
+  p: Periodicidade,
+  numero: number,
+  ancora = 1,
+): string {
+  return somarMeses(inicio, (numero - ancora) * passo(p));
+}
+
+/** Posição do vencimento na sequência inteira do compromisso (1 = o primeiro de todos). */
+export function numeroGeral(parcelas: number | null, ciclo: number, numero: number): number {
+  return (ciclo - 1) * (parcelas ?? 0) + numero;
 }
 
 /** Até onde gerar um recorrente sem prazo: 12 meses à frente (mensal) ou 2 anos (anual). */
@@ -50,10 +65,15 @@ export function deveRenovar(ultimoVencimento: string, hoje: string): boolean {
 
 /** 1º vencimento do ciclo `ciclo` (contado a partir do 1º vencimento de todos). */
 export function inicioDoCiclo(
-  c: Pick<RegraCompromisso, "inicio" | "periodicidade" | "parcelas">,
+  c: Pick<RegraCompromisso, "inicio" | "ancoraNumero" | "periodicidade" | "parcelas">,
   ciclo: number,
 ): string {
-  return dataDoVencimento(c.inicio, c.periodicidade, (ciclo - 1) * (c.parcelas ?? 0) + 1);
+  return dataDoVencimento(
+    c.inicio,
+    c.periodicidade,
+    numeroGeral(c.parcelas, ciclo, 1),
+    c.ancoraNumero,
+  );
 }
 
 /**
@@ -87,7 +107,7 @@ export function planejar(
     const ate = horizonte(hoje, c.periodicidade);
     let n = (existentes.get(c.ciclo) ?? 0) + 1;
     for (let passos = 0; passos < 2000; passos++, n++) {
-      const data = dataDoVencimento(c.inicio, c.periodicidade, n);
+      const data = dataDoVencimento(c.inicio, c.periodicidade, n, c.ancoraNumero);
       if (data > ate && data >= c.gerarDesde) break;
       incluir(c.ciclo, n, data);
     }
@@ -99,9 +119,9 @@ export function planejar(
   for (let volta = 0; volta < MAX_CICLOS_POR_VEZ; volta++) {
     const base = (ciclo - 1) * parcelas;
     for (let n = 1; n <= parcelas; n++)
-      incluir(ciclo, n, dataDoVencimento(c.inicio, c.periodicidade, base + n));
+      incluir(ciclo, n, dataDoVencimento(c.inicio, c.periodicidade, base + n, c.ancoraNumero));
     if (c.tipo === "parcelado" || c.aoTerminar === "encerrar") break;
-    const ultimo = dataDoVencimento(c.inicio, c.periodicidade, base + parcelas);
+    const ultimo = dataDoVencimento(c.inicio, c.periodicidade, base + parcelas, c.ancoraNumero);
     if (!deveRenovar(ultimo, hoje)) break;
     ciclo++;
     plano.renovacoes++;

@@ -57,6 +57,13 @@
       "when": 1797512240892,
       "tag": "0007_tarefas",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "5",
+      "when": 1797708668165,
+      "tag": "0008_compromisso_ancora",
+      "breakpoints": true
     }
   ]
 }

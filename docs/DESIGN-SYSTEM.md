@@ -21,7 +21,7 @@ Tokens portados (nomes mantidos, sem o prefixo `--cnt-`):
 | Componente | Uso |
 |---|---|
 | `ProvedorTema`, `useTema()` | Tema claro/escuro seguindo o sistema; `cor` = paleta ativa |
-| `Tela` | Tela com large title, ação à direita, puxar para atualizar. Celular e site estreito: largura máxima 720; site no PC: ocupa a janela toda |
+| `Tela` | Tela com large title, ação à direita, puxar para atualizar. Celular e site estreito: largura máxima 720; site no PC: ocupa a janela toda. Com o teclado aberto, abre espaço no fim e rola até o campo focado (`useTeclado`) |
 | `Colunas` | Divide o conteúdo em colunas no site em tela de PC (quantas couberem, mínimo por coluna); empilhado no celular |
 | `useLayout` | Forma da tela: `largo` (site ≥ 900 px: barra lateral só com ícones) e `amplo` (≥ 1280 px: barra lateral com nomes) |
 | `Grupo`, `Linha` | Lista agrupada inset; linha com ícone em quadrado colorido, subtítulo, valor, seta, ação destrutiva |
@@ -29,7 +29,7 @@ Tokens portados (nomes mantidos, sem o prefixo `--cnt-`):
 | `Campo` | Campo com rótulo, ajuda e erro |
 | `Interruptor` | Toggle iOS (verde) |
 | `Selo` | Selo de status por tom |
-| `Folha` | Bottom sheet com alça, "Cancelar" e ação; na web vira painel centralizado |
+| `Folha` | Bottom sheet com alça, "Cancelar" e ação; na web vira painel centralizado. Sobe acima do teclado e continua rolável (`useTeclado`) |
 | `Segmentos` | Controle segmentado |
 | `Carregando`, `Vazio`, `Faixa` | Estados de carregamento, vazio e faixa de aviso (info/alerta/perigo/sucesso) |
 | `Texto` | Escala tipográfica iOS (`titulo1`, `destaque`, `corpo`, `nota`...) |

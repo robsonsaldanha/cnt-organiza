@@ -1,0 +1,1 @@
+ALTER TABLE `compromisso` ADD `ancora_numero` int DEFAULT 1 NOT NULL;

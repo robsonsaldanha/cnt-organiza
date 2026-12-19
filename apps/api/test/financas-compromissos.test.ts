@@ -304,3 +304,125 @@ describe("compromissos", () => {
     expect(daEsposa.vencimentos.map((v) => v.id)).not.toContain(v1!.id);
   });
 });
+
+describe("remarcar a data de um vencimento", () => {
+  it("só este: muda um, os outros e os que ainda vão ser criados ficam", async () => {
+    relogio("2027-01-01");
+    const c = await casal(amb);
+    const id = await criar(c.adminApi, { tipo: "recorrente", inicio: "2027-01-10" });
+    const v = (await detalhe(c.adminApi, id)).vencimentos;
+    const r = await c.adminApi.patch(`/contas-pagar/${v[1]!.id}?aplicar=esta`, {
+      vencimento: "2027-02-15",
+    });
+    expect(r.statusCode, r.body).toBe(200);
+    const d = await detalhe(c.adminApi, id);
+    expect(d.vencimentos.slice(0, 3).map((x) => x.vencimento)).toEqual([
+      "2027-01-10",
+      "2027-02-15",
+      "2027-03-10",
+    ]);
+    expect(d.inicio ?? null).toBeNull(); // âncora não sai na API
+  });
+
+  it("esta e as próximas: muda o dia das pendentes seguintes e dos que vão ser criados", async () => {
+    relogio("2027-01-01");
+    const c = await casal(amb);
+    const id = await criar(c.adminApi, { tipo: "recorrente", inicio: "2027-01-10" });
+    const antes = (await detalhe(c.adminApi, id)).vencimentos;
+    expect(antes).toHaveLength(12);
+    const r = await c.adminApi.patch(`/contas-pagar/${antes[2]!.id}?aplicar=futuras`, {
+      vencimento: "2027-03-31",
+      descricao: "Aluguel novo",
+    });
+    expect(r.statusCode, r.body).toBe(200);
+    const d = await detalhe(c.adminApi, id);
+    expect(d.vencimentos.slice(0, 6).map((x) => x.vencimento)).toEqual([
+      "2027-01-10",
+      "2027-02-10",
+      "2027-03-31",
+      "2027-04-30",
+      "2027-05-31",
+      "2027-06-30",
+    ]);
+    // O que ainda vai ser criado segue o dia novo (dia 31, nunca "anda").
+    await viajar(c, "2028-03-01");
+    const depois = await detalhe(c.adminApi, id);
+    expect(depois.vencimentos.map((x) => x.vencimento)).toContain("2028-01-31");
+    expect(depois.vencimentos.map((x) => x.vencimento)).not.toContain("2028-01-10");
+    // Auditoria do compromisso registra a remarcação.
+    const aud = await amb.banco.db
+      .select()
+      .from(auditoria)
+      .where(and(igual(auditoria.entidade, "compromisso"), igual(auditoria.entidadeId, id)));
+    expect(aud.filter((a) => a.acao === "editar")).toHaveLength(1);
+  });
+
+  it("esta e as próximas sem mudar a data não junta tudo no mesmo dia", async () => {
+    relogio("2027-01-01");
+    const c = await casal(amb);
+    const id = await criar(c.adminApi, { tipo: "parcelado", parcelas: 4, inicio: "2027-01-10" });
+    const v = (await detalhe(c.adminApi, id)).vencimentos;
+    const r = await c.adminApi.patch(`/contas-pagar/${v[1]!.id}?aplicar=futuras`, {
+      vencimento: v[1]!.vencimento,
+      valorCentavos: 99900,
+    });
+    expect(r.statusCode, r.body).toBe(200);
+    const d = await detalhe(c.adminApi, id);
+    expect(d.vencimentos.map((x) => [x.vencimento, x.valorCentavos])).toEqual([
+      ["2027-01-10", 150000],
+      ["2027-02-10", 99900],
+      ["2027-03-10", 99900],
+      ["2027-04-10", 99900],
+    ]);
+  });
+
+  it("parcela paga não muda; uma vez remarca o próprio compromisso", async () => {
+    relogio("2027-01-01");
+    const c = await casal(amb);
+    const id = await criar(c.adminApi, { tipo: "parcelado", parcelas: 3, inicio: "2027-01-10" });
+    const v = (await detalhe(c.adminApi, id)).vencimentos;
+    const pago = await c.adminApi.post(`/contas-pagar/${v[2]!.id}/pagar`, {
+      valorCentavos: 150000,
+      data: "2027-01-05",
+    });
+    expect(pago.statusCode, pago.body).toBe(200);
+    await c.adminApi.patch(`/contas-pagar/${v[0]!.id}?aplicar=futuras`, {
+      vencimento: "2027-01-20",
+    });
+    const d = await detalhe(c.adminApi, id);
+    expect(d.vencimentos.map((x) => [x.parcelaNumero, x.vencimento, x.status])).toEqual([
+      [1, "2027-01-20", "pendente"],
+      [2, "2027-02-20", "pendente"],
+      [3, "2027-03-10", "paga"],
+    ]);
+
+    const unico = await criar(c.adminApi, { tipo: "unico", inicio: "2027-02-01" });
+    const u = (await detalhe(c.adminApi, unico)).vencimentos[0]!;
+    await c.adminApi.patch(`/contas-pagar/${u.id}?aplicar=esta`, { vencimento: "2027-02-12" });
+    const du = await detalhe(c.adminApi, unico);
+    expect(du.inicioCiclo).toBe("2027-02-12");
+    expect(du.vencimentos.map((x) => x.vencimento)).toEqual(["2027-02-12"]);
+  });
+
+  it("avulsa repetida: as próximas andam junto, um passo depois da outra", async () => {
+    relogio("2027-01-01");
+    const c = await casal(amb);
+    const r = await c.adminApi.post("/contas-pagar", {
+      descricao: "Escola",
+      valorCentavos: 50000,
+      vencimento: "2027-01-05",
+      parcelas: 3,
+    });
+    expect(r.statusCode, r.body).toBe(201);
+    const p = await c.adminApi.patch(`/contas-pagar/${r.json().id}?aplicar=futuras`, {
+      vencimento: "2027-01-08",
+    });
+    expect(p.statusCode, p.body).toBe(200);
+    const lista = (await c.adminApi.get("/contas-pagar")).json() as V[];
+    expect(lista.map((x) => x.vencimento).sort()).toEqual([
+      "2027-01-08",
+      "2027-02-08",
+      "2027-03-08",
+    ]);
+  });
+});

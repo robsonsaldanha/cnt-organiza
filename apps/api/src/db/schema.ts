@@ -321,8 +321,10 @@ export const compromisso = mysqlTable(
     parcelas: int("parcelas"),
     aoTerminar: mysqlEnum("ao_terminar", AO_TERMINAR).notNull().default("encerrar"),
     ciclo: int("ciclo").notNull().default(1),
-    /** 1º vencimento de todos: âncora das datas. */
+    /** Âncora das datas: data do vencimento número `ancoraNumero` (contado desde o 1º de todos). */
     inicio: date("inicio", { mode: "string" }).notNull(),
+    /** Qual vencimento cai em `inicio` (1 = o primeiro). Muda quando a data é remarcada. */
+    ancoraNumero: int("ancora_numero").notNull().default(1),
     /** Data do cadastro: vencimentos antes dela não são criados. */
     gerarDesde: date("gerar_desde", { mode: "string" }).notNull(),
     inicioCiclo: date("inicio_ciclo", { mode: "string" }).notNull(),
