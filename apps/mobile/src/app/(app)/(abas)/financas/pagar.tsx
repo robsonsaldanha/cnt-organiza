@@ -290,9 +290,10 @@ function FolhaPagar({
       visivel={!!conta}
       aoFechar={aoFechar}
       titulo={conta?.descricao ?? ""}
-      acaoTitulo={ocupado ? "..." : "Pagar"}
-      aoAcao={pagar}
+      acaoTitulo="Editar"
+      aoAcao={aoEditar}
       acaoDesativada={ocupado}
+      rodape={<Botao titulo="Pagar" aoTocar={pagar} carregando={ocupado} desativado={ocupado} />}
     >
       {erro ? <Faixa texto={erro} tom="perigo" /> : null}
       {conta ? (
@@ -330,12 +331,6 @@ function FolhaPagar({
             desativado={ocupado}
           />
         ) : null}
-        <Botao
-          titulo="Editar data ou valor"
-          estilo="simples"
-          aoTocar={aoEditar}
-          desativado={ocupado}
-        />
         <Botao titulo="Descartar" estilo="perigo" aoTocar={descartar} desativado={ocupado} />
       </View>
     </Folha>
