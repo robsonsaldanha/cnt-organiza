@@ -214,6 +214,16 @@ export default function Tarefas() {
       </Grupo>
       <Grupo recuoSeparador={58}>
         <Linha
+          icone="cart"
+          corIcone="#34c759"
+          titulo="Mercado"
+          valor={(() => {
+            const n = (dados ?? []).filter((t) => t.tipo === "mercado").length;
+            return n ? String(n) : undefined;
+          })()}
+          aoTocar={() => router.push("/tarefas/mercado")}
+        />
+        <Linha
           icone="checkmark-done"
           corIcone="#34c759"
           titulo="Concluídas"

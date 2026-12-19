@@ -111,7 +111,7 @@ export type TarefaRelatorio = {
   listaId: string | null;
   etiquetas: string[];
   membroId: string;
-  responsavelId: string | null;
+  responsaveis: string[];
   serieId: string | null;
   repete: boolean;
   prazo: string | null;

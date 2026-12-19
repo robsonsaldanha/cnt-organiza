@@ -46,7 +46,7 @@ export function CapturaRapida({
         hora: lido.hora,
         prioridade: lido.prioridade,
         novasEtiquetas: lido.etiquetas,
-        responsavelId: lido.responsavelId,
+        responsaveis: lido.responsaveis,
       });
       setTexto("");
       vibrar("sucesso");
@@ -64,8 +64,8 @@ export function CapturaRapida({
     if (lido.prioridade !== "nenhuma")
       fichas.push(`!${NOMES_PRIORIDADE[lido.prioridade].toLowerCase()}`);
     for (const e of lido.etiquetas) fichas.push(`#${e}`);
-    if (lido.responsavelId)
-      fichas.push(`@${primeiroNome(membros.find((m) => m.id === lido.responsavelId)?.nome)}`);
+    for (const r of lido.responsaveis)
+      fichas.push(`@${primeiroNome(membros.find((m) => m.id === r)?.nome)}`);
   }
 
   return (

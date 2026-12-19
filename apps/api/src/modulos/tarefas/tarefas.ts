@@ -35,16 +35,58 @@ import {
   type LinhaTarefa,
 } from "./comum.js";
 import { idsEtiquetasAtivas, resolverEtiquetas } from "./etiquetas.js";
-import { PRIORIDADES, STATUS_TAREFA } from "./listas.js";
+import { PRIORIDADES, STATUS_TAREFA, TIPOS_TAREFA } from "./listas.js";
+import {
+  produtoPorNome,
+  produtoUsavel,
+  nomeProduto,
+  quantidadeSchema,
+  unidadeSchema,
+} from "./mercado.js";
 import { proximaData, relatorio, type TarefaRelatorio } from "./regras.js";
 
 type P = { Params: { fid: string } };
 type PI = { Params: { fid: string; id: string } };
 
 const PESO_PRIORIDADE = { alta: 0, media: 1, baixa: 2, nenhuma: 3 } as const;
+const MAX_ITENS = 300;
+
+/**
+ * Responsáveis pedidos: `responsaveis` ou o `responsavelId` dos apps antigos. Sem repetidos;
+ * cada um precisa ser membro da família. `undefined` = não mudou.
+ */
+async function responsaveisPedidos(
+  ctx: Contexto,
+  fid: string,
+  d: { responsaveis?: string[]; responsavelId?: string | null },
+): Promise<string[] | undefined> {
+  const ids =
+    d.responsaveis ??
+    (d.responsavelId !== undefined ? (d.responsavelId ? [d.responsavelId] : []) : undefined);
+  if (!ids) return undefined;
+  const unicos = [...new Set(ids)];
+  for (const id of unicos) await validarMembro(ctx, fid, id);
+  return unicos;
+}
+
+/** Item na criação: texto (checklist) ou, no mercado, produto/nome com quantidade e quem pega. */
+const itemEntrada = z
+  .object({
+    texto: textoTarefa.optional(),
+    produtoId: idSchema.optional(),
+    quantidade: quantidadeSchema.nullable().optional(),
+    unidade: unidadeSchema.nullable().optional(),
+    responsavelId: idSchema.nullable().optional(),
+  })
+  .refine((i) => i.texto || i.produtoId, { message: "Informe o texto ou o produto." });
+type ItemEntrada = z.infer<typeof itemEntrada>;
+
+const listaResponsaveis = z.array(idSchema).max(10);
 
 const corpoNovo = z.object({
   titulo: textoTarefa,
+  tipo: z.enum(TIPOS_TAREFA).default("comum"),
+  responsaveis: listaResponsaveis.optional(),
   notas: notasSchema.nullable().optional(),
   listaId: idSchema.nullable().optional(),
   colunaId: idSchema.nullable().optional(),
@@ -57,11 +99,15 @@ const corpoNovo = z.object({
   repeticao: repeticaoSchema.nullable().optional(),
   lembreteMinutos: z.number().int().min(0).max(10080).nullable().optional(),
   escopo: z.enum(ESCOPOS).default("individual"),
-  itens: z.array(textoTarefa).max(100).default([]),
+  itens: z
+    .array(z.union([textoTarefa, itemEntrada]))
+    .max(MAX_ITENS)
+    .default([]),
 });
 
 const corpoEdicao = z.object({
   titulo: textoTarefa.optional(),
+  responsaveis: listaResponsaveis.optional(),
   notas: notasSchema.nullable().optional(),
   listaId: idSchema.nullable().optional(),
   colunaId: idSchema.nullable().optional(),
@@ -117,6 +163,14 @@ function auditar(
   });
 }
 
+type ExtrasItem = Pick<LinhaItem, "produtoId" | "quantidade" | "unidade" | "responsavelId">;
+const SEM_EXTRAS: ExtrasItem = {
+  produtoId: null,
+  quantidade: null,
+  unidade: null,
+  responsavelId: null,
+};
+
 /** Novo item de checklist (sem gravar). */
 function novoItem(
   acc: AcessoFin,
@@ -124,7 +178,7 @@ function novoItem(
   texto: string,
   ordem: number,
   agora: Date,
-  feito = false,
+  extras: ExtrasItem = SEM_EXTRAS,
 ): LinhaItem {
   const id = novoId();
   return {
@@ -132,14 +186,70 @@ function novoItem(
     familiaId: acc.fid,
     tarefaId,
     textoCifrado: cifrar(acc.chave, texto, em("tarefa_item", id)("texto_cifrado")),
-    feito,
+    feito: false,
     ordem,
+    ...extras,
     criadoEm: agora,
     criadoPor: acc.autor,
     atualizadoEm: agora,
     atualizadoPor: acc.autor,
     excluidoEm: null,
     excluidoPor: null,
+  };
+}
+
+/**
+ * Itens novos a partir do que veio na requisição. No mercado (ou com produto), cada item vira
+ * produto do cadastro (reaproveita o de mesmo nome) e leva unidade padrão e quantidade 1.
+ * Rode dentro da transação da escrita.
+ */
+async function prepararItens(
+  ctx: Contexto,
+  acc: AcessoFin,
+  req: FastifyRequest,
+  tarefaId: string,
+  tipo: LinhaTarefa["tipo"],
+  entradas: (string | ItemEntrada)[],
+  primeiraOrdem: number,
+): Promise<LinhaItem[]> {
+  const agora = ctx.agora();
+  const out: LinhaItem[] = [];
+  for (const [n, bruta] of entradas.entries()) {
+    const e: ItemEntrada = typeof bruta === "string" ? { texto: bruta } : bruta;
+    if (e.responsavelId) await validarMembro(ctx, acc.fid, e.responsavelId);
+    const ordem = primeiraOrdem + n;
+    if (tipo === "mercado" || e.produtoId) {
+      const p = e.produtoId
+        ? await produtoUsavel(ctx, acc.fid, e.produtoId)
+        : await produtoPorNome(ctx, acc, req, e.texto!);
+      out.push(
+        novoItem(acc, tarefaId, nomeProduto(acc.chave, p), ordem, agora, {
+          produtoId: p.id,
+          quantidade: e.quantidade ?? 1,
+          unidade: e.unidade ?? p.unidade,
+          responsavelId: e.responsavelId ?? null,
+        }),
+      );
+    } else
+      out.push(
+        novoItem(acc, tarefaId, e.texto!, ordem, agora, {
+          ...SEM_EXTRAS,
+          quantidade: e.quantidade ?? null,
+          unidade: e.unidade ?? null,
+          responsavelId: e.responsavelId ?? null,
+        }),
+      );
+  }
+  return out;
+}
+
+/** Extras de um item ao copiar (repetição, levar pendentes). */
+function extrasDe(i: LinhaItem): ExtrasItem {
+  return {
+    produtoId: i.produtoId,
+    quantidade: i.quantidade,
+    unidade: i.unidade,
+    responsavelId: i.responsavelId,
   };
 }
 
@@ -182,7 +292,8 @@ async function concluir(
   lista: LinhaLista | undefined,
   status: "concluida" | "pulada",
   colunaAlvo?: string,
-): Promise<{ id: string; proximaId: string | null }> {
+  levarPendentes = false,
+): Promise<{ id: string; proximaId: string | null; levadosPara: string | null }> {
   return emTransacao(ctx, async (ctx) => {
     const agora = ctx.agora();
     const colunaId = lista ? (colunaAlvo ?? (await colunaPara(ctx, lista, null, true))) : null;
@@ -223,7 +334,7 @@ async function concluir(
       };
       const itens = (await itensDe(ctx, [t.id]))
         .sort((a, b) => a.ordem - b.ordem)
-        .map((i, n) => novoItem(acc, id, itemParaApi(acc.chave, i).texto, n, agora));
+        .map((i, n) => novoItem(acc, id, itemParaApi(acc.chave, i).texto, n, agora, extrasDe(i)));
       await ctx.db.insert(tarefa).values(proxima);
       if (itens.length) await ctx.db.insert(tarefaItem).values(itens);
       await ctx.db.update(tarefa).set({ proximaId: id }).where(eq(tarefa.id, t.id));
@@ -242,8 +353,87 @@ async function concluir(
       antes: tarefaParaApi(acc.chave, t, [], lista),
       depois: tarefaParaApi(acc.chave, { ...t, ...campos, proximaId }, [], lista),
     });
-    return { id: t.id, proximaId };
+    // Mercado que se repete já leva todos os itens na próxima.
+    const levadosPara =
+      levarPendentes && t.tipo === "mercado" && !t.repeticao
+        ? await levarPendentesDoMercado(ctx, acc, req, t, lista)
+        : null;
+    return { id: t.id, proximaId, levadosPara };
   });
+}
+
+/**
+ * Copia os itens não pegos de um mercado para o próximo mercado aberto que a pessoa vê (o de
+ * data mais próxima; sem data por último) ou para um mercado novo sem data. Item do mesmo
+ * produto ainda não pego no destino não é repetido. Devolve o id do destino (nulo se nada a levar).
+ */
+async function levarPendentesDoMercado(
+  ctx: Contexto,
+  acc: AcessoFin,
+  req: FastifyRequest,
+  t: LinhaTarefa,
+  lista: LinhaLista | undefined,
+): Promise<string | null> {
+  const pendentes = (await itensDe(ctx, [t.id]))
+    .filter((i) => !i.feito)
+    .sort((a, b) => a.ordem - b.ordem);
+  if (!pendentes.length) return null;
+  const agora = ctx.agora();
+  const outros = (await visiveis(ctx, acc, { status: ["aberta"] }))
+    .filter(({ t: o }) => o.tipo === "mercado" && o.id !== t.id)
+    .sort((a, b) => (a.t.prazo ?? "9999").localeCompare(b.t.prazo ?? "9999"));
+  let destino = outros[0]?.t;
+  if (!destino) {
+    const id = novoId();
+    destino = {
+      ...t,
+      id,
+      tituloCifrado: cifrarTitulo(acc.chave, id, tituloDe(acc.chave, t)),
+      notasCifrado: cifrarNotas(acc.chave, id, notasDe(acc.chave, t)),
+      prazo: null,
+      hora: null,
+      repeticao: null,
+      lembreteMinutos: null,
+      status: "aberta",
+      concluidaEm: null,
+      concluidaPorMembroId: null,
+      colunaId: lista ? await colunaPara(ctx, lista, null) : null,
+      serieId: id,
+      proximaId: null,
+      criadoEm: agora,
+      criadoPor: acc.autor,
+      atualizadoEm: agora,
+      atualizadoPor: acc.autor,
+      excluidoEm: null,
+      excluidoPor: null,
+    };
+    await ctx.db.insert(tarefa).values(destino);
+    await auditar(ctx, acc, req, {
+      acao: "incluir",
+      entidade: "tarefa",
+      id,
+      depois: tarefaParaApi(acc.chave, destino, [], lista),
+    });
+  }
+  const noDestino = await itensDe(ctx, [destino.id]);
+  const jaTem = new Set(noDestino.filter((i) => !i.feito && i.produtoId).map((i) => i.produtoId));
+  let ordem = Math.max(-1, ...noDestino.map((i) => i.ordem)) + 1;
+  const novos = pendentes
+    .filter((i) => !i.produtoId || !jaTem.has(i.produtoId))
+    .map((i) =>
+      novoItem(acc, destino.id, itemParaApi(acc.chave, i).texto, ordem++, agora, extrasDe(i)),
+    );
+  if (novos.length) {
+    await ctx.db.insert(tarefaItem).values(novos);
+    for (const item of novos)
+      await auditar(ctx, acc, req, {
+        acao: "incluir",
+        entidade: "tarefa_item",
+        id: item.id,
+        depois: { tarefaId: destino.id, ...itemParaApi(acc.chave, item) },
+      });
+  }
+  return destino.id;
 }
 
 /** Reabre uma tarefa concluída/pulada e desfaz a repetição que ela criou (se ainda aberta). */
@@ -353,7 +543,7 @@ export function rotasTarefas(app: FastifyInstance, ctx: Contexto) {
           : ["concluida" as const, "pulada" as const];
     let lidas = await visiveis(ctx, acc, { status });
     if (f.listaId) lidas = lidas.filter(({ t }) => t.listaId === f.listaId);
-    if (f.responsavelId) lidas = lidas.filter(({ t }) => t.responsavelId === f.responsavelId);
+    if (f.responsavelId) lidas = lidas.filter(({ t }) => t.responsaveis.includes(f.responsavelId!));
     if (f.etiquetaId) lidas = lidas.filter(({ t }) => t.etiquetas.includes(f.etiquetaId!));
     if (f.prioridade) lidas = lidas.filter(({ t }) => t.prioridade === f.prioridade);
     if (f.q) {
@@ -402,7 +592,7 @@ export function rotasTarefas(app: FastifyInstance, ctx: Contexto) {
         listaId: t.listaId,
         etiquetas: t.etiquetas,
         membroId: t.membroId,
-        responsavelId: t.responsavelId,
+        responsaveis: t.responsaveis,
         serieId: t.serieId,
         repete: !!t.repeticao,
         prazo: t.prazo,
@@ -445,7 +635,7 @@ export function rotasTarefas(app: FastifyInstance, ctx: Contexto) {
           listaId: null,
           etiquetas: [],
           membroId: s.membroId,
-          responsavelId: s.responsavelId,
+          responsaveis: s.responsaveis,
           serieId: s.serieId,
           repete: true,
           prazo: s.prazo,
@@ -468,7 +658,7 @@ export function rotasTarefas(app: FastifyInstance, ctx: Contexto) {
     if (!acc.membroId) throw erros.dadosInvalidos("Informe o membro.");
     conferirPrazo({ prazo: d.prazo ?? null, hora: d.hora ?? null, repeticao: d.repeticao });
     const lista = d.listaId ? await listaUsavel(ctx, acc, d.listaId) : undefined;
-    if (d.responsavelId) await validarMembro(ctx, acc.fid, d.responsavelId);
+    const responsaveis = (await responsaveisPedidos(ctx, acc.fid, d)) ?? [];
     const id = novoId();
     const agora = ctx.agora();
     const resultado = await emTransacao(ctx, async (ctx) => {
@@ -480,7 +670,8 @@ export function rotasTarefas(app: FastifyInstance, ctx: Contexto) {
         escopo: lista ? lista.escopo : d.escopo,
         listaId: lista?.id ?? null,
         colunaId: lista ? await colunaPara(ctx, lista, d.colunaId) : null,
-        responsavelId: d.responsavelId ?? null,
+        responsaveis,
+        tipo: d.tipo,
         tituloCifrado: cifrarTitulo(acc.chave, id, d.titulo),
         notasCifrado: cifrarNotas(acc.chave, id, d.notas),
         prazo: d.prazo ?? null,
@@ -502,7 +693,7 @@ export function rotasTarefas(app: FastifyInstance, ctx: Contexto) {
         excluidoEm: null,
         excluidoPor: null,
       };
-      const itens = d.itens.map((texto, i) => novoItem(acc, id, texto, i, agora));
+      const itens = await prepararItens(ctx, acc, req, id, d.tipo, d.itens, 0);
       await ctx.db.insert(tarefa).values(linha);
       if (itens.length) await ctx.db.insert(tarefaItem).values(itens);
       await auditar(ctx, acc, req, {
@@ -531,7 +722,7 @@ export function rotasTarefas(app: FastifyInstance, ctx: Contexto) {
     const d = corpoEdicao.parse(req.body);
     const { t, lista } = await tarefaDaRota(ctx, acc, req.params.id);
     if (!podeEditarTarefa(acc, t, lista)) throw erros.proibido();
-    if (d.responsavelId) await validarMembro(ctx, acc.fid, d.responsavelId);
+    const responsaveis = await responsaveisPedidos(ctx, acc.fid, d);
     const mudaLista = d.listaId !== undefined && d.listaId !== t.listaId;
     const novaLista = mudaLista
       ? d.listaId
@@ -567,7 +758,7 @@ export function rotasTarefas(app: FastifyInstance, ctx: Contexto) {
         ...(novaLista && { escopo: novaLista.escopo }),
         ...(!novaLista && d.escopo !== undefined && { escopo: d.escopo }),
         colunaId,
-        ...(d.responsavelId !== undefined && { responsavelId: d.responsavelId }),
+        ...(responsaveis !== undefined && { responsaveis }),
         prazo,
         hora,
         ...(d.prioridade !== undefined && { prioridade: d.prioridade }),
@@ -608,11 +799,13 @@ export function rotasTarefas(app: FastifyInstance, ctx: Contexto) {
   app.post<PI>(`${base}/:id/concluir`, { preHandler: guarda(ctx) }, async (req) => {
     const acc = await acessoFinancas(ctx, req, req.params.fid);
     const { t, lista } = await tarefaDaRota(ctx, acc, req.params.id);
+    const d = z.object({ levarPendentes: z.boolean().default(false) }).parse(req.body ?? {});
     if (t.status !== "aberta") throw erros.conflito("Esta tarefa já foi concluída.");
-    const r = await concluir(ctx, acc, req, t, lista, "concluida");
+    const r = await concluir(ctx, acc, req, t, lista, "concluida", undefined, d.levarPendentes);
     return {
       tarefa: await lerUma(ctx, acc, r.id),
       proxima: r.proximaId ? await lerUma(ctx, acc, r.proximaId) : null,
+      levadosPara: r.levadosPara,
     };
   });
 
@@ -678,26 +871,29 @@ export function rotasTarefas(app: FastifyInstance, ctx: Contexto) {
 
   app.post<PI>(`${base}/:id/itens`, { preHandler: guarda(ctx) }, async (req, reply) => {
     const acc = await acessoFinancas(ctx, req, req.params.fid);
-    const { texto } = z.object({ texto: textoTarefa }).parse(req.body);
+    const entrada = itemEntrada.parse(req.body);
     const { t, lista } = await tarefaDaRota(ctx, acc, req.params.id);
     if (!podeEditarTarefa(acc, t, lista)) throw erros.proibido();
     const atuais = await itensDe(ctx, [t.id]);
-    if (atuais.length >= 100) throw erros.dadosInvalidos("No máximo 100 itens.");
-    const item = novoItem(
-      acc,
-      t.id,
-      texto,
-      Math.max(-1, ...atuais.map((i) => i.ordem)) + 1,
-      ctx.agora(),
-    );
-    await emTransacao(ctx, async (ctx) => {
-      await ctx.db.insert(tarefaItem).values(item);
+    if (atuais.length >= MAX_ITENS) throw erros.dadosInvalidos(`No máximo ${MAX_ITENS} itens.`);
+    const item = await emTransacao(ctx, async (ctx) => {
+      const [item] = await prepararItens(
+        ctx,
+        acc,
+        req,
+        t.id,
+        t.tipo,
+        [entrada],
+        Math.max(-1, ...atuais.map((i) => i.ordem)) + 1,
+      );
+      await ctx.db.insert(tarefaItem).values(item!);
       await auditar(ctx, acc, req, {
         acao: "incluir",
         entidade: "tarefa_item",
-        id: item.id,
-        depois: { tarefaId: t.id, ...itemParaApi(acc.chave, item) },
+        id: item!.id,
+        depois: { tarefaId: t.id, ...itemParaApi(acc.chave, item!) },
       });
+      return item!;
     });
     return reply.status(201).send(itemParaApi(acc.chave, item));
   });
@@ -716,7 +912,7 @@ export function rotasTarefas(app: FastifyInstance, ctx: Contexto) {
     return { i, t, lista };
   }
 
-  /** Marcar/desmarcar: quem vê a tarefa. Mudar texto ou ordem: quem pode editar. */
+  /** Marcar/desmarcar: quem vê a tarefa. O resto (texto, ordem, quantidade, quem pega): quem pode editar. */
   app.patch<PI>(baseItem, { preHandler: guarda(ctx) }, async (req) => {
     const acc = await acessoFinancas(ctx, req, req.params.fid);
     const d = z
@@ -724,17 +920,24 @@ export function rotasTarefas(app: FastifyInstance, ctx: Contexto) {
         texto: textoTarefa.optional(),
         feito: z.boolean().optional(),
         ordem: z.number().int().min(0).max(1000).optional(),
+        quantidade: quantidadeSchema.nullable().optional(),
+        unidade: unidadeSchema.nullable().optional(),
+        responsavelId: idSchema.nullable().optional(),
       })
       .parse(req.body);
     const { i, t, lista } = await itemDaRota(acc, req.params.id);
-    if ((d.texto !== undefined || d.ordem !== undefined) && !podeEditarTarefa(acc, t, lista))
-      throw erros.proibido();
+    const soMarca = Object.keys(d).every((k) => k === "feito");
+    if (!soMarca && !podeEditarTarefa(acc, t, lista)) throw erros.proibido();
+    if (d.responsavelId) await validarMembro(ctx, acc.fid, d.responsavelId);
     const campos = {
       ...(d.texto !== undefined && {
         textoCifrado: cifrar(acc.chave, d.texto, em("tarefa_item", i.id)("texto_cifrado")),
       }),
       ...(d.feito !== undefined && { feito: d.feito }),
       ...(d.ordem !== undefined && { ordem: d.ordem }),
+      ...(d.quantidade !== undefined && { quantidade: d.quantidade }),
+      ...(d.unidade !== undefined && { unidade: d.unidade }),
+      ...(d.responsavelId !== undefined && { responsavelId: d.responsavelId }),
       atualizadoEm: ctx.agora(),
       atualizadoPor: acc.autor,
     };

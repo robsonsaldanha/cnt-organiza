@@ -1,5 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Texto, useTema } from "@organiza/ui";
+import { router } from "expo-router";
 import type { ComponentProps } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { Etiqueta, Lista, Membro, Tarefa } from "../../lib/tarefas";
@@ -74,9 +75,10 @@ export function LinhaTarefa({
   const nomesEtiquetas = t.etiquetas
     .map((id) => etiquetas.find((e) => e.id === id)?.nome)
     .filter(Boolean);
-  const responsavel = t.responsavelId
-    ? primeiroNome(membros.find((m) => m.id === t.responsavelId)?.nome)
-    : "";
+  const responsavel = t.responsaveis
+    .map((r) => primeiroNome(membros.find((m) => m.id === r)?.nome))
+    .filter(Boolean)
+    .join(", ");
   const meta: { icone?: ComponentProps<typeof Ionicons>["name"]; texto: string; cor?: string }[] =
     [];
   if (t.prazo)
@@ -88,14 +90,26 @@ export function LinhaTarefa({
   if (t.repeticao) meta.push({ icone: "repeat", texto: "" });
   if (t.lembreteMinutos !== null && !feita) meta.push({ icone: "alarm-outline", texto: "" });
   if (t.itens.length)
-    meta.push({ icone: "checkbox-outline", texto: `${feitos}/${t.itens.length}` });
-  if (responsavel) meta.push({ icone: "person-outline", texto: responsavel });
+    meta.push({
+      icone: t.tipo === "mercado" ? "cart-outline" : "checkbox-outline",
+      texto: `${feitos}/${t.itens.length}`,
+    });
+  if (responsavel)
+    meta.push({
+      icone: t.responsaveis.length > 1 ? "people-outline" : "person-outline",
+      texto: responsavel,
+    });
   if (lista) meta.push({ icone: "list-outline", texto: lista.nome });
   for (const n of nomesEtiquetas) meta.push({ texto: `#${n}` });
 
   return (
     <Pressable
-      onPress={() => aoAbrir(t)}
+      onPress={() =>
+        // Mercado abre a tela da compra (itens por categoria, quem pega).
+        t.tipo === "mercado"
+          ? router.push({ pathname: "/tarefas/compra", params: { id: t.id } })
+          : aoAbrir(t)
+      }
       onLongPress={aoSegurar ? () => aoSegurar(t) : undefined}
       accessibilityRole="button"
       accessibilityLabel={t.titulo}

@@ -1,7 +1,13 @@
-import type { BaseRepeticao, Prioridade, TipoRepeticao } from "@organiza/shared/src/tarefas";
+import type {
+  BaseRepeticao,
+  Prioridade,
+  TipoRepeticao,
+  TipoTarefa,
+  UnidadeMercado,
+} from "@organiza/shared/src/tarefas";
 import { api } from "./api";
 
-export type { Prioridade };
+export type { Prioridade, TipoTarefa, UnidadeMercado };
 
 export type Repeticao = {
   tipo: TipoRepeticao;
@@ -13,7 +19,26 @@ export type Repeticao = {
   base: BaseRepeticao;
 };
 
-export type Item = { id: string; texto: string; feito: boolean; ordem: number };
+export type Item = {
+  id: string;
+  texto: string;
+  feito: boolean;
+  ordem: number;
+  /** Mercado: produto do cadastro, quantidade, unidade e quem pega. */
+  produtoId: string | null;
+  quantidade: number | null;
+  unidade: UnidadeMercado | null;
+  responsavelId: string | null;
+};
+
+/** Item na criação: texto (checklist) ou, no mercado, com quantidade e quem pega. */
+export type ItemNovo = {
+  texto?: string;
+  produtoId?: string;
+  quantidade?: number | null;
+  unidade?: UnidadeMercado | null;
+  responsavelId?: string | null;
+};
 
 export type Tarefa = {
   id: string;
@@ -23,7 +48,8 @@ export type Tarefa = {
   escopo: "familia" | "individual";
   listaId: string | null;
   colunaId: string | null;
-  responsavelId: string | null;
+  tipo: TipoTarefa;
+  responsaveis: string[];
   prazo: string | null;
   hora: string | null;
   prioridade: Prioridade;
@@ -87,7 +113,8 @@ export type DadosTarefa = Partial<{
   notas: string | null;
   listaId: string | null;
   colunaId: string | null;
-  responsavelId: string | null;
+  tipo: TipoTarefa;
+  responsaveis: string[];
   prazo: string | null;
   hora: string | null;
   prioridade: Prioridade;
@@ -96,7 +123,7 @@ export type DadosTarefa = Partial<{
   repeticao: Repeticao | null;
   lembreteMinutos: number | null;
   escopo: "familia" | "individual";
-  itens: string[];
+  itens: (string | ItemNovo)[];
 }>;
 
 const base = (fid: string) => `/api/familias/${fid}/tarefas`;
@@ -125,17 +152,27 @@ export const tarefas = {
   editar: (fid: string, id: string, d: DadosTarefa) =>
     api<Tarefa>(`${base(fid)}/${id}`, { metodo: "PATCH", corpo: d }),
   excluir: (fid: string, id: string) => api<void>(`${base(fid)}/${id}`, { metodo: "DELETE" }),
-  concluir: (fid: string, id: string) =>
-    api<{ tarefa: Tarefa; proxima: Tarefa | null }>(`${base(fid)}/${id}/concluir`, { corpo: {} }),
+  concluir: (fid: string, id: string, levarPendentes = false) =>
+    api<{ tarefa: Tarefa; proxima: Tarefa | null; levadosPara: string | null }>(
+      `${base(fid)}/${id}/concluir`,
+      { corpo: { levarPendentes } },
+    ),
   pular: (fid: string, id: string) =>
     api<{ tarefa: Tarefa; proxima: Tarefa | null }>(`${base(fid)}/${id}/pular`, { corpo: {} }),
   reabrir: (fid: string, id: string) => api<Tarefa>(`${base(fid)}/${id}/reabrir`, { corpo: {} }),
   mover: (fid: string, id: string, colunaId: string) =>
     api<Tarefa>(`${base(fid)}/${id}/mover`, { corpo: { colunaId } }),
-  novoItem: (fid: string, id: string, texto: string) =>
-    api<Item>(`${base(fid)}/${id}/itens`, { corpo: { texto } }),
-  editarItem: (fid: string, id: string, d: Partial<Pick<Item, "texto" | "feito" | "ordem">>) =>
-    api<Item>(`${base(fid)}/itens/${id}`, { metodo: "PATCH", corpo: d }),
+  novoItem: (fid: string, id: string, item: string | ItemNovo) =>
+    api<Item>(`${base(fid)}/${id}/itens`, {
+      corpo: typeof item === "string" ? { texto: item } : item,
+    }),
+  editarItem: (
+    fid: string,
+    id: string,
+    d: Partial<
+      Pick<Item, "texto" | "feito" | "ordem" | "quantidade" | "unidade" | "responsavelId">
+    >,
+  ) => api<Item>(`${base(fid)}/itens/${id}`, { metodo: "PATCH", corpo: d }),
   excluirItem: (fid: string, id: string) =>
     api<void>(`${base(fid)}/itens/${id}`, { metodo: "DELETE" }),
   relatorio: (fid: string, semanas = 8) =>
@@ -170,4 +207,56 @@ export const tarefas = {
     api<void>(`${base(fid)}/etiquetas/${id}`, { metodo: "DELETE" }),
 
   membros: (fid: string) => api<Membro[]>(`/api/familias/${fid}/membros`),
+};
+
+// ---------------------------------------------------------------- mercado (cadastro)
+
+export type CategoriaMercado = { id: string; nome: string; ordem: number };
+export type Produto = {
+  id: string;
+  nome: string;
+  categoriaId: string | null;
+  unidade: UnidadeMercado;
+};
+export type ItemListaSalva = {
+  id?: string;
+  produtoId: string;
+  quantidade: number;
+  unidade: UnidadeMercado;
+};
+export type ListaSalva = { id: string; nome: string; itens: ItemListaSalva[] };
+export type CadastroMercado = {
+  categorias: CategoriaMercado[];
+  produtos: Produto[];
+  listas: ListaSalva[];
+};
+
+const baseMercado = (fid: string) => `/api/familias/${fid}/mercado`;
+
+export const mercado = {
+  cadastro: (fid: string) => api<CadastroMercado>(baseMercado(fid)),
+  criarCategoria: (fid: string, nome: string) =>
+    api<CategoriaMercado>(`${baseMercado(fid)}/categorias`, { corpo: { nome } }),
+  editarCategoria: (
+    fid: string,
+    id: string,
+    d: Partial<Pick<CategoriaMercado, "nome" | "ordem">>,
+  ) => api<CategoriaMercado>(`${baseMercado(fid)}/categorias/${id}`, { metodo: "PATCH", corpo: d }),
+  excluirCategoria: (fid: string, id: string) =>
+    api<void>(`${baseMercado(fid)}/categorias/${id}`, { metodo: "DELETE" }),
+  criarProduto: (fid: string, d: Pick<Produto, "nome"> & Partial<Omit<Produto, "id" | "nome">>) =>
+    api<Produto>(`${baseMercado(fid)}/produtos`, { corpo: d }),
+  editarProduto: (fid: string, id: string, d: Partial<Omit<Produto, "id">>) =>
+    api<Produto>(`${baseMercado(fid)}/produtos/${id}`, { metodo: "PATCH", corpo: d }),
+  excluirProduto: (fid: string, id: string) =>
+    api<void>(`${baseMercado(fid)}/produtos/${id}`, { metodo: "DELETE" }),
+  criarLista: (fid: string, d: { nome: string; itens: Omit<ItemListaSalva, "id">[] }) =>
+    api<ListaSalva>(`${baseMercado(fid)}/listas`, { corpo: d }),
+  editarLista: (
+    fid: string,
+    id: string,
+    d: Partial<{ nome: string; itens: Omit<ItemListaSalva, "id">[] }>,
+  ) => api<ListaSalva>(`${baseMercado(fid)}/listas/${id}`, { metodo: "PATCH", corpo: d }),
+  excluirLista: (fid: string, id: string) =>
+    api<void>(`${baseMercado(fid)}/listas/${id}`, { metodo: "DELETE" }),
 };

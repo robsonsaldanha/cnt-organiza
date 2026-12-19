@@ -18,9 +18,9 @@ function diaDaSemana(data: string): number {
   return new Date(`${data}T00:00:00Z`).getUTCDay();
 }
 
-/** Tarefa "minha" para Hoje/7 dias/lembretes: sou o responsável, ou ninguém é. */
+/** Tarefa "minha" para Hoje/7 dias/lembretes: sou um dos responsáveis, ou ninguém é. */
 export function eMinha(t: Tarefa, membroId: string | undefined): boolean {
-  return !t.responsavelId || t.responsavelId === membroId;
+  return t.responsaveis.length === 0 || (!!membroId && t.responsaveis.includes(membroId));
 }
 
 /** Hoje: atrasadas e de hoje. */

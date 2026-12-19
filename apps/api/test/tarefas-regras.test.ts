@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { proximaData, relatorio, type Repeticao } from "../src/modulos/tarefas/regras.js";
+import { categoriaSugerida } from "../src/modulos/tarefas/mercado.js";
 
 const r = (x: Partial<Repeticao> & Pick<Repeticao, "tipo">): Repeticao => ({
   aCada: 1,
@@ -80,7 +81,7 @@ describe("relatorio", () => {
     titulo: "x",
     listaId: null as string | null,
     etiquetas: [] as string[],
-    responsavelId: null as string | null,
+    responsaveis: [] as string[],
     membroId: "m1",
     serieId: null as string | null,
     repete: false,
@@ -181,5 +182,20 @@ describe("relatorio", () => {
       4,
     );
     expect(rel.sequencias).toEqual([{ serieId: "S", titulo: "Remédio", atual: 2, melhor: 3 }]);
+  });
+});
+
+describe("mercado: categoria pelo nome", () => {
+  it("acha pela palavra do começo, sem acento, a mais longa primeiro", () => {
+    expect(categoriaSugerida("Leite integral")).toBe("Laticínios");
+    expect(categoriaSugerida("leite condensado")).toBe("Laticínios");
+    expect(categoriaSugerida("Água sanitária")).toBe("Limpeza");
+    expect(categoriaSugerida("água com gás")).toBe("Bebidas");
+    expect(categoriaSugerida("Pão francês")).toBe("Padaria");
+    expect(categoriaSugerida("Bananas")).toBe("Hortifrúti");
+    expect(categoriaSugerida("Salsicha")).toBe("Açougue");
+    expect(categoriaSugerida("Sal grosso")).toBe("Mercearia");
+    expect(categoriaSugerida("Chocolate")).toBe("Mercearia");
+    expect(categoriaSugerida("Pilha AA")).toBeNull();
   });
 });

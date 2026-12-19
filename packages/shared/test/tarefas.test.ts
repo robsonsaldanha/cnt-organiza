@@ -24,7 +24,7 @@ describe("captura rápida", () => {
       hora: "09:00",
       prioridade: "alta",
       etiquetas: ["casa"],
-      responsavelId: "m-samila",
+      responsaveis: ["m-samila"],
     });
   });
 
@@ -35,7 +35,7 @@ describe("captura rápida", () => {
       hora: null,
       prioridade: "nenhuma",
       etiquetas: [],
-      responsavelId: null,
+      responsaveis: [],
     });
   });
 
@@ -98,9 +98,10 @@ describe("captura rápida", () => {
   });
 
   it("@nome pelo primeiro nome, sem acento e sem maiúscula; desconhecido fica no título", () => {
-    expect(ler("x @robson").responsavelId).toBe("m-robson");
-    expect(ler("x @SAMILA").responsavelId).toBe("m-samila");
-    expect(ler("x @joão")).toMatchObject({ titulo: "x @joão", responsavelId: null });
+    expect(ler("x @robson").responsaveis).toEqual(["m-robson"]);
+    expect(ler("x @SAMILA").responsaveis).toEqual(["m-samila"]);
+    expect(ler("x @robson @samila @robson").responsaveis).toEqual(["m-robson", "m-samila"]);
+    expect(ler("x @joão")).toMatchObject({ titulo: "x @joão", responsaveis: [] });
   });
 
   it("não deixa o título vazio", () => {
