@@ -29,7 +29,7 @@ Tokens portados (nomes mantidos, sem o prefixo `--cnt-`):
 | `Campo` | Campo com rótulo, ajuda e erro |
 | `Interruptor` | Toggle iOS (verde) |
 | `Selo` | Selo de status por tom |
-| `Folha` | Bottom sheet com alça, "Cancelar" e ação; na web vira painel centralizado. Sobe acima do teclado e continua rolável (`useTeclado`) |
+| `Folha` | Bottom sheet com alça, "Cancelar" e ação; na web vira painel centralizado. Sobe acima do teclado e continua rolável (`useTeclado`). `rodape`: ação principal fixa embaixo (ex.: "Pagar"); no topo à direita fica "Editar" ou "Salvar" |
 | `Segmentos` | Controle segmentado |
 | `Carregando`, `Vazio`, `Faixa` | Estados de carregamento, vazio e faixa de aviso (info/alerta/perigo/sucesso) |
 | `Texto` | Escala tipográfica iOS (`titulo1`, `destaque`, `corpo`, `nota`...) |

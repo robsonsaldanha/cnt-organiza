@@ -17,6 +17,7 @@ export function Folha({
   acaoTitulo,
   aoAcao,
   acaoDesativada,
+  rodape,
   children,
 }: {
   visivel: boolean;
@@ -25,6 +26,8 @@ export function Folha({
   acaoTitulo?: string;
   aoAcao?: () => void;
   acaoDesativada?: boolean;
+  /** Ação principal fixa embaixo (ex.: botão "Pagar"), sempre visível. */
+  rodape?: ReactNode;
   children: ReactNode;
 }) {
   const { cor } = useTema();
@@ -85,6 +88,7 @@ export function Folha({
           >
             {children}
           </ScrollView>
+          {rodape ? <View style={estilos.rodape}>{rodape}</View> : null}
         </View>
       </View>
     </Modal>
@@ -111,4 +115,5 @@ const estilos = StyleSheet.create({
     gap: espaco[3],
   },
   titulo: { flex: 1, textAlign: "center" },
+  rodape: { paddingHorizontal: espaco[4], paddingTop: espaco[2], paddingBottom: espaco[3] },
 });
