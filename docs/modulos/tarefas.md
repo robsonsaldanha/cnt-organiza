@@ -1,13 +1,13 @@
 # Tarefas
 
-Rotinas da casa, o que surge do nada e projetos com etapas. Critério: **anotar em 2 segundos** e **não esquecer**. Desenho: [spec](../superpowers/specs/2026-12-16-tarefas-design.md) · plano: [plano](../superpowers/plans/2026-12-17-tarefas.md).
+Rotinas da casa, o que surge do nada e projetos com etapas. Critério: **anotar em 2 segundos** e **não esquecer**. Desenho: [spec](../superpowers/specs/2026-12-16-tarefas-design.md) · plano: [plano](../superpowers/plans/2026-12-17-tarefas.md). Vários responsáveis e Mercado: [spec](../superpowers/specs/2026-12-19-tarefas-mercado-design.md) · [plano](../superpowers/plans/2026-12-19-tarefas-mercado.md).
 
 ## Conceitos
 
 - **Lista:** da **família** (todos veem) ou **individual** (dono + quem o vê, regra "A vê B" de [PERMISSOES](../PERMISSOES.md)). Tem nome (cifrado), cor, ícone e **visão**: lista (agrupada por prazo) ou **kanban**.
 - **Colunas do kanban:** cada lista nasce com **A fazer · Fazendo · Feito**. "Feito" é marcada como **concluída**: mover uma tarefa para ela conclui; tirar de lá reabre. Dá para renomear, criar (entra antes da primeira concluída), reordenar e excluir colunas; a lista precisa de ao menos uma coluna aberta. Excluir coluna leva as tarefas para a primeira aberta.
 - **Caixa de entrada:** tarefa sem lista. Nela vale o escopo da própria tarefa (padrão: individual).
-- **Tarefa:** título e notas (cifrados), lista e coluna, **responsável** (membro), prazo (data) e hora opcionais, **prioridade** (nenhuma/baixa/média/alta), **etiquetas**, **checklist** (itens cifrados), **repetição**, **lembrete**. Status: aberta, concluída ou pulada.
+- **Tarefa:** título e notas (cifrados), lista e coluna, **responsáveis** (um ou mais membros; **um conclui para todos**), prazo (data) e hora opcionais, **prioridade** (nenhuma/baixa/média/alta), **etiquetas**, **checklist** (itens cifrados), **repetição**, **lembrete**. Status: aberta, concluída ou pulada.
 - **Etiqueta:** da família, nome cifrado (`#casa`). Mesmo nome sem diferença de maiúscula/acento = mesma etiqueta. Etiqueta excluída some das tarefas na leitura.
 - **Repetição:** diária, semanal (dias da semana), mensal (dia X, ou "1ª/2ª/3ª/4ª/última sexta") ou anual, **a cada N**; contada **pela data prevista** (lixo toda terça) ou **a partir da conclusão** (regar 3 dias depois). Precisa de data.
   - Concluir (ou **pular esta vez**) uma repetida cria a **próxima** da mesma **série** (`serie_id`), com o checklist zerado, e guarda o vínculo (`proxima_id`).
@@ -31,15 +31,15 @@ Uma linha em português, em qualquer tela de Tarefas: `pagar luz amanhã 9h #cas
 | `9h`, `9:30`, `14h30` (com ou sem `às`) | hora; só hora → hoje |
 | `#etiqueta` | etiqueta (cria se não existir) |
 | `!alta`, `!media`/`!média`, `!baixa` | prioridade |
-| `@nome` | responsável, pelo primeiro nome do membro (sem acento/maiúscula) |
+| `@nome` | responsável, pelo primeiro nome do membro (sem acento/maiúscula); vários `@` = vários responsáveis |
 
 Palavras de ligação logo antes da data/hora (`na`, `no`, `em`, `às`, `até`, `pra`…) somem junto. O que não entende fica no título (`ter paciência` não vira terça; `@joão` sem membro fica no título). Sem nada além do título, a tarefa cai na **caixa de entrada**; na tela "Hoje", a tarefa sem data ganha a data de hoje.
 
 ## Visibilidade e permissões
 
-- **Quem vê:** o responsável sempre; tarefa em lista segue a lista; na caixa de entrada segue o escopo da tarefa. O dev vê tudo (auditado).
+- **Quem vê:** os responsáveis sempre; tarefa em lista segue a lista; na caixa de entrada segue o escopo da tarefa. O dev vê tudo (auditado).
 - **Criar:** qualquer membro, inclusive dependente.
-- **Editar/excluir tarefa e itens do checklist:** quem criou, o responsável, o dono da lista, admin ou dev.
+- **Editar/excluir tarefa e itens do checklist** (no mercado também quantidade, unidade e quem pega): quem criou, um dos responsáveis, o dono da lista, admin ou dev.
 - **Concluir, pular, reabrir, mover no kanban e marcar item do checklist:** quem vê a tarefa.
 - **Lista e colunas:** editar/excluir é do dono da lista, admin ou dev. Excluir a lista exclui (lógico) as tarefas dela.
 - **Etiquetas:** qualquer membro cria; editar/excluir é de quem criou, admin ou dev.
@@ -53,9 +53,29 @@ Palavras de ligação logo antes da data/hora (`na`, `no`, `em`, `às`, `até`, 
 - **Concluídas:** por dia, mais recentes primeiro (até 300); a bolinha reabre.
 - **Relatórios:** últimas 4/8/12/26 semanas: concluídas por semana (segunda a domingo), por pessoa (quem concluiu), no prazo × atrasadas, por lista e por etiqueta (feitas × abertas), sequências das rotinas e as paradas há mais tempo (abertas sem mudança há 7 dias ou mais).
 
+## Mercado
+
+Tarefa de `tipo = mercado`. Entrada: aba Tarefas → **Mercado** (compras abertas, **Novo mercado**, cadastro). Tocar num mercado em qualquer lista abre a tela da compra.
+
+- **Novo mercado:** nome, data, **quem vai** (responsáveis) e "começar com" uma lista salva (ou vazia). Fica da família.
+- **Item:** produto do cadastro, **quantidade** (− / + ou digitada; passo 0,5 em kg/L, 100 em g/ml, 1 no resto), **unidade** (un, kg, g, L, ml, pct, cx, dz) e **quem pega** (um membro ou qualquer um).
+- **Tela da compra:** itens por categoria (na ordem das categorias), filtros **Todos / Só os meus / Faltam**, toque na bolinha marca como pego, toque no item abre quantidade/unidade/quem pega/tirar. "Adicionar item" digitado cria o produto no cadastro se ainda não existe.
+- **Dividir por categoria** (com 2+ pessoas): cada categoria fica com uma pessoa só, equilibrando o número de itens (função pura `dividirPorCategoria` em `apps/mobile/src/lib/mercadoRegras.ts`).
+- **Escolher do cadastro:** busca, itens por categoria com − / +, "Cadastrar «nome»" e "Somar uma lista salva" (fica a maior quantidade). Zero tira o item.
+- **Concluir:** se sobrou item não pego, pergunta se **leva para o próximo mercado** aberto (o de data mais próxima; sem data por último) ou para um novo sem data. Produto já pendente no destino não repete. O mercado concluído guarda o que foi planejado. Mercado que se repete não leva (a próxima já vem com todos os itens).
+- **Salvar como lista:** os itens e quantidades viram uma lista salva.
+
+**Cadastro (da família inteira):** qualquer membro cria, edita e exclui (lógico, auditado).
+
+- **Categorias:** na primeira leitura, a família ganha Hortifrúti, Açougue, Padaria, Laticínios, Mercearia, Bebidas, Limpeza, Higiene e Outros. Dá para renomear, criar, excluir e mudar a ordem (setas). Categoria excluída deixa seus itens "Sem categoria".
+- **Itens (produtos):** nome (cifrado; mesmo nome sem diferença de maiúscula/acento = mesmo item), categoria e unidade padrão. Item novo digitado cai na categoria **sugerida pelo nome** (`categoriaSugerida` em `apps/api/src/modulos/tarefas/mercado.ts`: "leite" → Laticínios, "água sanitária" → Limpeza) ou em Outros. Excluir tira das listas salvas; mercados já montados não mudam.
+- **Listas salvas:** nome e itens com quantidade. Editar troca todos os itens de uma vez.
+
+Fora por agora: preço, total e ligação com Finanças.
+
 ## Lembretes no celular
 
-`apps/mobile/src/lib/lembretes.ts` (`agendarLembretes("tarefas", …)`) agenda notificações locais (expo-notifications) das tarefas **abertas, com lembrete, que são suas ou sem responsável**. Reagenda ao abrir o app (área logada) e depois de qualquer mudança em tarefas. Só os próximos 50. Sem lembrete nenhum, só limpa e não pede permissão. Na web não faz nada.
+`apps/mobile/src/lib/lembretes.ts` (`agendarLembretes("tarefas", …)`) agenda notificações locais (expo-notifications) das tarefas **abertas, com lembrete, em que você é um dos responsáveis ou que não têm responsável**. Reagenda ao abrir o app (área logada) e depois de qualquer mudança em tarefas. Só os próximos 50. Sem lembrete nenhum, só limpa e não pede permissão. Na web não faz nada.
 
 ## API
 
@@ -63,19 +83,23 @@ Prefixo `/api/familias/:fid/tarefas`. Zod em todas as rotas; toda escrita audita
 
 | Rota | Faz |
 |---|---|
-| `GET /` | Tarefas que a pessoa vê. `status=aberta` (padrão) \| `concluida` (inclui puladas) \| `todas`; filtros `q`, `listaId`, `responsavelId`, `etiquetaId`, `prioridade`, `limite` |
-| `POST /` | Cria. Aceita `etiquetas` (ids) e `novasEtiquetas` (nomes), `itens` (checklist), `repeticao`, `lembreteMinutos`, `escopo` (só caixa de entrada) |
+| `GET /` | Tarefas que a pessoa vê. `status=aberta` (padrão) \| `concluida` (inclui puladas) \| `todas`; filtros `q`, `listaId`, `responsavelId` (está entre os responsáveis), `etiquetaId`, `prioridade`, `limite` |
+| `POST /` | Cria. Aceita `tipo` (`comum`/`mercado`), `responsaveis` (ids; `responsavelId` dos apps antigos também vale), `etiquetas` (ids) e `novasEtiquetas` (nomes), `itens` (texto ou `{ texto \| produtoId, quantidade, unidade, responsavelId }`), `repeticao`, `lembreteMinutos`, `escopo` (só caixa de entrada). A resposta traz `responsaveis` e `responsavelId` (o primeiro) |
 | `GET /:id` | Detalhe + `historico` e `sequencia` (rotinas) |
 | `PATCH /:id`, `DELETE /:id` | Edita / exclui (lógico). Mudar de lista põe na primeira coluna aberta da nova |
-| `POST /:id/concluir`, `/pular`, `/reabrir` | Devolvem `{ tarefa, proxima }` (concluir/pular) ou a tarefa. Concluir duas vezes → 409 (condicional ao status; duas pessoas ao mesmo tempo geram uma próxima só) |
+| `POST /:id/concluir`, `/pular`, `/reabrir` | Concluir aceita `{ levarPendentes }` (mercado). Devolvem `{ tarefa, proxima, levadosPara }` (concluir/pular) ou a tarefa. Concluir duas vezes → 409 (condicional ao status; duas pessoas ao mesmo tempo geram uma próxima só) |
 | `POST /:id/mover` | `{ colunaId }` no kanban; coluna concluída conclui, sair dela reabre |
-| `POST /:id/itens`, `PATCH/DELETE /itens/:id` | Checklist |
+| `POST /:id/itens`, `PATCH/DELETE /itens/:id` | Checklist (mesmo formato de item do `POST /`). `PATCH` só com `feito`: quem vê; o resto: quem edita |
 | `GET /relatorio?semanas=8` | Relatório (função pura `relatorio` em `modulos/tarefas/regras.ts`) |
 | `GET/POST /listas`, `PATCH/DELETE /listas/:id` | Listas (com colunas e contagem de abertas) |
 | `POST /listas/:id/colunas`, `PATCH/DELETE /colunas/:id` | Colunas do kanban |
 | `GET/POST /etiquetas`, `PATCH/DELETE /etiquetas/:id` | Etiquetas |
+| `GET /api/familias/:fid/mercado` | Cadastro inteiro: `{ categorias, produtos, listas }` (cria as categorias padrão na primeira vez) |
+| `POST /mercado/categorias`, `PATCH/DELETE /mercado/categorias/:id` | Categorias (`nome`, `ordem`) |
+| `POST /mercado/produtos`, `PATCH/DELETE /mercado/produtos/:id` | Itens (`nome`, `categoriaId`, `unidade`). Criar com nome existente devolve o existente; renomear para um nome que já existe → 409 |
+| `POST /mercado/listas`, `PATCH/DELETE /mercado/listas/:id` | Listas salvas (`nome`, `itens: [{ produtoId, quantidade, unidade }]`) |
 
-Código: `apps/api/src/modulos/tarefas/` (`regras.ts` puro e testado; `listas.ts` é cópia das listas fixas de `packages/shared/src/tarefas.ts`, conferida por teste). App: `apps/mobile/src/lib/tarefas.ts`, `tarefasRegras.ts` (visões, rótulos, lembretes; testado), `componentes/tarefas/`, telas em `app/(app)/(abas)/tarefas/`.
+Código: `apps/api/src/modulos/tarefas/` (`regras.ts` puro e testado; `listas.ts` é cópia das listas fixas de `packages/shared/src/tarefas.ts`, conferida por teste). App: `apps/mobile/src/lib/tarefas.ts`, `tarefasRegras.ts` (visões, rótulos, lembretes; testado), `mercadoRegras.ts` (agrupar, dividir, quantidades; testado), `componentes/tarefas/`, telas em `app/(app)/(abas)/tarefas/` (`mercado`, `compra`, `escolher`, `mercado-itens`, `mercado-listas`). API do mercado: `apps/api/src/modulos/tarefas/mercado.ts`.
 
 ## Ver no navegador sem a VPS
 

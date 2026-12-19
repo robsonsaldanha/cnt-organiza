@@ -64,6 +64,13 @@
       "when": 1797708668165,
       "tag": "0008_compromisso_ancora",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "5",
+      "when": 1797720103823,
+      "tag": "0009_tarefas_mercado",
+      "breakpoints": true
     }
   ]
 }

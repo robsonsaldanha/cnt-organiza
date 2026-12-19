@@ -20,7 +20,8 @@ const t = (id: string, x: Partial<Tarefa> = {}) =>
     prazo: null,
     hora: null,
     listaId: null,
-    responsavelId: null,
+    tipo: "comum",
+    responsaveis: [],
     lembreteMinutos: null,
     status: "aberta",
     ...x,
@@ -58,8 +59,8 @@ describe("visões", () => {
     ]);
   });
   it("minha: sou responsável ou ninguém é", () => {
-    expect(eMinha(t("a", { responsavelId: "m1" }), "m1")).toBe(true);
-    expect(eMinha(t("a", { responsavelId: "m2" }), "m1")).toBe(false);
+    expect(eMinha(t("a", { responsaveis: ["m1"] }), "m1")).toBe(true);
+    expect(eMinha(t("a", { responsaveis: ["m2"] }), "m1")).toBe(false);
     expect(eMinha(t("a"), "m1")).toBe(true);
   });
 });
@@ -105,7 +106,7 @@ describe("lembretes", () => {
     const l = lembretesDe(
       [
         t("minha", { prazo: HOJE, lembreteMinutos: 0 }),
-        t("dela", { prazo: HOJE, lembreteMinutos: 0, responsavelId: "m2" }),
+        t("dela", { prazo: HOJE, lembreteMinutos: 0, responsaveis: ["m2"] }),
         t("sem", { prazo: HOJE }),
       ],
       "m1",

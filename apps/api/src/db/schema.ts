@@ -30,7 +30,13 @@ import {
   TIPOS_CONTA,
   TIPOS_LANCAMENTO,
 } from "../modulos/financas/listas.js";
-import { PRIORIDADES, STATUS_TAREFA, VISOES_LISTA } from "../modulos/tarefas/listas.js";
+import {
+  PRIORIDADES,
+  STATUS_TAREFA,
+  TIPOS_TAREFA,
+  UNIDADES_MERCADO,
+  VISOES_LISTA,
+} from "../modulos/tarefas/listas.js";
 import type { Repeticao } from "../modulos/tarefas/regras.js";
 
 /** Coluna binária para dados cifrados (Buffer). */
@@ -506,7 +512,10 @@ export const tarefa = mysqlTable(
     /** Nulo = caixa de entrada. */
     listaId: char("lista_id", { length: 36 }),
     colunaId: char("coluna_id", { length: 36 }),
-    responsavelId: char("responsavel_id", { length: 36 }),
+    /** Ids de `membro`. Um concluir conclui para todos. */
+    responsaveis: json("responsaveis").$type<string[]>().notNull(),
+    /** `mercado`: itens com produto, quantidade e quem pega. */
+    tipo: mysqlEnum("tipo", TIPOS_TAREFA).notNull().default("comum"),
     tituloCifrado: cifrado("titulo_cifrado").notNull(),
     notasCifrado: cifrado("notas_cifrado", { tamanho: "medio" }),
     prazo: date("prazo", { mode: "string" }),
@@ -535,7 +544,7 @@ export const tarefa = mysqlTable(
   ],
 );
 
-/** Item do checklist de uma tarefa. */
+/** Item do checklist de uma tarefa (no mercado: produto, quantidade e quem pega). */
 export const tarefaItem = mysqlTable(
   "tarefa_item",
   {
@@ -545,7 +554,66 @@ export const tarefaItem = mysqlTable(
     textoCifrado: cifrado("texto_cifrado").notNull(),
     feito: boolean("feito").notNull().default(false),
     ordem: int("ordem").notNull().default(0),
+    produtoId: char("produto_id", { length: 36 }),
+    quantidade: double("quantidade"),
+    unidade: mysqlEnum("unidade", UNIDADES_MERCADO),
+    /** Quem pega no mercado (membro). */
+    responsavelId: char("responsavel_id", { length: 36 }),
     ...rastreio,
   },
   (t) => [index("tarefa_item_tarefa").on(t.tarefaId)],
+);
+
+// ---------------------------------------------------------------- mercado (cadastro da família)
+
+export const mercadoCategoria = mysqlTable(
+  "mercado_categoria",
+  {
+    id: id(),
+    familiaId: char("familia_id", { length: 36 }).notNull(),
+    nomeCifrado: cifrado("nome_cifrado").notNull(),
+    ordem: int("ordem").notNull().default(0),
+    ...rastreio,
+  },
+  (t) => [index("mercado_categoria_familia").on(t.familiaId)],
+);
+
+export const mercadoProduto = mysqlTable(
+  "mercado_produto",
+  {
+    id: id(),
+    familiaId: char("familia_id", { length: 36 }).notNull(),
+    nomeCifrado: cifrado("nome_cifrado").notNull(),
+    categoriaId: char("categoria_id", { length: 36 }),
+    unidade: mysqlEnum("unidade", UNIDADES_MERCADO).notNull().default("un"),
+    ...rastreio,
+  },
+  (t) => [index("mercado_produto_familia").on(t.familiaId)],
+);
+
+/** Lista de compras salva ("Mercado do mês"). */
+export const mercadoLista = mysqlTable(
+  "mercado_lista",
+  {
+    id: id(),
+    familiaId: char("familia_id", { length: 36 }).notNull(),
+    nomeCifrado: cifrado("nome_cifrado").notNull(),
+    ...rastreio,
+  },
+  (t) => [index("mercado_lista_familia").on(t.familiaId)],
+);
+
+export const mercadoListaItem = mysqlTable(
+  "mercado_lista_item",
+  {
+    id: id(),
+    familiaId: char("familia_id", { length: 36 }).notNull(),
+    listaId: char("lista_id", { length: 36 }).notNull(),
+    produtoId: char("produto_id", { length: 36 }).notNull(),
+    quantidade: double("quantidade").notNull().default(1),
+    unidade: mysqlEnum("unidade", UNIDADES_MERCADO).notNull().default("un"),
+    ordem: int("ordem").notNull().default(0),
+    ...rastreio,
+  },
+  (t) => [index("mercado_lista_item_lista").on(t.listaId)],
 );

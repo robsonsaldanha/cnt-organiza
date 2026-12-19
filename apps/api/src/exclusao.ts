@@ -13,6 +13,10 @@ import {
   fitnessRegistro,
   lancamento,
   membro,
+  mercadoCategoria,
+  mercadoLista,
+  mercadoListaItem,
+  mercadoProduto,
   sugestao,
   tarefa,
   tarefaColuna,
@@ -44,6 +48,10 @@ export const TABELAS_DOMINIO = {
   tarefa_etiqueta: tarefaEtiqueta,
   tarefa,
   tarefa_item: tarefaItem,
+  mercado_categoria: mercadoCategoria,
+  mercado_produto: mercadoProduto,
+  mercado_lista: mercadoLista,
+  mercado_lista_item: mercadoListaItem,
 } as const;
 export type NomeTabelaDominio = keyof typeof TABELAS_DOMINIO;
 

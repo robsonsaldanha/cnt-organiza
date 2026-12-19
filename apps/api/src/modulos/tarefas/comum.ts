@@ -77,6 +77,10 @@ export function itemParaApi(chave: Buffer, i: LinhaItem) {
     texto: decifrar(chave, i.textoCifrado, em("tarefa_item", i.id)("texto_cifrado")),
     feito: i.feito,
     ordem: i.ordem,
+    produtoId: i.produtoId,
+    quantidade: i.quantidade,
+    unidade: i.unidade,
+    responsavelId: i.responsavelId,
   };
 }
 
@@ -111,7 +115,10 @@ export function tarefaParaApi(
     escopo: lista ? lista.escopo : t.escopo,
     listaId: t.listaId,
     colunaId: t.colunaId,
-    responsavelId: t.responsavelId,
+    tipo: t.tipo,
+    responsaveis: t.responsaveis,
+    /** Primeiro responsável: para apps antigos (antes de vários responsáveis). */
+    responsavelId: t.responsaveis[0] ?? null,
     prazo: t.prazo,
     hora: t.hora,
     prioridade: t.prioridade,
@@ -149,7 +156,7 @@ export async function listaVisivel(acc: AcessoFin, l: LinhaLista): Promise<boole
 }
 
 /**
- * Quem vê uma tarefa: o responsável sempre; na lista, quem vê a lista; na caixa de entrada,
+ * Quem vê uma tarefa: os responsáveis sempre; na lista, quem vê a lista; na caixa de entrada,
  * família → todos, individual → dono + quem o vê ("A vê B").
  */
 export async function tarefaVisivel(
@@ -157,12 +164,12 @@ export async function tarefaVisivel(
   t: LinhaTarefa,
   lista: LinhaLista | undefined,
 ): Promise<boolean> {
-  if (acc.membroId && t.responsavelId === acc.membroId) return true;
+  if (acc.membroId && t.responsaveis.includes(acc.membroId)) return true;
   if (t.listaId) return lista ? listaVisivel(acc, lista) : false;
   return registroVisivel(acc, t);
 }
 
-/** Editar/excluir: autor, responsável, dono da lista, admin ou dev. */
+/** Editar/excluir: autor, um dos responsáveis, dono da lista, admin ou dev. */
 export function podeEditarTarefa(
   acc: AcessoFin,
   t: LinhaTarefa,
@@ -170,7 +177,7 @@ export function podeEditarTarefa(
 ): boolean {
   if (acc.viaDev || acc.eAdmin) return true;
   const eu = acc.membroId;
-  return !!eu && (t.membroId === eu || t.responsavelId === eu || lista?.membroId === eu);
+  return !!eu && (t.membroId === eu || t.responsaveis.includes(eu) || lista?.membroId === eu);
 }
 
 /** Lista visível da família (para usar numa tarefa); senão 400. */

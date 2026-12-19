@@ -41,8 +41,22 @@ for (const corpo of [
   {
     titulo: "Comprar presente",
     prazo: hojeMais(3),
-    responsavelId: c.esposa.membroId,
+    responsaveis: [c.esposa.membroId, c.adminMembroId],
     escopo: "familia",
+  },
+  {
+    titulo: "Mercado",
+    tipo: "mercado",
+    prazo: hojeMais(1),
+    responsaveis: [c.adminMembroId, c.esposa.membroId],
+    escopo: "familia",
+    itens: [
+      { texto: "Leite", quantidade: 6, unidade: "L" },
+      { texto: "Pão francês", quantidade: 10 },
+      "Banana",
+      "Detergente",
+      { texto: "Arroz", quantidade: 5, unidade: "kg" },
+    ],
   },
   { titulo: "Limpar calhas", listaId: lista.id, itens: ["escada", "luvas"] },
   { titulo: "Trocar lâmpada", listaId: lista.id, prazo: hojeMais(-2) },

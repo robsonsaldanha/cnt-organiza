@@ -16,7 +16,7 @@ Cada arquivo aqui descreve **como uma parte do sistema funciona hoje**. Se o có
 | [FLUXO-DE-TRABALHO.md](FLUXO-DE-TRABALHO.md) | Branches, commits, PR e skills |
 | [modulos/financas.md](modulos/financas.md) | Contas, cartões, lançamentos, contas a pagar |
 | [modulos/fitness.md](modulos/fitness.md) | Perfil, metas, treino, alimentação (TACO) e evolução |
-| [modulos/tarefas.md](modulos/tarefas.md) | Listas, kanban, rotinas, captura rápida, lembretes, relatórios |
+| [modulos/tarefas.md](modulos/tarefas.md) | Listas, kanban, rotinas, captura rápida, lembretes, relatórios, mercado |
 | [modulos/notificacoes-bancarias.md](modulos/notificacoes-bancarias.md) | Leitura de notificações e confirmação |
 | [modulos/usuarios.md](modulos/usuarios.md) | Login, senhas temporárias, tela de usuários |
 | [modulos/painel-dev.md](modulos/painel-dev.md) | Painel de suporte da conta dev |

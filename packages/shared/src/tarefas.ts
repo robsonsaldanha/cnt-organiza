@@ -21,6 +21,13 @@ export type TipoRepeticao = (typeof TIPOS_REPETICAO)[number];
 export const BASES_REPETICAO = ["prevista", "conclusao"] as const;
 export type BaseRepeticao = (typeof BASES_REPETICAO)[number];
 
+/** Tarefa comum ou de mercado (itens com produto, quantidade e quem pega). */
+export const TIPOS_TAREFA = ["comum", "mercado"] as const;
+export type TipoTarefa = (typeof TIPOS_TAREFA)[number];
+
+export const UNIDADES_MERCADO = ["un", "kg", "g", "L", "ml", "pct", "cx", "dz"] as const;
+export type UnidadeMercado = (typeof UNIDADES_MERCADO)[number];
+
 // ---------------------------------------------------------------- captura rápida
 
 export type MembroCaptura = { id: string; nome: string };
@@ -30,7 +37,8 @@ export type Captura = {
   hora: string | null;
   prioridade: Prioridade;
   etiquetas: string[];
-  responsavelId: string | null;
+  /** Ids dos membros citados com `@nome`, sem repetir. */
+  responsaveis: string[];
 };
 
 /** Minúsculas e sem acento: "Sâmila" → "samila". */
@@ -99,7 +107,7 @@ export function interpretarCaptura(
   let hora: string | null = null;
   let prioridade: Prioridade = "nenhuma";
   const etiquetas: string[] = [];
-  let responsavelId: string | null = null;
+  const responsaveis: string[] = [];
 
   /** Marca tokens [i, j) como usados e leva junto uma palavra de ligação logo antes. */
   const consumir = (i: number, j: number) => {
@@ -126,7 +134,7 @@ export function interpretarCaptura(
       const alvo = t.slice(1);
       const m = opcoes.membros.find((x) => normalizar(x.nome).split(/\s+/)[0] === alvo);
       if (m) {
-        responsavelId = m.id;
+        if (!responsaveis.includes(m.id)) responsaveis.push(m.id);
         usado[i] = true;
       }
       continue;
@@ -213,5 +221,5 @@ export function interpretarCaptura(
   if (hora && !prazo) prazo = hoje;
   let titulo = tokens.filter((_, i) => !usado[i]).join(" ");
   if (!titulo) titulo = tokens.filter((t) => !/^[#!@]/.test(t)).join(" ") || texto.trim();
-  return { titulo, prazo, hora, prioridade, etiquetas, responsavelId };
+  return { titulo, prazo, hora, prioridade, etiquetas, responsaveis };
 }

@@ -32,6 +32,8 @@ describe("listas fixas de finanças", () => {
       "VISOES_LISTA",
       "TIPOS_REPETICAO",
       "BASES_REPETICAO",
+      "TIPOS_TAREFA",
+      "UNIDADES_MERCADO",
     ] as const) {
       expect(listasTarefas[nome], nome).toEqual(shared[nome]);
     }

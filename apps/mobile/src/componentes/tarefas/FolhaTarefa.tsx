@@ -73,7 +73,7 @@ export function FolhaTarefa({
   const [titulo, setTitulo] = useState("");
   const [notas, setNotas] = useState("");
   const [listaId, setListaId] = useState<string | null>(null);
-  const [responsavelId, setResponsavelId] = useState<string | null>(null);
+  const [responsaveis, setResponsaveis] = useState<string[]>([]);
   const [prazo, setPrazo] = useState("");
   const [hora, setHora] = useState("");
   const [prioridade, setPrioridade] = useState<Prioridade>("nenhuma");
@@ -91,7 +91,7 @@ export function FolhaTarefa({
     setTitulo(d?.titulo ?? "");
     setNotas(d?.notas ?? "");
     setListaId(d ? d.listaId : (listaPadrao ?? null));
-    setResponsavelId(d?.responsavelId ?? null);
+    setResponsaveis(d?.responsaveis ?? []);
     setPrazo(d?.prazo ? dataBr(d.prazo) : "");
     setHora(d?.hora ?? "");
     setPrioridade(d?.prioridade ?? "nenhuma");
@@ -139,7 +139,7 @@ export function FolhaTarefa({
       titulo: titulo.trim(),
       notas: notas.trim() || null,
       listaId,
-      responsavelId,
+      responsaveis,
       prazo: prazoIso,
       hora: h,
       prioridade,
@@ -309,6 +309,30 @@ export function FolhaTarefa({
               </Grupo>
               <FormRepeticao valor={repeticao} aoMudar={setRepeticao} prazo={prazoIso} />
 
+              <Grupo titulo="Responsáveis" rodape="Quando um conclui, conclui para todos.">
+                {base.membros.map((m) => {
+                  const marcado = responsaveis.includes(m.id);
+                  return (
+                    <Linha
+                      key={m.id}
+                      titulo={m.nome}
+                      aoTocar={() =>
+                        setResponsaveis((r) =>
+                          marcado ? r.filter((x) => x !== m.id) : [...r, m.id],
+                        )
+                      }
+                      acessibilidade={`${m.nome}${marcado ? ", marcado" : ""}`}
+                      seta={false}
+                      direita={
+                        marcado ? (
+                          <Ionicons name="checkmark" size={20} color={cor.primaria} />
+                        ) : undefined
+                      }
+                    />
+                  );
+                })}
+              </Grupo>
+
               <Grupo titulo="Organizar">
                 <Seletor<string>
                   rotulo="Lista"
@@ -321,14 +345,6 @@ export function FolhaTarefa({
                   }))}
                   permitirNenhum="Caixa de entrada"
                   vazio="Caixa de entrada"
-                />
-                <Seletor<string>
-                  rotulo="Responsável"
-                  valor={responsavelId}
-                  aoMudar={setResponsavelId}
-                  opcoes={base.membros.map((m) => ({ valor: m.id, rotulo: m.nome }))}
-                  permitirNenhum="Ninguém"
-                  vazio="Ninguém"
                 />
                 {!listaId ? (
                   <Linha
@@ -405,7 +421,7 @@ export function FolhaTarefa({
           ) : (
             <Grupo
               titulo="Detalhes"
-              rodape="Só quem criou, o responsável ou um administrador muda esta tarefa."
+              rodape="Só quem criou, um responsável ou um administrador muda esta tarefa."
             >
               <Linha
                 titulo="Quando"
@@ -414,10 +430,12 @@ export function FolhaTarefa({
               <Linha titulo="Lembrete" valor={rotuloLembrete(t?.lembreteMinutos ?? null)} />
               <Linha titulo="Lista" valor={listaAtual?.nome ?? "Caixa de entrada"} />
               <Linha
-                titulo="Responsável"
+                titulo="Responsáveis"
                 valor={
-                  primeiroNome(base.membros.find((m) => m.id === t?.responsavelId)?.nome) ||
-                  "Ninguém"
+                  (t?.responsaveis ?? [])
+                    .map((r) => primeiroNome(base.membros.find((m) => m.id === r)?.nome))
+                    .filter(Boolean)
+                    .join(", ") || "Ninguém"
                 }
               />
               <Linha titulo="Prioridade" valor={NOMES_PRIORIDADE[t?.prioridade ?? "nenhuma"]} />
