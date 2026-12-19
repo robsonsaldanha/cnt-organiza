@@ -122,6 +122,12 @@ export default function Pagar() {
               valor={ativos.length ? String(ativos.length) : undefined}
               aoTocar={() => router.push("/compromissos")}
             />
+            <Linha
+              icone="add-circle"
+              corIcone="#007aff"
+              titulo="Novo compromisso"
+              aoTocar={() => setNova(true)}
+            />
           </Grupo>
           {atrasadas.length > 0 ? (
             <Grupo
@@ -325,7 +331,7 @@ function FolhaPagar({
           />
         ) : null}
         <Botao
-          titulo="Editar só este vencimento"
+          titulo="Editar data ou valor"
           estilo="simples"
           aoTocar={aoEditar}
           desativado={ocupado}

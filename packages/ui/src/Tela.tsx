@@ -1,7 +1,8 @@
-import type { ReactNode } from "react";
+import { useRef, type ComponentRef, type ReactNode } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLayout } from "./Layout";
+import { useTeclado } from "./teclado";
 import { Texto } from "./Texto";
 import { useTema } from "./tema";
 import { espaco } from "./tokens";
@@ -33,6 +34,9 @@ export function Tela({
   const { cor } = useTema();
   const insets = useSafeAreaInsets();
   const { largo } = useLayout();
+  const raiz = useRef<ComponentRef<typeof View>>(null);
+  const rolagem = useRef<ComponentRef<typeof ScrollView>>(null);
+  const { altura: teclado, aoRolar } = useTeclado(raiz, rolagem);
   const corpo: ViewStyle = largo
     ? { width: "100%", paddingHorizontal: espaco[4] }
     : { width: "100%", maxWidth: larguraMaxima, alignSelf: "center" };
@@ -60,25 +64,30 @@ export function Tela({
     );
   }
   return (
-    <ScrollView
-      style={{ backgroundColor: cor.fundo }}
-      contentContainerStyle={{ paddingBottom: insets.bottom + espaco[7] }}
-      keyboardShouldPersistTaps="handled"
-      refreshControl={
-        aoRecarregar ? (
-          <RefreshControl
-            refreshing={!!recarregando}
-            onRefresh={aoRecarregar}
-            tintColor={cor.textoSuave}
-          />
-        ) : undefined
-      }
-    >
-      <View style={corpo}>
-        {cabecalho}
-        {children}
-      </View>
-    </ScrollView>
+    <View ref={raiz} style={[estilos.raiz, { backgroundColor: cor.fundo }]}>
+      <ScrollView
+        ref={rolagem}
+        onScroll={aoRolar}
+        scrollEventThrottle={32}
+        style={{ backgroundColor: cor.fundo }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + espaco[7] + teclado }}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          aoRecarregar ? (
+            <RefreshControl
+              refreshing={!!recarregando}
+              onRefresh={aoRecarregar}
+              tintColor={cor.textoSuave}
+            />
+          ) : undefined
+        }
+      >
+        <View style={corpo}>
+          {cabecalho}
+          {children}
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
