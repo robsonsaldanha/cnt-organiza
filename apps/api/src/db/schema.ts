@@ -586,6 +586,8 @@ export const mercadoProduto = mysqlTable(
     nomeCifrado: cifrado("nome_cifrado").notNull(),
     categoriaId: char("categoria_id", { length: 36 }),
     unidade: mysqlEnum("unidade", UNIDADES_MERCADO).notNull().default("un"),
+    /** Ícone escolhido pela família (chave do catálogo do app); nulo = o app escolhe pelo nome. */
+    iconeCifrado: cifrado("icone_cifrado"),
     ...rastreio,
   },
   (t) => [index("mercado_produto_familia").on(t.familiaId)],

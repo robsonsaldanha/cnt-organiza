@@ -217,6 +217,8 @@ export type Produto = {
   nome: string;
   categoriaId: string | null;
   unidade: UnidadeMercado;
+  /** Ícone escolhido (chave do catálogo); nulo = pelo nome. */
+  icone: string | null;
 };
 export type ItemListaSalva = {
   id?: string;

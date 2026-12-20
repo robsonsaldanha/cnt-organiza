@@ -237,55 +237,59 @@ export function FolhaTarefa({
             />
           </Grupo>
 
-          <Grupo titulo="Checklist">
-            {(t?.itens ?? []).map((i) => (
-              <Linha
-                key={i.id}
-                titulo={i.texto}
-                direita={
-                  <View style={estilos.itemAcoes}>
-                    {podeEditar ? (
-                      <Pressable
-                        hitSlop={8}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Tirar ${i.texto}`}
-                        onPress={() => void acao(() => tarefas.excluirItem(fid, i.id))}
-                      >
-                        <Ionicons name="close-circle" size={20} color={cor.textoDesativado} />
-                      </Pressable>
-                    ) : null}
-                    <Interruptor
-                      valor={i.feito}
-                      aoMudar={(feito) => void acao(() => tarefas.editarItem(fid, i.id, { feito }))}
-                    />
-                  </View>
-                }
-              />
-            ))}
-            {itensNovos.map((texto, n) => (
-              <Linha
-                key={`novo-${n}`}
-                titulo={texto}
-                icone="ellipse-outline"
-                corIcone={cor.bordaForte}
-              />
-            ))}
-            {podeEditar ? (
-              <View style={estilos.novoItem}>
-                <Ionicons name="add" size={20} color={cor.primaria} />
-                <TextInput
-                  value={itemDigitado}
-                  onChangeText={setItemDigitado}
-                  onSubmitEditing={() => void adicionarItem()}
-                  submitBehavior="submit"
-                  placeholder="Adicionar item"
-                  placeholderTextColor={cor.textoDesativado}
-                  style={[estilos.campoItem, { color: cor.texto }]}
-                  accessibilityLabel="Adicionar item ao checklist"
+          {t?.tipo === "mercado" ? null : (
+            <Grupo titulo="Checklist">
+              {(t?.itens ?? []).map((i) => (
+                <Linha
+                  key={i.id}
+                  titulo={i.texto}
+                  direita={
+                    <View style={estilos.itemAcoes}>
+                      {podeEditar ? (
+                        <Pressable
+                          hitSlop={8}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Tirar ${i.texto}`}
+                          onPress={() => void acao(() => tarefas.excluirItem(fid, i.id))}
+                        >
+                          <Ionicons name="close-circle" size={20} color={cor.textoDesativado} />
+                        </Pressable>
+                      ) : null}
+                      <Interruptor
+                        valor={i.feito}
+                        aoMudar={(feito) =>
+                          void acao(() => tarefas.editarItem(fid, i.id, { feito }))
+                        }
+                      />
+                    </View>
+                  }
                 />
-              </View>
-            ) : null}
-          </Grupo>
+              ))}
+              {itensNovos.map((texto, n) => (
+                <Linha
+                  key={`novo-${n}`}
+                  titulo={texto}
+                  icone="ellipse-outline"
+                  corIcone={cor.bordaForte}
+                />
+              ))}
+              {podeEditar ? (
+                <View style={estilos.novoItem}>
+                  <Ionicons name="add" size={20} color={cor.primaria} />
+                  <TextInput
+                    value={itemDigitado}
+                    onChangeText={setItemDigitado}
+                    onSubmitEditing={() => void adicionarItem()}
+                    submitBehavior="submit"
+                    placeholder="Adicionar item"
+                    placeholderTextColor={cor.textoDesativado}
+                    style={[estilos.campoItem, { color: cor.texto }]}
+                    accessibilityLabel="Adicionar item ao checklist"
+                  />
+                </View>
+              ) : null}
+            </Grupo>
+          )}
 
           {podeEditar ? (
             <>

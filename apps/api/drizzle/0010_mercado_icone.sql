@@ -1,0 +1,1 @@
+ALTER TABLE `mercado_produto` ADD `icone_cifrado` varbinary(2048);

@@ -59,16 +59,16 @@ Tarefa de `tipo = mercado`. Entrada: aba Tarefas → **Mercado** (compras aberta
 
 - **Novo mercado:** nome, data, **quem vai** (responsáveis) e "começar com" uma lista salva (ou vazia). Fica da família.
 - **Item:** produto do cadastro, **quantidade** (− / + ou digitada; passo 0,5 em kg/L, 100 em g/ml, 1 no resto), **unidade** (un, kg, g, L, ml, pct, cx, dz) e **quem pega** (um membro ou qualquer um).
-- **Tela da compra:** itens por categoria (na ordem das categorias), filtros **Todos / Só os meus / Faltam**, toque na bolinha marca como pego, toque no item abre quantidade/unidade/quem pega/tirar. "Adicionar item" digitado cria o produto no cadastro se ainda não existe.
+- **Tela da compra:** itens por categoria (na ordem das categorias), cada um com seu ícone, filtros **Todos / Só os meus / Faltam**, toque na bolinha marca como pego, toque no item abre quantidade/unidade/quem pega/tirar. "Adicionar item" digitado cria o produto no cadastro se ainda não existe. Tocar em **Quando** muda a data (calendário ou digitada; "Tirar a data" deixa sem data); tocar em **Quem vai** abre a edição. A edição do mercado não mostra o checklist cru.
 - **Dividir por categoria** (com 2+ pessoas): cada categoria fica com uma pessoa só, equilibrando o número de itens (função pura `dividirPorCategoria` em `apps/mobile/src/lib/mercadoRegras.ts`).
-- **Escolher do cadastro:** busca, itens por categoria com − / +, "Cadastrar «nome»" e "Somar uma lista salva" (fica a maior quantidade). Zero tira o item.
+- **Escolher do cadastro:** itens por categoria com ícone e **chave liga/desliga**; cada mudança é salva na hora (sem botão Salvar; "Pronto" volta). Ligar põe 1 (ou a quantidade da lista somada); tocar no item ligado abre quantidade e unidade (zero desliga). Segurar o item ou tocar no ícone abre a edição do item (nome, categoria, unidade, ícone, excluir). Busca, "Cadastrar «nome»" (já entra ligado) e "Somar uma lista salva" (fica a maior quantidade). A mesma tela monta as listas salvas.
 - **Concluir:** se sobrou item não pego, pergunta se **leva para o próximo mercado** aberto (o de data mais próxima; sem data por último) ou para um novo sem data. Produto já pendente no destino não repete. O mercado concluído guarda o que foi planejado. Mercado que se repete não leva (a próxima já vem com todos os itens).
 - **Salvar como lista:** os itens e quantidades viram uma lista salva.
 
 **Cadastro (da família inteira):** qualquer membro cria, edita e exclui (lógico, auditado).
 
 - **Categorias:** na primeira leitura, a família ganha Hortifrúti, Açougue, Padaria, Laticínios, Mercearia, Bebidas, Limpeza, Higiene e Outros. Dá para renomear, criar, excluir e mudar a ordem (setas). Categoria excluída deixa seus itens "Sem categoria".
-- **Itens (produtos):** nome (cifrado; mesmo nome sem diferença de maiúscula/acento = mesmo item), categoria e unidade padrão. Item novo digitado cai na categoria **sugerida pelo nome** (`categoriaSugerida` em `apps/api/src/modulos/tarefas/mercado.ts`: "leite" → Laticínios, "água sanitária" → Limpeza) ou em Outros. Excluir tira das listas salvas; mercados já montados não mudam.
+- **Itens (produtos):** nome (cifrado; mesmo nome sem diferença de maiúscula/acento = mesmo item), categoria e unidade padrão. Item novo digitado cai na categoria **sugerida pelo nome** (`categoriaSugerida` em `apps/api/src/modulos/tarefas/mercado.ts`: "leite" → Laticínios, "água sanitária" → Limpeza) ou em Outros. Excluir tira das listas salvas; mercados já montados não mudam. **Ícone:** 140 ícones genéricos de mercado embutidos no app ([Fluent Emoji](../../apps/mobile/assets/mercado/LICENCA.md), licença MIT). O app escolhe pelo nome (`iconeSugerido` em `apps/mobile/src/lib/mercadoIcones.ts`: "barra de chocolate" → chocolate), senão pelo ícone da categoria, senão o carrinho; a família pode escolher outro numa grade (guardado cifrado em `icone_cifrado`). Catálogo e palavras em `mercadoIconesCatalogo.ts`.
 - **Listas salvas:** nome e itens com quantidade. Editar troca todos os itens de uma vez.
 
 Fora por agora: preço, total e ligação com Finanças.
@@ -96,7 +96,7 @@ Prefixo `/api/familias/:fid/tarefas`. Zod em todas as rotas; toda escrita audita
 | `GET/POST /etiquetas`, `PATCH/DELETE /etiquetas/:id` | Etiquetas |
 | `GET /api/familias/:fid/mercado` | Cadastro inteiro: `{ categorias, produtos, listas }` (cria as categorias padrão na primeira vez) |
 | `POST /mercado/categorias`, `PATCH/DELETE /mercado/categorias/:id` | Categorias (`nome`, `ordem`) |
-| `POST /mercado/produtos`, `PATCH/DELETE /mercado/produtos/:id` | Itens (`nome`, `categoriaId`, `unidade`). Criar com nome existente devolve o existente; renomear para um nome que já existe → 409 |
+| `POST /mercado/produtos`, `PATCH/DELETE /mercado/produtos/:id` | Itens (`nome`, `categoriaId`, `unidade`, `icone`: chave do catálogo ou `null` = automático). Criar com nome existente devolve o existente; renomear para um nome que já existe → 409 |
 | `POST /mercado/listas`, `PATCH/DELETE /mercado/listas/:id` | Listas salvas (`nome`, `itens: [{ produtoId, quantidade, unidade }]`) |
 
 Código: `apps/api/src/modulos/tarefas/` (`regras.ts` puro e testado; `listas.ts` é cópia das listas fixas de `packages/shared/src/tarefas.ts`, conferida por teste). App: `apps/mobile/src/lib/tarefas.ts`, `tarefasRegras.ts` (visões, rótulos, lembretes; testado), `mercadoRegras.ts` (agrupar, dividir, quantidades; testado), `componentes/tarefas/`, telas em `app/(app)/(abas)/tarefas/` (`mercado`, `compra`, `escolher`, `mercado-itens`, `mercado-listas`). API do mercado: `apps/api/src/modulos/tarefas/mercado.ts`.

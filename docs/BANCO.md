@@ -47,7 +47,7 @@ Ferramenta de migração: **Drizzle Kit** (`apps/api/drizzle/`). Schema em `apps
 | `tarefa` | Tarefa: dono, escopo (vale na caixa de entrada), lista e coluna, `responsaveis` (JSON de ids de membro), `tipo` (comum/mercado), título e notas cifrados, prazo (`DATE`) e hora (`HH:MM`), prioridade, etiquetas (JSON de ids), repetição (JSON), lembrete em minutos, status (aberta/concluida/pulada), concluída em/por, `serie_id` (rotina) e `proxima_id` (repetição criada ao concluir) |
 | `tarefa_item` | Item de checklist: texto cifrado, feito, ordem; no mercado também `produto_id`, `quantidade` (double), `unidade` e `responsavel_id` (quem pega) |
 | `mercado_categoria` | Categoria de itens de mercado da família: nome cifrado, ordem (a da compra) |
-| `mercado_produto` | Item do cadastro de mercado da família: nome cifrado, categoria, unidade padrão |
+| `mercado_produto` | Item do cadastro de mercado da família: nome cifrado, categoria, unidade padrão, ícone escolhido cifrado (`icone_cifrado`; nulo = pelo nome) |
 | `mercado_lista` | Lista de compras salva ("Mercado do mês"): nome cifrado |
 | `mercado_lista_item` | Item de lista salva: produto, quantidade, unidade, ordem |
 | `sugestao` | **Sem uso desde 2026-12-19** (leitura de notificações removida; dados antigos mantidos). Era gasto/recebimento vindo de notificação, aguardando confirmação humana; `chave_dedup` (HMAC de banco + valor + janela de 10 min + conta) única por família |
@@ -83,3 +83,4 @@ Use a skill `organiza-banco`: backup antes, migração versionada, aplicar, regi
 | 2026-12-17 | `0007_tarefas` | Tabelas do módulo Tarefas (só `CREATE TABLE`/`CREATE INDEX`): tarefa_lista, tarefa_coluna, tarefa_etiqueta, tarefa, tarefa_item |
 | 2026-12-19 | `0008_compromisso_ancora` | `compromisso` ganha `ancora_numero` (int, padrão 1): remarcar a data de um vencimento e dos próximos |
 | 2026-12-19 | `0009_tarefas_mercado` | `tarefa.responsaveis` (JSON, copiado de `responsavel_id`, que sai) e `tarefa.tipo`; colunas de mercado em `tarefa_item`; tabelas `mercado_categoria`, `mercado_produto`, `mercado_lista`, `mercado_lista_item` |
+| 2026-12-19 | `0010_mercado_icone` | `mercado_produto` ganha `icone_cifrado` (varbinary, nulo) |

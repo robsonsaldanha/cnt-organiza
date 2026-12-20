@@ -273,6 +273,31 @@ describe("mercado: cadastro", () => {
     expect(aud.map((a) => a.acao)).toEqual(["incluir", "editar"]);
   });
 
+  it("ícone escolhido do item: grava cifrado, troca, volta ao automático e recusa chave estranha", async () => {
+    const c = await casal(amb);
+    const p = (
+      await c.adminApi.post("/mercado/produtos", { nome: "Bombom", icone: "chocolate" })
+    ).json();
+    expect(p.icone).toBe("chocolate");
+    const [linha] = await amb.banco.db
+      .select()
+      .from(mercadoProduto)
+      .where(eq(mercadoProduto.id, p.id));
+    expect(linha!.iconeCifrado!.toString("latin1")).not.toContain("chocolate");
+
+    expect(
+      (await c.esposaApi.patch(`/mercado/produtos/${p.id}`, { icone: "bala" })).json().icone,
+    ).toBe("bala");
+    expect(
+      (await c.adminApi.patch(`/mercado/produtos/${p.id}`, { icone: null })).json().icone,
+    ).toBeNull();
+    expect(
+      (await c.adminApi.patch(`/mercado/produtos/${p.id}`, { icone: "<script>" })).statusCode,
+    ).toBe(400);
+    const sem = (await c.adminApi.post("/mercado/produtos", { nome: "Arroz" })).json();
+    expect(sem.icone).toBeNull();
+  });
+
   it("categorias padrão só na primeira vez; outra família não vê nem mexe", async () => {
     const a = await casal(amb, "a");
     const b = await casal(amb, "b");

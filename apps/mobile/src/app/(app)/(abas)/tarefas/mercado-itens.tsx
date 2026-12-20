@@ -4,31 +4,25 @@ import { Stack } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { CampoLinha } from "../../../../componentes/CampoLinha";
-import { Seletor } from "../../../../componentes/Seletor";
+import { FolhaProduto } from "../../../../componentes/tarefas/FolhaProduto";
+import { IconeItem } from "../../../../componentes/tarefas/IconeItem";
 import { ErroApi } from "../../../../lib/api";
 import { confirmar } from "../../../../lib/dialogo";
-import { agruparPorCategoria, UNIDADES } from "../../../../lib/mercadoRegras";
-import {
-  mercado,
-  type CategoriaMercado,
-  type Produto,
-  type UnidadeMercado,
-} from "../../../../lib/tarefas";
+import { agruparPorCategoria } from "../../../../lib/mercadoRegras";
+import { mercado, type CategoriaMercado, type Produto } from "../../../../lib/tarefas";
 import { useSessao } from "../../../../lib/sessao";
 import { useDados } from "../../../../lib/useDados";
 
-type Editando =
-  { tipo: "produto"; p: Produto | null } | { tipo: "categoria"; c: CategoriaMercado | null } | null;
+type Editando = { c: CategoriaMercado | null } | null;
 
-/** Cadastro do mercado: itens (nome, categoria, unidade) e categorias. */
+/** Cadastro do mercado: itens (nome, categoria, unidade, ícone) e categorias. */
 export default function MercadoItens() {
   const { familia } = useSessao();
   const { cor } = useTema();
   const fid = familia?.id ?? "";
   const [editando, setEditando] = useState<Editando>(null);
+  const [produto, setProduto] = useState<Produto | null | undefined>(undefined);
   const [nome, setNome] = useState("");
-  const [categoriaId, setCategoriaId] = useState<string | null>(null);
-  const [unidade, setUnidade] = useState<UnidadeMercado>("un");
   const [erroFolha, setErroFolha] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
   const { dados, erro, carregando, recarregando, recarregar } = useDados(
@@ -36,17 +30,10 @@ export default function MercadoItens() {
     [fid],
   );
 
-  function abrirProduto(p: Produto | null) {
-    setNome(p?.nome ?? "");
-    setCategoriaId(p?.categoriaId ?? null);
-    setUnidade(p?.unidade ?? "un");
-    setErroFolha(null);
-    setEditando({ tipo: "produto", p });
-  }
   function abrirCategoria(c: CategoriaMercado | null) {
     setNome(c?.nome ?? "");
     setErroFolha(null);
-    setEditando({ tipo: "categoria", c });
+    setEditando({ c });
   }
 
   async function salvar() {
@@ -54,12 +41,7 @@ export default function MercadoItens() {
     setSalvando(true);
     setErroFolha(null);
     try {
-      if (editando.tipo === "produto") {
-        const d = { nome: nome.trim(), categoriaId, unidade };
-        if (editando.p) await mercado.editarProduto(fid, editando.p.id, d);
-        else await mercado.criarProduto(fid, d);
-      } else if (editando.c)
-        await mercado.editarCategoria(fid, editando.c.id, { nome: nome.trim() });
+      if (editando.c) await mercado.editarCategoria(fid, editando.c.id, { nome: nome.trim() });
       else await mercado.criarCategoria(fid, nome.trim());
       setEditando(null);
       void recarregar();
@@ -71,22 +53,17 @@ export default function MercadoItens() {
   }
 
   async function excluir() {
-    if (!editando) return;
-    const produto = editando.tipo === "produto";
-    const alvo = produto ? editando.p : editando.c;
+    const alvo = editando?.c;
     if (!alvo) return;
     const ok = await confirmar(
-      produto ? "Excluir item" : "Excluir categoria",
-      produto
-        ? `"${alvo.nome}" sai do cadastro e das listas salvas. Mercados já montados não mudam.`
-        : `Os itens de "${alvo.nome}" ficam sem categoria.`,
+      "Excluir categoria",
+      `Os itens de "${alvo.nome}" ficam sem categoria.`,
       "Excluir",
       true,
     );
     if (!ok) return;
     try {
-      if (produto) await mercado.excluirProduto(fid, alvo.id);
-      else await mercado.excluirCategoria(fid, alvo.id);
+      await mercado.excluirCategoria(fid, alvo.id);
       setEditando(null);
       void recarregar();
     } catch (e) {
@@ -129,12 +106,12 @@ export default function MercadoItens() {
           <Carregando />
         ) : (
           <>
-            <Grupo rodape="Item novo digitado num mercado também entra aqui, em Outros.">
+            <Grupo rodape="Toque num item para mudar nome, categoria, unidade ou ícone, ou para excluir. Item novo digitado num mercado também entra aqui.">
               <Linha
                 icone="add"
                 corIcone="#8e8e93"
                 titulo="Novo item"
-                aoTocar={() => abrirProduto(null)}
+                aoTocar={() => setProduto(null)}
               />
             </Grupo>
             {grupos.map((g) => (
@@ -143,9 +120,12 @@ export default function MercadoItens() {
                   <Linha
                     key={p.id}
                     titulo={p.nome}
+                    esquerda={
+                      <IconeItem nome={p.nome} icone={p.icone} categoria={g.categoria?.nome} />
+                    }
                     valor={p.unidade === "un" ? undefined : p.unidade}
                     seta
-                    aoTocar={() => abrirProduto(p)}
+                    aoTocar={() => setProduto(p)}
                   />
                 ))}
               </Grupo>
@@ -201,53 +181,28 @@ export default function MercadoItens() {
       <Folha
         visivel={!!editando}
         aoFechar={() => setEditando(null)}
-        titulo={
-          editando?.tipo === "produto"
-            ? editando.p
-              ? "Editar item"
-              : "Novo item"
-            : editando?.c
-              ? "Editar categoria"
-              : "Nova categoria"
-        }
+        titulo={editando?.c ? "Editar categoria" : "Nova categoria"}
         acaoTitulo="Salvar"
         aoAcao={() => void salvar()}
         acaoDesativada={salvando}
       >
         {erroFolha ? <Faixa texto={erroFolha} tom="perigo" /> : null}
         <Grupo>
-          <CampoLinha
-            rotulo="Nome"
-            value={nome}
-            onChangeText={setNome}
-            autoFocus={!editando || (editando.tipo === "produto" ? !editando.p : !editando.c)}
-          />
-          {editando?.tipo === "produto" ? (
-            <>
-              <Seletor<string>
-                rotulo="Categoria"
-                valor={categoriaId}
-                aoMudar={setCategoriaId}
-                opcoes={(dados?.categorias ?? []).map((c) => ({ valor: c.id, rotulo: c.nome }))}
-                permitirNenhum="Sem categoria"
-                vazio="Sem categoria"
-              />
-              <Seletor<UnidadeMercado>
-                rotulo="Unidade"
-                valor={unidade}
-                aoMudar={(v) => setUnidade(v ?? "un")}
-                opcoes={UNIDADES}
-              />
-            </>
-          ) : null}
+          <CampoLinha rotulo="Nome" value={nome} onChangeText={setNome} autoFocus={!editando?.c} />
         </Grupo>
-        {(editando?.tipo === "produto" && editando.p) ||
-        (editando?.tipo === "categoria" && editando.c) ? (
+        {editando?.c ? (
           <View style={{ marginHorizontal: 16, marginTop: 8 }}>
             <Botao titulo="Excluir" estilo="perigo" aoTocar={() => void excluir()} largo />
           </View>
         ) : null}
       </Folha>
+      <FolhaProduto
+        fid={fid}
+        produto={produto}
+        categorias={dados?.categorias ?? []}
+        aoFechar={() => setProduto(undefined)}
+        aoMudar={() => void recarregar()}
+      />
     </>
   );
 }

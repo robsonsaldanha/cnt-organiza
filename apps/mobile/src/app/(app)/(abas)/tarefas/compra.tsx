@@ -14,13 +14,14 @@ import {
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { Alert, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
-import { CampoLinha } from "../../../../componentes/CampoLinha";
+import { CampoData, CampoLinha } from "../../../../componentes/CampoLinha";
+import { IconeItem } from "../../../../componentes/tarefas/IconeItem";
 import { FolhaItemMercado } from "../../../../componentes/tarefas/FolhaItemMercado";
 import { FolhaTarefa } from "../../../../componentes/tarefas/FolhaTarefa";
 import { primeiroNome } from "../../../../componentes/tarefas/LinhaTarefa";
 import { ErroApi } from "../../../../lib/api";
 import { avisar, confirmar, vibrar } from "../../../../lib/dialogo";
-import { hojeIso } from "../../../../lib/formato";
+import { dataBr, hojeIso, lerData } from "../../../../lib/formato";
 import {
   agruparPorCategoria,
   dividirPorCategoria,
@@ -67,6 +68,7 @@ export default function Compra() {
   const [itemAberto, setItemAberto] = useState<Item | null>(null);
   const [editando, setEditando] = useState<string | null>(null);
   const [salvarLista, setSalvarLista] = useState(false);
+  const [data, setData] = useState<string | null>(null);
   const [nomeLista, setNomeLista] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [marcados, setMarcados] = useState<Record<string, boolean>>({});
@@ -175,6 +177,23 @@ export default function Compra() {
     }
   }
 
+  async function gravarData() {
+    if (!t || data === null) return;
+    const prazo = data.trim() ? lerData(data) : null;
+    if (data.trim() && !prazo) return avisar("Data inválida", "Use dd/mm/aaaa ou o calendário.");
+    setOcupado(true);
+    try {
+      await tarefas.editar(fid, t.id, prazo ? { prazo } : { prazo: null, hora: null });
+      setData(null);
+      await recarregar();
+      void reagendarLembretesTarefas(fid, eu);
+    } catch (e) {
+      avisar("Não deu certo", e instanceof ErroApi ? e.message : "Tente de novo.");
+    } finally {
+      setOcupado(false);
+    }
+  }
+
   async function gravarLista() {
     if (!t || !nomeLista.trim()) return;
     setOcupado(true);
@@ -214,9 +233,12 @@ export default function Compra() {
               <Linha
                 titulo="Quando"
                 valor={t.prazo ? rotuloPrazo(t.prazo, t.hora, hoje) : "Sem data"}
+                aoTocar={t.podeEditar ? () => setData(t.prazo ? dataBr(t.prazo) : "") : undefined}
+                acessibilidade="Mudar a data do mercado"
               />
               <Linha
                 titulo="Quem vai"
+                aoTocar={t.podeEditar ? () => setEditando(t.id) : undefined}
                 valor={
                   t.responsaveis
                     .map((r) => nome(r))
@@ -273,7 +295,7 @@ export default function Compra() {
                 <Grupo
                   key={g.categoria?.id ?? "sem"}
                   titulo={g.categoria?.nome ?? "Sem categoria"}
-                  recuoSeparador={52}
+                  recuoSeparador={88}
                 >
                   {g.itens.map((i) => (
                     <Pressable
@@ -299,6 +321,11 @@ export default function Compra() {
                           color={i.feito ? cor.sucesso : cor.textoDesativado}
                         />
                       </Pressable>
+                      <IconeItem
+                        nome={i.texto}
+                        icone={cad?.produtos.find((p) => p.id === i.produtoId)?.icone}
+                        categoria={g.categoria?.nome}
+                      />
                       <View style={{ flex: 1 }}>
                         <Texto
                           style={
@@ -419,6 +446,23 @@ export default function Compra() {
         <Grupo rodape="Os itens e as quantidades deste mercado viram uma lista para usar de novo.">
           <CampoLinha rotulo="Nome" value={nomeLista} onChangeText={setNomeLista} autoFocus />
         </Grupo>
+      </Folha>
+      <Folha
+        visivel={data !== null}
+        aoFechar={() => setData(null)}
+        titulo="Quando"
+        acaoTitulo="Salvar"
+        aoAcao={() => void gravarData()}
+        acaoDesativada={ocupado}
+      >
+        <Grupo rodape="Digite ou toque no calendário. Em branco: sem data.">
+          <CampoData rotulo="Data" valor={data ?? ""} aoMudar={setData} />
+        </Grupo>
+        {data ? (
+          <View style={{ marginHorizontal: 16, marginTop: 8 }}>
+            <Botao titulo="Tirar a data" estilo="simples" aoTocar={() => setData("")} largo />
+          </View>
+        ) : null}
       </Folha>
     </>
   );

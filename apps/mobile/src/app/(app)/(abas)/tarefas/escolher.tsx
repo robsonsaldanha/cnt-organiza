@@ -1,21 +1,35 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Carregando, Faixa, Grupo, Linha, Tela, Texto, useTema } from "@organiza/ui";
+import {
+  Carregando,
+  Faixa,
+  Folha,
+  Grupo,
+  Interruptor,
+  Linha,
+  Tela,
+  Texto,
+  useTema,
+} from "@organiza/ui";
 import { normalizar } from "@organiza/shared/src/tarefas";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { Seletor } from "../../../../componentes/Seletor";
+import { FolhaProduto } from "../../../../componentes/tarefas/FolhaProduto";
+import { IconeItem } from "../../../../componentes/tarefas/IconeItem";
 import { Quantidade } from "../../../../componentes/tarefas/Quantidade";
 import { ErroApi } from "../../../../lib/api";
 import { avisar, vibrar } from "../../../../lib/dialogo";
-import { agruparPorCategoria } from "../../../../lib/mercadoRegras";
-import { mercado, tarefas } from "../../../../lib/tarefas";
+import { agruparPorCategoria, rotuloQuantidade, UNIDADES } from "../../../../lib/mercadoRegras";
+import { mercado, tarefas, type Produto, type UnidadeMercado } from "../../../../lib/tarefas";
 import { useSessao } from "../../../../lib/sessao";
 import { useDados } from "../../../../lib/useDados";
 
+type Escolha = { quantidade: number; unidade: UnidadeMercado; itemId?: string };
+
 /**
- * Escolher itens do cadastro com quantidade: para um mercado (`tarefaId`) ou para montar uma
- * lista salva (`listaId`). Zero tira o item.
+ * Itens do cadastro como chaves liga/desliga, para um mercado (`tarefaId`) ou para montar uma
+ * lista salva (`listaId`). Cada mudança é salva na hora. Segurar o item (ou tocar no ícone) edita.
  */
 export default function Escolher() {
   const { tarefaId, listaId } = useLocalSearchParams<{ tarefaId?: string; listaId?: string }>();
@@ -23,9 +37,17 @@ export default function Escolher() {
   const { cor } = useTema();
   const fid = familia?.id ?? "";
   const [busca, setBusca] = useState("");
-  const [qtd, setQtd] = useState<Record<string, number>>({});
-  const [salvando, setSalvando] = useState(false);
+  const [escolhas, setEscolhas] = useState<Record<string, Escolha>>({});
   const [pronto, setPronto] = useState(false);
+  const [editando, setEditando] = useState<Produto | null | undefined>(undefined);
+  const [qtdDe, setQtdDe] = useState<Produto | null>(null);
+  const fila = useRef<Promise<unknown>>(Promise.resolve());
+  /** Estado mais recente, para mudanças seguidas e para as gravações em fila. */
+  const atual = useRef(escolhas);
+  function aplicar(novas: Record<string, Escolha>) {
+    atual.current = novas;
+    setEscolhas(novas);
+  }
   const { dados, erro, carregando, recarregar } = useDados(async () => {
     const [cadastro, t] = await Promise.all([
       mercado.cadastro(fid),
@@ -34,24 +56,130 @@ export default function Escolher() {
     return { cadastro, t };
   }, [fid, tarefaId]);
 
-  const lista = dados?.cadastro.listas.find((l) => l.id === listaId);
-  /** Quantidade de cada produto antes de mexer (o mercado ou a lista salva). */
-  const inicial = useMemo(() => {
-    const m: Record<string, number> = {};
-    if (dados?.t)
-      for (const i of dados.t.itens)
-        if (i.produtoId && !i.feito) m[i.produtoId] = i.quantidade ?? 1;
-    if (lista) for (const i of lista.itens) m[i.produtoId] = i.quantidade;
-    return m;
-  }, [dados, lista]);
-  useEffect(() => {
-    if (dados && !pronto) {
-      setQtd(inicial);
-      setPronto(true);
-    }
-  }, [dados, inicial, pronto]);
-
   const cad = dados?.cadastro;
+  const lista = cad?.listas.find((l) => l.id === listaId);
+
+  // Estado inicial: o que o mercado (itens não pegos) ou a lista salva já têm.
+  useEffect(() => {
+    if (!dados || pronto) return;
+    const m: Record<string, Escolha> = {};
+    if (dados.t)
+      for (const i of dados.t.itens)
+        if (i.produtoId && !i.feito)
+          m[i.produtoId] = {
+            quantidade: i.quantidade ?? 1,
+            unidade: i.unidade ?? "un",
+            itemId: i.id,
+          };
+    if (lista)
+      for (const i of lista.itens)
+        m[i.produtoId] = { quantidade: i.quantidade, unidade: i.unidade ?? "un" };
+    aplicar(m);
+    setPronto(true);
+  }, [dados, lista, pronto]);
+
+  /** Grava em ordem (uma de cada vez); se falhar, avisa e relê do servidor. */
+  function gravar(acao: () => Promise<unknown>) {
+    fila.current = fila.current.then(acao).catch(async (e) => {
+      avisar("Não deu certo", e instanceof ErroApi ? e.message : "Tente de novo.");
+      await recarregar();
+      setPronto(false); // refaz as escolhas com o que o servidor tem agora
+    });
+  }
+
+  function salvarLista(novas: Record<string, Escolha>) {
+    if (!lista || !cad) return;
+    const ordem = new Map(cad.produtos.map((p, i) => [p.id, i]));
+    const itens = Object.entries(novas)
+      .sort(([a], [b]) => (ordem.get(a) ?? 0) - (ordem.get(b) ?? 0))
+      .map(([produtoId, e]) => ({ produtoId, quantidade: e.quantidade, unidade: e.unidade }));
+    gravar(() => mercado.editarLista(fid, lista.id, { itens }));
+  }
+
+  function ligar(p: Produto, quantidade = 1) {
+    const e: Escolha = { quantidade, unidade: p.unidade };
+    const novas = { ...atual.current, [p.id]: e };
+    aplicar(novas);
+    vibrar("leve");
+    if (lista) return salvarLista(novas);
+    const t = dados?.t;
+    if (!t) return;
+    gravar(async () => {
+      const item = await tarefas.novoItem(fid, t.id, {
+        produtoId: p.id,
+        quantidade,
+        unidade: p.unidade,
+      });
+      const agora = atual.current[p.id];
+      // Desligado antes de a gravação voltar: tira de novo.
+      if (!agora) return tarefas.excluirItem(fid, item.id);
+      aplicar({ ...atual.current, [p.id]: { ...agora, itemId: item.id } });
+      // Quantidade mudada enquanto gravava.
+      if (agora.quantidade !== quantidade || agora.unidade !== p.unidade)
+        await tarefas.editarItem(fid, item.id, {
+          quantidade: agora.quantidade,
+          unidade: agora.unidade,
+        });
+    });
+  }
+
+  function desligar(p: Produto) {
+    const antes = atual.current[p.id];
+    const novas = { ...atual.current };
+    delete novas[p.id];
+    aplicar(novas);
+    vibrar("leve");
+    if (lista) return salvarLista(novas);
+    if (antes?.itemId) {
+      const itemId = antes.itemId;
+      gravar(() => tarefas.excluirItem(fid, itemId));
+    }
+  }
+
+  function mudarQuantidade(p: Produto, mudanca: Partial<Escolha>) {
+    const antes = atual.current[p.id];
+    if (!antes) return;
+    const nova = { ...antes, ...mudanca };
+    if (nova.quantidade <= 0) return desligar(p);
+    const novas = { ...atual.current, [p.id]: nova };
+    aplicar(novas);
+    if (lista) return salvarLista(novas);
+    gravar(async () => {
+      // Sem id ainda: a gravação do ligar acerta a quantidade quando voltar.
+      const itemId = atual.current[p.id]?.itemId;
+      if (itemId)
+        await tarefas.editarItem(fid, itemId, {
+          quantidade: nova.quantidade,
+          unidade: nova.unidade,
+        });
+    });
+  }
+
+  function somarLista(id: string | null) {
+    const l = cad?.listas.find((x) => x.id === id);
+    if (!l || !cad) return;
+    for (const i of l.itens) {
+      const p = cad.produtos.find((x) => x.id === i.produtoId);
+      if (!p) continue;
+      const ja = atual.current[p.id];
+      if (!ja) ligar(p, i.quantidade);
+      else if (i.quantidade > ja.quantidade) mudarQuantidade(p, { quantidade: i.quantidade });
+    }
+  }
+
+  async function cadastrar() {
+    const nome = busca.trim();
+    if (!nome) return;
+    try {
+      const p = await mercado.criarProduto(fid, { nome });
+      setBusca("");
+      await recarregar();
+      ligar(p);
+    } catch (e) {
+      avisar("Não deu certo", e instanceof ErroApi ? e.message : "Tente de novo.");
+    }
+  }
+
   const q = normalizar(busca.trim());
   const produtos = (cad?.produtos ?? []).filter((p) => !q || normalizar(p.nome).includes(q));
   const exato = (cad?.produtos ?? []).some((p) => normalizar(p.nome) === q);
@@ -62,62 +190,8 @@ export default function Escolher() {
         cad.categorias,
       )
     : [];
-  const escolhidos = Object.values(qtd).filter((n) => n > 0).length;
-
-  async function cadastrar() {
-    const nome = busca.trim();
-    if (!nome) return;
-    try {
-      const p = await mercado.criarProduto(fid, { nome });
-      setQtd((x) => ({ ...x, [p.id]: 1 }));
-      setBusca("");
-      await recarregar();
-    } catch (e) {
-      avisar("Não deu certo", e instanceof ErroApi ? e.message : "Tente de novo.");
-    }
-  }
-
-  async function salvar() {
-    if (!cad) return;
-    setSalvando(true);
-    try {
-      const unidadeDe = (id: string) => cad.produtos.find((p) => p.id === id)?.unidade ?? "un";
-      if (dados?.t) {
-        const t = dados.t;
-        for (const [produtoId, n] of Object.entries(qtd)) {
-          const atual = t.itens.find((i) => i.produtoId === produtoId && !i.feito);
-          if (atual && n <= 0) await tarefas.excluirItem(fid, atual.id);
-          else if (atual && n !== (atual.quantidade ?? 1))
-            await tarefas.editarItem(fid, atual.id, { quantidade: n });
-          else if (!atual && n > 0)
-            await tarefas.novoItem(fid, t.id, {
-              produtoId,
-              quantidade: n,
-              unidade: unidadeDe(produtoId),
-            });
-        }
-      } else if (lista) {
-        const ordem = new Map(cad.produtos.map((p, i) => [p.id, i]));
-        await mercado.editarLista(fid, lista.id, {
-          itens: Object.entries(qtd)
-            .filter(([, n]) => n > 0)
-            .sort(([a], [b]) => (ordem.get(a) ?? 0) - (ordem.get(b) ?? 0))
-            .map(([produtoId, quantidade]) => ({
-              produtoId,
-              quantidade,
-              unidade:
-                lista.itens.find((i) => i.produtoId === produtoId)?.unidade ?? unidadeDe(produtoId),
-            })),
-        });
-      }
-      vibrar("sucesso");
-      router.back();
-    } catch (e) {
-      avisar("Não deu certo", e instanceof ErroApi ? e.message : "Tente de novo.");
-    } finally {
-      setSalvando(false);
-    }
-  }
+  const ligados = Object.keys(escolhas).length;
+  const escolhaQtd = qtdDe ? escolhas[qtdDe.id] : undefined;
 
   return (
     <>
@@ -125,14 +199,9 @@ export default function Escolher() {
         options={{
           title: lista ? lista.nome : "Escolher itens",
           headerRight: () => (
-            <Pressable
-              onPress={() => void salvar()}
-              disabled={salvando || !pronto}
-              accessibilityRole="button"
-              hitSlop={8}
-            >
-              <Texto cor={salvando ? "desativado" : "primaria"} style={{ fontWeight: "600" }}>
-                Salvar
+            <Pressable onPress={() => router.back()} accessibilityRole="button" hitSlop={8}>
+              <Texto cor="primaria" style={{ fontWeight: "600" }}>
+                Pronto
               </Texto>
             </Pressable>
           ),
@@ -154,8 +223,8 @@ export default function Escolher() {
           />
         </View>
         <Texto variante="nota" cor="suave" style={estilos.resumo}>
-          {escolhidos} {escolhidos === 1 ? "item escolhido" : "itens escolhidos"}. Toque em + para
-          pôr; no número para digitar.
+          {ligados} {ligados === 1 ? "item ligado" : "itens ligados"}. Ligue o que vai comprar; a
+          quantidade aparece ao lado. Segure o item para editar ou excluir.
         </Texto>
         {dados?.t && cad?.listas.length ? (
           <Grupo>
@@ -163,16 +232,7 @@ export default function Escolher() {
               rotulo="Somar uma lista salva"
               valor={null}
               vazio="Escolher"
-              aoMudar={(id) => {
-                const l = cad.listas.find((x) => x.id === id);
-                if (!l) return;
-                setQtd((x) => {
-                  const n = { ...x };
-                  for (const i of l.itens)
-                    n[i.produtoId] = Math.max(n[i.produtoId] ?? 0, i.quantidade);
-                  return n;
-                });
-              }}
+              aoMudar={somarLista}
               opcoes={cad.listas.map((l) => ({
                 valor: l.id,
                 rotulo: l.nome,
@@ -187,7 +247,7 @@ export default function Escolher() {
               icone="add-circle"
               corIcone={cor.primaria}
               titulo={`Cadastrar "${busca.trim()}"`}
-              subtitulo="Entra em Outros; dá para mudar a categoria depois"
+              subtitulo="Já entra ligado; a categoria e o ícone vêm pelo nome"
               aoTocar={() => void cadastrar()}
             />
           </Grupo>
@@ -198,24 +258,39 @@ export default function Escolher() {
           grupos.map((g) => (
             <Grupo key={g.categoria?.id ?? "sem"} titulo={g.categoria?.nome ?? "Sem categoria"}>
               {g.itens.map((p) => {
-                const n = qtd[p.id] ?? 0;
+                const e = escolhas[p.id];
                 return (
                   <Linha
                     key={p.id}
                     titulo={p.nome}
-                    subtitulo={n > 0 && p.unidade !== "un" ? p.unidade : undefined}
-                    aoTocar={n > 0 ? undefined : () => setQtd((x) => ({ ...x, [p.id]: 1 }))}
+                    esquerda={
+                      <Pressable
+                        onPress={() => setEditando(p)}
+                        hitSlop={6}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Editar ${p.nome}`}
+                      >
+                        <IconeItem nome={p.nome} icone={p.icone} categoria={g.categoria?.nome} />
+                      </Pressable>
+                    }
+                    aoTocar={() => (e ? setQtdDe(p) : ligar(p))}
+                    aoSegurar={() => setEditando(p)}
+                    acessibilidade={e ? `Quantidade de ${p.nome}` : `Ligar ${p.nome}`}
                     direita={
-                      n > 0 ? (
-                        <Quantidade
-                          valor={n}
-                          unidade={p.unidade}
-                          rotulo={p.nome}
-                          aoMudar={(v) => setQtd((x) => ({ ...x, [p.id]: v }))}
+                      <View style={estilos.direita}>
+                        {e ? (
+                          <View style={[estilos.chip, { backgroundColor: cor.primaria + "1f" }]}>
+                            <Texto variante="nota" cor="primaria" style={{ fontWeight: "600" }}>
+                              {rotuloQuantidade(e.quantidade, e.unidade)}
+                            </Texto>
+                          </View>
+                        ) : null}
+                        <Interruptor
+                          valor={!!e}
+                          aoMudar={(v) => (v ? ligar(p) : desligar(p))}
+                          acessibilidade={p.nome}
                         />
-                      ) : (
-                        <Ionicons name="add-circle-outline" size={26} color={cor.primaria} />
-                      )
+                      </View>
                     }
                   />
                 );
@@ -223,7 +298,48 @@ export default function Escolher() {
             </Grupo>
           ))
         )}
+        {cad && !cad.produtos.length ? (
+          <Texto variante="nota" cor="suave" style={estilos.resumo}>
+            Nenhum item cadastrado ainda. Digite acima para cadastrar.
+          </Texto>
+        ) : null}
       </Tela>
+      <Folha
+        visivel={!!qtdDe && !!escolhaQtd}
+        aoFechar={() => setQtdDe(null)}
+        titulo={qtdDe?.nome ?? "Quantidade"}
+        acaoTitulo="OK"
+        aoAcao={() => setQtdDe(null)}
+      >
+        {qtdDe && escolhaQtd ? (
+          <Grupo rodape="Zero tira o item.">
+            <Linha
+              titulo="Quantidade"
+              direita={
+                <Quantidade
+                  valor={escolhaQtd.quantidade}
+                  unidade={escolhaQtd.unidade}
+                  rotulo={qtdDe.nome}
+                  aoMudar={(v) => mudarQuantidade(qtdDe, { quantidade: v })}
+                />
+              }
+            />
+            <Seletor<UnidadeMercado>
+              rotulo="Unidade"
+              valor={escolhaQtd.unidade}
+              aoMudar={(v) => mudarQuantidade(qtdDe, { unidade: v ?? "un" })}
+              opcoes={UNIDADES}
+            />
+          </Grupo>
+        ) : null}
+      </Folha>
+      <FolhaProduto
+        fid={fid}
+        produto={editando}
+        categorias={cad?.categorias ?? []}
+        aoFechar={() => setEditando(undefined)}
+        aoMudar={() => void recarregar()}
+      />
     </>
   );
 }
@@ -241,4 +357,6 @@ const estilos = StyleSheet.create({
   },
   campo: { flex: 1, fontSize: 17, paddingVertical: 8 },
   resumo: { marginHorizontal: 32, marginTop: 8 },
+  direita: { flexDirection: "row", alignItems: "center", gap: 8 },
+  chip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
 });

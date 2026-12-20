@@ -13,7 +13,7 @@ import { erros } from "../../erros.js";
 import { excluirLogico, naoExcluido } from "../../exclusao.js";
 import { novoId } from "../../ids.js";
 import { cifrar, decifrar } from "../../seguranca/cifra.js";
-import { em, idSchema } from "../financas/comum.js";
+import { cifrarOpcional, decifrarOpcional, em, idSchema } from "../financas/comum.js";
 import { acessoFinancas, type AcessoFin } from "../financas/visibilidade.js";
 import { guarda } from "../auth/guarda.js";
 import { UNIDADES_MERCADO, type UnidadeMercado } from "./listas.js";
@@ -252,8 +252,15 @@ export function produtoParaApi(chave: Buffer, p: LinhaProduto) {
     nome: nomeProduto(chave, p),
     categoriaId: p.categoriaId,
     unidade: p.unidade,
+    icone: decifrarOpcional(chave, p.iconeCifrado, em("mercado_produto", p.id)("icone_cifrado")),
   };
 }
+
+/** Chave de um ícone do catálogo do app (o app ignora chave que não conhece). */
+const iconeSchema = z
+  .string()
+  .regex(/^[a-z0-9-]{1,40}$/)
+  .nullable();
 
 export function nomeProduto(chave: Buffer, p: LinhaProduto): string {
   return decifrar(chave, p.nomeCifrado, em("mercado_produto", p.id)("nome_cifrado"));
@@ -396,7 +403,7 @@ export async function produtoPorNome(
   acc: AcessoFin,
   req: FastifyRequest,
   nome: string,
-  opcoes: { categoriaId?: string | null; unidade?: UnidadeMercado } = {},
+  opcoes: { categoriaId?: string | null; unidade?: UnidadeMercado; icone?: string | null } = {},
 ): Promise<LinhaProduto> {
   const k = chaveNome(nome);
   const existente = (await produtosDaFamilia(ctx, acc.fid)).find(
@@ -420,6 +427,11 @@ export async function produtoPorNome(
     nomeCifrado: cifrar(acc.chave, nome.trim(), em("mercado_produto", id)("nome_cifrado")),
     categoriaId,
     unidade: opcoes.unidade ?? "un",
+    iconeCifrado: cifrarOpcional(
+      acc.chave,
+      opcoes.icone ?? null,
+      em("mercado_produto", id)("icone_cifrado"),
+    ),
     ...rastreioNovo(acc, ctx.agora()),
   };
   await ctx.db.insert(mercadoProduto).values(linha);
@@ -578,10 +590,15 @@ export function rotasMercado(app: FastifyInstance, ctx: Contexto) {
         nome: nomeMercado,
         categoriaId: idSchema.nullable().optional(),
         unidade: unidadeSchema.optional(),
+        icone: iconeSchema.optional(),
       })
       .parse(req.body);
     const p = await emTransacao(ctx, (ctx) =>
-      produtoPorNome(ctx, acc, req, d.nome, { categoriaId: d.categoriaId, unidade: d.unidade }),
+      produtoPorNome(ctx, acc, req, d.nome, {
+        categoriaId: d.categoriaId,
+        unidade: d.unidade,
+        icone: d.icone,
+      }),
     );
     return reply.status(201).send(produtoParaApi(acc.chave, p));
   });
@@ -593,6 +610,7 @@ export function rotasMercado(app: FastifyInstance, ctx: Contexto) {
         nome: nomeMercado.optional(),
         categoriaId: idSchema.nullable().optional(),
         unidade: unidadeSchema.optional(),
+        icone: iconeSchema.optional(),
       })
       .parse(req.body);
     const p = await linhaDe(mercadoProduto, acc, req.params.id);
@@ -610,6 +628,13 @@ export function rotasMercado(app: FastifyInstance, ctx: Contexto) {
       }),
       ...(d.categoriaId !== undefined && { categoriaId: d.categoriaId }),
       ...(d.unidade !== undefined && { unidade: d.unidade }),
+      ...(d.icone !== undefined && {
+        iconeCifrado: cifrarOpcional(
+          acc.chave,
+          d.icone,
+          em("mercado_produto", p.id)("icone_cifrado"),
+        ),
+      }),
       atualizadoEm: ctx.agora(),
       atualizadoPor: acc.autor,
     };
