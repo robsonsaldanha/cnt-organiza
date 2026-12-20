@@ -85,6 +85,13 @@
       "when": 1797738449459,
       "tag": "0011_faturas_cartao",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "5",
+      "when": 1797777086077,
+      "tag": "0012_faturas_previstas",
+      "breakpoints": true
     }
   ]
 }

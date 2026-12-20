@@ -15,6 +15,7 @@
     "dev:gerar-ativacao": "node --env-file-if-exists=.env dist/cli/gerar-ativacao.js",
     "db:migrate:dev": "tsx --env-file-if-exists=.env src/cli/migrar.ts",
     "importar-planilha": "node --env-file-if-exists=.env dist/cli/importar-planilha.js",
+    "ajustar-financas": "node --env-file-if-exists=.env dist/cli/ajustar-financas.js",
     "db:migrar-cifra": "node --env-file-if-exists=.env dist/cli/migrar-cifra.js"
   },
   "dependencies": {

@@ -6,6 +6,7 @@ import { naoExcluido } from "../../exclusao.js";
 import { novoId } from "../../ids.js";
 import { cifrar, decifrar } from "../../seguranca/cifra.js";
 import { cifrarCentavos, decifrarCentavos, em } from "./comum.js";
+import { faturasPrevistas } from "./faturas-previstas.js";
 import { contaPagarParaApi, type LinhaContaPagar } from "./contas-pagar.js";
 import type { AcessoFin } from "./visibilidade.js";
 
@@ -39,6 +40,12 @@ export function vencimentoDaFatura(
   if (diaVencimento <= fech) [ano, mes] = proximoMes(ano, mes);
   const d = Math.min(diaVencimento, ultimoDia(ano, mes));
   return `${ano}-${doisDigitos(mes)}-${doisDigitos(d)}`;
+}
+
+/** Vencimento da fatura do mês `AAAA-MM` (dia 31 vira o último dia do mês). */
+export function vencimentoDoMes(mes: string, diaVencimento: number): string {
+  const d = Math.min(diaVencimento, ultimoDia(Number(mes.slice(0, 4)), Number(mes.slice(5, 7))));
+  return `${mes}-${doisDigitos(d)}`;
 }
 
 type LinhaCartao = typeof conta.$inferSelect;
@@ -91,6 +98,7 @@ async function sincronizarAgora(ctx: Contexto, acc: AcessoFin): Promise<void> {
         inArray(lancamento.tipo, ["despesa", "receita"]),
       ),
     );
+  const previstas = await faturasPrevistas(ctx, acc.chave, acc.fid, ids);
   const existentes = await ctx.db
     .select()
     .from(contaPagar)
@@ -113,6 +121,8 @@ async function sincronizarAgora(ctx: Contexto, acc: AcessoFin): Promise<void> {
           l.tipo === "despesa" ? valor : -valor,
         );
       }
+      for (const p of previstas.get(c.id) ?? [])
+        somar(vencimentoDoMes(p.mes, c.diaVencimento), p.valorCentavos);
       if (c.faturaInicialCifrado && c.faturaInicialVencimento)
         somar(
           c.faturaInicialVencimento,

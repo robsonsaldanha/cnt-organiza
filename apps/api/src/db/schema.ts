@@ -244,6 +244,23 @@ export const cartaoRepasse = mysqlTable(
   (t) => [uniqueIndex("cartao_repasse_conta_membro").on(t.contaId, t.membroId)],
 );
 
+/**
+ * Fatura já prevista de um cartão num mês (mês do vencimento): compras de antes do app,
+ * informadas pelo valor que o banco mostra. Entra na fatura daquele mês e não é gasto.
+ */
+export const cartaoFaturaPrevista = mysqlTable(
+  "cartao_fatura_prevista",
+  {
+    id: id(),
+    familiaId: char("familia_id", { length: 36 }).notNull(),
+    contaId: char("conta_id", { length: 36 }).notNull(),
+    mes: char("mes", { length: 7 }).notNull(),
+    valorCifrado: cifrado("valor_cifrado").notNull(),
+    ...rastreio,
+  },
+  (t) => [uniqueIndex("cartao_fatura_prevista_conta_mes").on(t.contaId, t.mes)],
+);
+
 export const lancamento = mysqlTable(
   "lancamento",
   {

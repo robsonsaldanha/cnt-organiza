@@ -184,6 +184,52 @@ describe("faturas do cartão", () => {
     expect((await compra({ valorCentavos: 2, parcelas: 3, valorE: "total" })).statusCode).toBe(400);
   });
 
+  it("faturas previstas por mês entram nas faturas, não são gasto e só o dono altera", async () => {
+    const { c, cartao, compra, faturas } = await cenario();
+    const put = (cli: typeof c.adminApi, corpo: unknown) =>
+      cli.put(`/contas/${cartao.id}/faturas-previstas`, corpo);
+    const r = await put(c.adminApi, [
+      { mes: "2027-02", valorCentavos: 11427 },
+      { mes: "2027-01", valorCentavos: 28146 },
+    ]);
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toEqual([
+      { mes: "2027-01", valorCentavos: 28146 },
+      { mes: "2027-02", valorCentavos: 11427 },
+    ]);
+    await compra({ valorCentavos: 1000, data: "2026-12-20" }); // fatura de jan
+    expect((await faturas()).map((f) => [f.vencimento, f.valorCentavos])).toEqual([
+      ["2026-12-10", 70000],
+      ["2027-01-10", 29146],
+      ["2027-02-10", 11427],
+    ]);
+    const contas = (await c.adminApi.get("/contas")).json() as {
+      id: string;
+      faturasPrevistas: unknown[];
+    }[];
+    expect(contas.find((x) => x.id === cartao.id)!.faturasPrevistas).toHaveLength(2);
+    // Não é gasto: o resumo de janeiro não tem nada.
+    expect((await c.adminApi.get("/resumo?mes=2027-01")).json().familia.saidasCentavos).toBe(0);
+
+    // Trocar a lista tira o mês que saiu (a fatura de fev zera e é descartada).
+    await put(c.adminApi, [{ mes: "2027-01", valorCentavos: 100 }]);
+    expect((await faturas()).map((f) => [f.faturaMes, f.valorCentavos, f.status])).toEqual([
+      ["2026-12", 70000, "pendente"],
+      ["2027-01", 1100, "pendente"],
+      ["2027-02", 0, "descartada"],
+    ]);
+    expect(
+      (
+        await put(c.adminApi, [
+          { mes: "2027-01", valorCentavos: 1 },
+          { mes: "2027-01", valorCentavos: 2 },
+        ])
+      ).statusCode,
+    ).toBe(400);
+    // Esposa não é dona do cartão individual do admin.
+    expect((await put(c.esposaApi, [])).statusCode).toBeGreaterThanOrEqual(403);
+  });
+
   it("fatura de cartão individual só aparece para quem vê o dono", async () => {
     const { c, compra, faturas } = await cenario();
     await compra({ valorCentavos: 5000, escopo: "individual" });
