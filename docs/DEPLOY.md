@@ -121,3 +121,4 @@ Feita uma vez (2026-12-16). Se um dia precisar repetir (ex.: restaurar um backup
 | 2026-12-20 | Mercado: liga/desliga, ícones e data (#46) | Backup `20261220-0003`, migração `0010_mercado_icone`, API, site e atualização automática para o app 0.5.0 (`88bd620d`). |
 | 2026-12-20 | Faturas do cartão e parcelas (#48) | Backup `20261220-0132`, migração `0011_faturas_cartao`, API, site e atualização automática para o app 0.5.0 (`0bf400b5`). |
 | 2026-12-20 | Faturas já previstas (#50) | Backup `20261220-1210`, migração `0012_faturas_previstas`, API, site e atualização automática para o app 0.5.0 (`d1743db1`). Ajuste pelo suporte a pedido do Robson (saldos de hoje e faturas previstas), via `ajustar-financas`, auditado. |
+| 2026-12-20 | Total da fatura no cartão (#52) | API, site e atualização automática para o app 0.5.0 (`4726c955`). Sem migração. |
