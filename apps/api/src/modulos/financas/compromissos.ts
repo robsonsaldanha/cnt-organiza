@@ -111,6 +111,8 @@ function novoVencimento(
     lembreteDias: c.lembreteDias,
     compromissoId: c.id,
     ciclo,
+    cartaoId: null,
+    faturaMes: null,
     criadoEm: agora,
     criadoPor: null,
     atualizadoEm: agora,

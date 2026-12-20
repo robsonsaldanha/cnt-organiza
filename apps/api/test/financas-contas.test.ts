@@ -36,6 +36,8 @@ describe("contas", () => {
       diaFechamento: null,
       diaVencimento: null,
       contaVinculadaId: null,
+      faturaInicialCentavos: null,
+      faturaInicialVencimento: null,
       usadoNoMesCentavos: null,
       repasses: [],
       parcial: false,

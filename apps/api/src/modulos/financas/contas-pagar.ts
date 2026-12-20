@@ -25,6 +25,7 @@ import {
   mesSchema,
   somarMeses,
 } from "./comum.js";
+import { sincronizarFaturas } from "./faturas.js";
 import { abastecer, compromissoParaApi, type LinhaCompromisso } from "./compromissos.js";
 import { dataDoVencimento, inicioDoCiclo, numeroGeral } from "./compromissos-regras.js";
 import { inserirLancamentos, lancamentoParaApi, validarLancamento } from "./lancamentos.js";
@@ -72,6 +73,8 @@ export function contaPagarParaApi(chave: Buffer, l: LinhaContaPagar, dataHoje?: 
     lancamentoId: l.lancamentoId,
     lembreteDias: l.lembreteDias,
     compromissoId: l.compromissoId,
+    cartaoId: l.cartaoId,
+    faturaMes: l.faturaMes,
     atrasada: dataHoje !== undefined && l.status === "pendente" && l.vencimento < dataHoje,
   };
 }
@@ -79,6 +82,7 @@ export function contaPagarParaApi(chave: Buffer, l: LinhaContaPagar, dataHoje?: 
 /** Contas a pagar ativas da família visíveis para a pessoa, com filtro opcional. */
 export async function contasPagarVisiveis(ctx: Contexto, acc: AcessoFin, cond: SQL[] = []) {
   await abastecer(ctx, acc);
+  await sincronizarFaturas(ctx, acc);
   const linhas = await ctx.db
     .select()
     .from(contaPagar)
@@ -124,15 +128,20 @@ export async function pagarConta(
   const atual = contaPagarParaApi(acc.chave, cp);
   const valor = p.valorCentavos ?? atual.valorCentavos;
   if (!valor) throw erros.dadosInvalidos("Informe o valor pago.");
+  const contaId = p.contaId !== undefined ? p.contaId : atual.contaId;
+  // Fatura de cartão: as compras já contaram como gasto; pagar é transferência conta → cartão.
+  const fatura = cp.cartaoId !== null;
+  if (fatura && !contaId)
+    throw erros.dadosInvalidos("Escolha a conta de onde sai o pagamento da fatura.");
   const dados = {
-    tipo: "despesa" as const,
+    tipo: fatura ? ("transferencia" as const) : ("despesa" as const),
     valorCentavos: valor,
     data: p.data ?? hoje(ctx),
     descricao: atual.descricao,
     favorecido: atual.favorecido,
-    categoriaId: atual.categoriaId,
-    contaId: p.contaId !== undefined ? p.contaId : atual.contaId,
-    contaDestinoId: null,
+    categoriaId: fatura ? null : atual.categoriaId,
+    contaId,
+    contaDestinoId: fatura ? cp.cartaoId : null,
     escopo: atual.escopo,
     metodo: (p.metodo !== undefined ? p.metodo : atual.metodo) as Metodo | null,
     pagoPorMembroId:
@@ -202,6 +211,10 @@ const filtros = z.object({
   mes: mesSchema.optional(),
   status: z.enum(STATUS_CONTA_PAGAR).optional(),
 });
+
+/** A fatura acompanha as compras do cartão: muda-se a compra, não a fatura. */
+const faturaAutomatica = () =>
+  erros.conflito("A fatura muda sozinha com as compras do cartão. Edite as compras.");
 
 type P = { Params: { fid: string } };
 type PI = { Params: { fid: string; id: string } };
@@ -277,6 +290,8 @@ export function rotasContasPagar(app: FastifyInstance, ctx: Contexto) {
         lembreteDias: d.lembreteDias,
         compromissoId: null,
         ciclo: null,
+        cartaoId: null,
+        faturaMes: null,
         criadoEm: agora,
         criadoPor: acc.autor,
         atualizadoEm: agora,
@@ -313,6 +328,7 @@ export function rotasContasPagar(app: FastifyInstance, ctx: Contexto) {
       const m = corpoEdicao.parse(req.body);
       const atual = await contaPagarVisivel(ctx, acc, req.params.id);
       if (!podeAlterar(acc, atual.membroId)) throw erros.proibido();
+      if (atual.cartaoId) throw faturaAutomatica();
       // Paga ou descartada: o que vale é o lançamento; editar aqui descolaria os dois.
       if (atual.status !== "pendente")
         throw erros.conflito("Esta conta já foi paga ou descartada. Edite o lançamento.");
@@ -478,6 +494,7 @@ export function rotasContasPagar(app: FastifyInstance, ctx: Contexto) {
     const acc = await acessoFinancas(ctx, req, req.params.fid, true);
     const cp = await contaPagarVisivel(ctx, acc, req.params.id);
     if (!podeAlterar(acc, cp.membroId)) throw erros.proibido();
+    if (cp.cartaoId) throw faturaAutomatica();
     const nova = { ...cp, status: "descartada" as const };
     await emTransacao(ctx, async (ctx) => {
       const [r] = await ctx.db
@@ -503,6 +520,7 @@ export function rotasContasPagar(app: FastifyInstance, ctx: Contexto) {
     const acc = await acessoFinancas(ctx, req, req.params.fid, true);
     const cp = await contaPagarVisivel(ctx, acc, req.params.id);
     if (!podeAlterar(acc, cp.membroId)) throw erros.proibido();
+    if (cp.cartaoId) throw faturaAutomatica();
     await emTransacao(ctx, (ctx) =>
       excluirLogico(ctx.db, acc.chave, {
         tabela: "conta_pagar",

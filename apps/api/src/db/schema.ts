@@ -223,6 +223,9 @@ export const conta = mysqlTable(
     diaVencimento: int("dia_vencimento"),
     /** Cartão de crédito que faz parte de uma conta corrente (mesmo banco, mesma conta). */
     contaVinculadaId: char("conta_vinculada_id", { length: 36 }),
+    /** Cartão: fatura que já estava em aberto ao cadastrar (não é gasto do app) e quando vence. */
+    faturaInicialCifrado: cifrado("fatura_inicial_cifrado"),
+    faturaInicialVencimento: date("fatura_inicial_vencimento", { mode: "string" }),
     ...rastreio,
   },
   (t) => [index("conta_familia").on(t.familiaId)],
@@ -299,6 +302,9 @@ export const contaPagar = mysqlTable(
     /** Vencimento gerado por um compromisso: ciclo (renovação) e número dentro do ciclo. */
     compromissoId: char("compromisso_id", { length: 36 }),
     ciclo: int("ciclo"),
+    /** Fatura de cartão: o cartão e o mês do vencimento (AAAA-MM). O valor vem das compras. */
+    cartaoId: char("cartao_id", { length: 36 }),
+    faturaMes: char("fatura_mes", { length: 7 }),
     ...rastreio,
   },
   (t) => [
@@ -306,6 +312,7 @@ export const contaPagar = mysqlTable(
     index("conta_pagar_grupo").on(t.grupoId),
     // Geração idempotente: o mesmo vencimento de um compromisso nunca é criado duas vezes.
     uniqueIndex("conta_pagar_compromisso_unico").on(t.compromissoId, t.ciclo, t.parcelaNumero),
+    uniqueIndex("conta_pagar_fatura_unica").on(t.cartaoId, t.faturaMes),
   ],
 );
 

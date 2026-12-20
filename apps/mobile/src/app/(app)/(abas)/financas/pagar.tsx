@@ -77,13 +77,27 @@ export default function Pagar() {
     return (
       <Linha
         key={c.id}
-        icone={c.status === "paga" ? "checkmark-circle" : atrasada ? "alert-circle" : "calendar"}
+        icone={
+          c.status === "paga"
+            ? "checkmark-circle"
+            : atrasada
+              ? "alert-circle"
+              : c.cartaoId
+                ? "card"
+                : "calendar"
+        }
         corIcone={c.status === "paga" ? "#34c759" : atrasada ? "#ff3b30" : "#ff9500"}
         titulo={c.descricao}
         subtitulo={`${atrasada ? "venceu" : "vence"} ${diaCurto(c.vencimento)}${extra}${c.favorecido ? ` · ${c.favorecido}` : ""}`}
         valor={reais(c.valorCentavos)}
         corValor={atrasada ? cor.perigo : c.valorCentavos == null ? cor.alerta : undefined}
-        aoTocar={() => (c.status === "pendente" ? setPagando(c) : setEditando(c))}
+        aoTocar={
+          c.status === "pendente"
+            ? () => setPagando(c)
+            : c.cartaoId
+              ? undefined // fatura paga: o pagamento está nos lançamentos
+              : () => setEditando(c)
+        }
       />
     );
   }
@@ -229,6 +243,7 @@ function FolhaPagar({
   aoConcluir: () => void;
 }) {
   const { contas } = useCadastros();
+  const fatura = !!conta?.cartaoId;
   const [valor, setValor] = useState("");
   const [data, setData] = useState(dataBr(hojeIso()));
   const [contaId, setContaId] = useState<string | null>(null);
@@ -250,10 +265,11 @@ function FolhaPagar({
     const d = lerData(data);
     if (!centavos || centavos <= 0) return setErro("Informe quanto foi pago.");
     if (!d) return setErro("Data inválida.");
+    if (fatura && !contaId) return setErro("Escolha a conta de onde sai o pagamento.");
     setOcupado(true);
     try {
       await api(`${financas.base(fid)}/contas-pagar/${conta!.id}/pagar`, {
-        corpo: { valorCentavos: centavos, data: d, contaId, metodo },
+        corpo: { valorCentavos: centavos, data: d, contaId, ...(fatura ? {} : { metodo }) },
       });
       vibrar("sucesso");
       aoConcluir();
@@ -290,8 +306,8 @@ function FolhaPagar({
       visivel={!!conta}
       aoFechar={aoFechar}
       titulo={conta?.descricao ?? ""}
-      acaoTitulo="Editar"
-      aoAcao={aoEditar}
+      acaoTitulo={fatura ? undefined : "Editar"}
+      aoAcao={fatura ? undefined : aoEditar}
       acaoDesativada={ocupado}
       rodape={<Botao titulo="Pagar" aoTocar={pagar} carregando={ocupado} desativado={ocupado} />}
     >
@@ -303,24 +319,34 @@ function FolhaPagar({
         </View>
       ) : null}
       <CampoValor valor={valor} aoMudar={setValor} />
-      <Grupo rodape="Pagar gera o lançamento automaticamente, com a categoria da conta.">
+      <Grupo
+        rodape={
+          fatura
+            ? "O valor sai da conta escolhida (ela pode ficar negativa até o salário entrar). Não conta como gasto novo: as compras do cartão já contaram. A fatura muda sozinha com as compras."
+            : "Pagar gera o lançamento automaticamente, com a categoria da conta."
+        }
+      >
         <CampoData rotulo="Pago em" valor={data} aoMudar={setData} />
         <Seletor
-          rotulo="Pago com"
+          rotulo={fatura ? "Sai da conta" : "Pago com"}
           valor={contaId}
           aoMudar={setContaId}
-          opcoes={contas.map((c) => ({ valor: c.id, rotulo: c.nome }))}
-          permitirNenhum="Não informar"
+          opcoes={contas
+            .filter((c) => !fatura || c.tipo !== "cartao_credito")
+            .map((c) => ({ valor: c.id, rotulo: c.nome }))}
+          permitirNenhum={fatura ? undefined : "Não informar"}
         />
-        <Seletor<Metodo>
-          rotulo="Forma"
-          valor={metodo}
-          aoMudar={setMetodo}
-          opcoes={(
-            ["pix", "boleto", "debito", "credito", "dinheiro", "transferencia"] as Metodo[]
-          ).map((m) => ({ valor: m, rotulo: NOMES_METODO[m] }))}
-          permitirNenhum="Não informar"
-        />
+        {fatura ? null : (
+          <Seletor<Metodo>
+            rotulo="Forma"
+            valor={metodo}
+            aoMudar={setMetodo}
+            opcoes={(
+              ["pix", "boleto", "debito", "credito", "dinheiro", "transferencia"] as Metodo[]
+            ).map((m) => ({ valor: m, rotulo: NOMES_METODO[m] }))}
+            permitirNenhum="Não informar"
+          />
+        )}
       </Grupo>
       <View style={{ marginHorizontal: 16, marginTop: 24, gap: 10 }}>
         {conta?.compromissoId ? (
@@ -331,7 +357,9 @@ function FolhaPagar({
             desativado={ocupado}
           />
         ) : null}
-        <Botao titulo="Descartar" estilo="perigo" aoTocar={descartar} desativado={ocupado} />
+        {fatura ? null : (
+          <Botao titulo="Descartar" estilo="perigo" aoTocar={descartar} desativado={ocupado} />
+        )}
       </View>
     </Folha>
   );

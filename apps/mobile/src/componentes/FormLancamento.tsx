@@ -11,7 +11,7 @@ import {
   type Metodo,
   type TipoLanc,
 } from "../lib/financas";
-import { dataBr, hojeIso, lerData, lerReais, paraCampo } from "../lib/formato";
+import { dataBr, hojeIso, lerData, lerReais, paraCampo, reais } from "../lib/formato";
 import { useCadastros } from "../lib/useCadastros";
 import { CampoData, CampoLinha, CampoValor } from "./CampoLinha";
 import { Seletor } from "./Seletor";
@@ -28,7 +28,26 @@ export type DadosLancamento = {
   escopo: Escopo;
   metodo: Metodo | null;
   parcelas: number;
+  /** "total": o valor digitado é o da compra, dividido nas parcelas. */
+  valorE: "total" | "parcela";
+  /** Compra antiga: a parcela que cai na data (as anteriores já foram pagas). */
+  parcelaInicial: number;
 };
+
+/** Igual à API: centavos que sobram vão na 1ª parcela. */
+export function valoresDasParcelas(valor: number, n: number, total: boolean): number[] {
+  if (!total) return Array.from({ length: n }, () => valor);
+  const base = Math.floor(valor / n);
+  return Array.from({ length: n }, (_, i) => (i === 0 ? valor - base * (n - 1) : base));
+}
+
+/** "3× R$ 33,33 (1ª R$ 33,34) = R$ 100,00" */
+export function resumoParcelas(valor: number, n: number, total: boolean): string {
+  const v = valoresDasParcelas(valor, n, total);
+  const soma = v.reduce((a, b) => a + b, 0);
+  const resto = v[0] !== v[1] ? ` (1ª ${reais(v[0])})` : "";
+  return `${n}× ${reais(v[n - 1])}${resto} = ${reais(soma)}`;
+}
 
 /**
  * Folha de lançamento: criar, editar ou confirmar sugestão. Tudo editável; um botão "Salvar".
@@ -66,6 +85,9 @@ export function FormLancamento({
   const [metodo, setMetodo] = useState<Metodo | null>(null);
   const [individual, setIndividual] = useState(false);
   const [parcelas, setParcelas] = useState("1");
+  const [valorE, setValorE] = useState<"total" | "parcela">("total");
+  const [antiga, setAntiga] = useState(false);
+  const [parcelaInicial, setParcelaInicial] = useState("2");
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
 
@@ -82,6 +104,9 @@ export function FormLancamento({
     setMetodo(inicial?.metodo ?? null);
     setIndividual(inicial?.escopo === "individual");
     setParcelas("1");
+    setValorE("total");
+    setAntiga(false);
+    setParcelaInicial("2");
     setErro(null);
   }, [visivel, inicial]);
 
@@ -108,6 +133,10 @@ export function FormLancamento({
     if (tipo === "transferencia" && (!contaId || !contaDestinoId))
       return setErro("Escolha as duas contas da transferência.");
     const n = Math.max(1, Math.min(120, Number(parcelas) || 1));
+    const inicialN = antiga && n > 1 ? Number(parcelaInicial) || 1 : 1;
+    if (inicialN > n) return setErro("A parcela atual passa do número de parcelas.");
+    if (n > 1 && valorE === "total" && centavos < n)
+      return setErro("Valor pequeno demais para essas parcelas.");
     setErro(null);
     setSalvando(true);
     try {
@@ -123,6 +152,8 @@ export function FormLancamento({
         escopo: individual ? "individual" : "familia",
         metodo: ehCartao ? "credito" : metodo,
         parcelas: n,
+        valorE,
+        parcelaInicial: inicialN,
       });
       vibrar("sucesso");
     } catch (e) {
@@ -155,6 +186,21 @@ export function FormLancamento({
   }
 
   const corValor = tipo === "receita" ? "#34c759" : undefined;
+  const nParcelas = Math.max(1, Math.min(120, Number(parcelas) || 1));
+  const centavosDigitados = lerReais(valor) ?? 0;
+  const rodapeParcelas =
+    nParcelas <= 1
+      ? "1 parcela = à vista. Cada compra entra na fatura pelo dia de fechamento do cartão."
+      : [
+          centavosDigitados >= nParcelas
+            ? resumoParcelas(centavosDigitados, nParcelas, valorE === "total")
+            : null,
+          antiga
+            ? `A data acima é a da parcela ${Number(parcelaInicial) || 1}; as anteriores não entram (já foram pagas).`
+            : "Uma parcela por mês, cada uma na fatura do seu mês.",
+        ]
+          .filter(Boolean)
+          .join("\n");
   const cats = categorias.filter((c) => c.tipo === (tipo === "receita" ? "receita" : "despesa"));
 
   return (
@@ -266,13 +312,40 @@ export function FormLancamento({
         </Grupo>
       ) : null}
       {permitirParcelas && !inicial?.id && tipo === "despesa" && ehCartao ? (
-        <Grupo rodape="O valor acima é de cada parcela. As próximas entram nos meses seguintes.">
+        <Grupo rodape={rodapeParcelas}>
           <CampoLinha
             rotulo="Parcelas"
             value={parcelas}
-            onChangeText={(t) => setParcelas(t.replace(/\D/g, ""))}
+            onChangeText={(t) => setParcelas(t.replace(/\D/g, "").slice(0, 3))}
             keyboardType="number-pad"
+            placeholder="1 = à vista"
           />
+          {nParcelas > 1 ? (
+            <>
+              <View style={{ paddingVertical: 8 }}>
+                <Segmentos<"total" | "parcela">
+                  opcoes={[
+                    { valor: "total", rotulo: "Valor total" },
+                    { valor: "parcela", rotulo: "Valor da parcela" },
+                  ]}
+                  valor={valorE}
+                  aoMudar={setValorE}
+                />
+              </View>
+              <Linha
+                titulo="Compra antiga (já pagando)"
+                direita={<Interruptor valor={antiga} aoMudar={setAntiga} />}
+              />
+              {antiga ? (
+                <CampoLinha
+                  rotulo="Parcela desta data"
+                  value={parcelaInicial}
+                  onChangeText={(t) => setParcelaInicial(t.replace(/\D/g, "").slice(0, 3))}
+                  keyboardType="number-pad"
+                />
+              ) : null}
+            </>
+          ) : null}
         </Grupo>
       ) : null}
       {aoDescartar || aoExcluir ? (
@@ -306,6 +379,7 @@ export function FormLancamento({
 
 /** Corpo esperado pela API a partir do formulário. */
 export function corpoLancamento(d: DadosLancamento) {
-  const { parcelas, ...resto } = d;
-  return parcelas > 1 ? { ...resto, parcelas } : resto;
+  const { parcelas, valorE, parcelaInicial, ...resto } = d;
+  if (parcelas <= 1) return resto;
+  return { ...resto, parcelas, valorE, ...(parcelaInicial > 1 && { parcelaInicial }) };
 }
