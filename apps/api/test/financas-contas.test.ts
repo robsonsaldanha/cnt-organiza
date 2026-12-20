@@ -41,6 +41,7 @@ describe("contas", () => {
       usadoNoMesCentavos: null,
       repasses: [],
       faturasPrevistas: [],
+      faturas: [],
       parcial: false,
     });
     const [crua] = await amb.banco.db.select().from(conta).where(eq(conta.id, nova.id));

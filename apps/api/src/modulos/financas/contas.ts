@@ -1,9 +1,9 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNotNull } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { registrarAuditoria } from "../../auditoria.js";
 import { emTransacao, ipHash, type Contexto } from "../../contexto.js";
-import { cartaoRepasse, conta } from "../../db/schema.js";
+import { cartaoRepasse, conta, contaPagar } from "../../db/schema.js";
 import { erros } from "../../erros.js";
 import { excluirLogico, naoExcluido } from "../../exclusao.js";
 import { novoId } from "../../ids.js";
@@ -21,6 +21,7 @@ import {
   mesSchema,
 } from "./comum.js";
 import { BANCOS, TIPOS_CONTA } from "./listas.js";
+import { contaPagarParaApi, contasPagarVisiveis } from "./contas-pagar.js";
 import { faturasPrevistas } from "./faturas-previstas.js";
 import { calcularSaldo, movimentosDasContas, usadoNoMes } from "./saldos.js";
 import {
@@ -68,8 +69,16 @@ export function contaBasica(chave: Buffer, c: LinhaConta) {
   };
 }
 
-/** Contas visíveis para a pessoa, com saldo, uso do mês (cartão) e repasses. */
-export async function contasVisiveis(ctx: Contexto, acc: AcessoFin, mes: string) {
+/**
+ * Contas visíveis para a pessoa, com saldo, uso do mês (cartão) e repasses. Com `faturas`, o
+ * cartão traz também o total de cada fatura (sincroniza antes: não chame dentro de transação).
+ */
+export async function contasVisiveis(
+  ctx: Contexto,
+  acc: AcessoFin,
+  mes: string,
+  opcoes: { faturas?: boolean } = {},
+) {
   const linhas = await ctx.db
     .select()
     .from(conta)
@@ -95,6 +104,15 @@ export async function contasVisiveis(ctx: Contexto, acc: AcessoFin, mes: string)
     acc.fid,
     visiveis.filter((v) => v.veTudo && v.linha.tipo === "cartao_credito").map((v) => v.linha.id),
   );
+  const faturas = new Map<string, { mes: string; valorCentavos: number; status: string }[]>();
+  if (opcoes.faturas)
+    for (const l of await contasPagarVisiveis(ctx, acc, [isNotNull(contaPagar.cartaoId)])) {
+      if (l.status === "descartada" || !l.cartaoId || !l.faturaMes) continue;
+      const f = contaPagarParaApi(acc.chave, l);
+      const lista = faturas.get(l.cartaoId) ?? [];
+      lista.push({ mes: l.faturaMes, valorCentavos: f.valorCentavos ?? 0, status: l.status });
+      faturas.set(l.cartaoId, lista);
+    }
   return visiveis.map(({ linha, veTudo }) => {
     const basica = contaBasica(acc.chave, linha);
     // Vínculo só aparece se a conta ainda existe e a pessoa a vê.
@@ -128,6 +146,7 @@ export async function contasVisiveis(ctx: Contexto, acc: AcessoFin, mes: string)
         usadoNoMesCentavos: meu?.usadoNoMesCentavos ?? 0,
         repasses: meus,
         faturasPrevistas: [],
+        faturas: [],
         parcial: true,
       };
     }
@@ -137,6 +156,7 @@ export async function contasVisiveis(ctx: Contexto, acc: AcessoFin, mes: string)
       usadoNoMesCentavos: cartao ? usadoNoMes(linha.id, mes, movs) : null,
       repasses: cartao ? meus : [],
       faturasPrevistas: cartao ? (previstas.get(linha.id) ?? []) : [],
+      faturas: cartao ? (faturas.get(linha.id) ?? []) : [],
       parcial: false,
     };
   });
@@ -241,7 +261,7 @@ export function rotasContas(app: FastifyInstance, ctx: Contexto) {
   app.get<P>(base, { preHandler: guarda(ctx) }, async (req) => {
     const acc = await acessoFinancas(ctx, req, req.params.fid);
     const { mes } = z.object({ mes: mesSchema.optional() }).parse(req.query);
-    return contasVisiveis(ctx, acc, mes ?? mesAtual(ctx));
+    return contasVisiveis(ctx, acc, mes ?? mesAtual(ctx), { faturas: true });
   });
 
   app.post<P>(base, { preHandler: guarda(ctx) }, async (req, reply) => {

@@ -41,7 +41,7 @@ function proximoVencimento(dia: number): string {
 }
 
 const RODAPE_FATURA =
-  "Faturas já previstas: o valor de cada fatura que o app do banco mostra hoje (compras de antes deste app). Não contam como gasto. Compras novas no cartão somam na fatura certa pelo dia que fecha, e cada fatura aparece em A pagar.";
+  "Aqui vai só o valor de antes deste app (o que o app do banco mostra hoje); não conta como gasto. Compras lançadas no cartão somam na fatura do mês certo: o total aparece embaixo do mês e em A pagar.";
 
 const ABREV = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 /** "2027-01" → "Jan/2027" */
@@ -370,12 +370,23 @@ function FormConta({
     }
   }
 
+  // Total de cada fatura no servidor (previsto + compras no app), para não parecer divergente.
+  const doCartao = conta?.tipo === "cartao_credito" ? conta : cartaoAtual;
+  const totais = new Map((doCartao?.faturas ?? []).map((f) => [f.mes, f]));
+  const detalheFatura = (m: string) => {
+    const f = totais.get(m);
+    if (!f) return undefined;
+    if (f.status === "paga") return `Paga: ${reais(f.valorCentavos)}`;
+    const previsto = doCartao?.faturasPrevistas?.find((p) => p.mes === m)?.valorCentavos ?? 0;
+    return f.valorCentavos !== previsto ? `Total da fatura: ${reais(f.valorCentavos)}` : undefined;
+  };
   const camposPrevistas = (
     <Grupo titulo="Faturas já previstas" rodape={RODAPE_FATURA}>
       {mesesDaLista(Number(vencimento), previstas).map((m) => (
         <CampoLinha
           key={m}
           rotulo={rotuloMes(m)}
+          detalhe={detalheFatura(m)}
           value={previstas[m] ?? ""}
           onChangeText={(t) => setPrevistas((p) => ({ ...p, [m]: mascaraCentavos(t) }))}
           keyboardType="number-pad"
