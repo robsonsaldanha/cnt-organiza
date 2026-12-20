@@ -27,6 +27,9 @@ export type Conta = {
   limiteCentavos?: number | null;
   diaFechamento?: number | null;
   diaVencimento?: number | null;
+  /** Cartão: fatura que já estava em aberto ao cadastrar e quando ela vence. */
+  faturaInicialCentavos?: number | null;
+  faturaInicialVencimento?: string | null;
   /** Cartão que faz parte de uma conta corrente (null = cartão avulso). */
   contaVinculadaId?: string | null;
   usadoNoMesCentavos?: number | null;
@@ -63,6 +66,9 @@ export type ContaPagar = {
   parcelaNumero?: number | null;
   parcelaTotal?: number | null;
   contaId: string | null;
+  /** Fatura de cartão (gerada pelas compras): o cartão e o mês do vencimento. */
+  cartaoId?: string | null;
+  faturaMes?: string | null;
   metodo: Metodo | null;
   escopo: Escopo;
   /** Vencimento gerado por um compromisso. */

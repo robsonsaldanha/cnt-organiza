@@ -13,6 +13,7 @@ import {
   em,
   centavosComSinal,
   centavosLimite,
+  dataSchema,
   cifrarCentavos,
   decifrarCentavos,
   idSchema,
@@ -54,6 +55,15 @@ export function contaBasica(chave: Buffer, c: LinhaConta) {
     diaFechamento: cartao ? c.diaFechamento : null,
     diaVencimento: cartao ? c.diaVencimento : null,
     contaVinculadaId: cartao ? c.contaVinculadaId : null,
+    faturaInicialCentavos:
+      cartao && c.faturaInicialCifrado
+        ? decifrarCentavos(
+            chave,
+            c.faturaInicialCifrado,
+            em("conta", c.id)("fatura_inicial_cifrado"),
+          )
+        : null,
+    faturaInicialVencimento: cartao ? c.faturaInicialVencimento : null,
   };
 }
 
@@ -136,6 +146,8 @@ const corpoNova = z.object({
   diaFechamento: dia.nullable().optional(),
   diaVencimento: dia.nullable().optional(),
   contaVinculadaId: idSchema.nullable().optional(),
+  faturaInicialCentavos: centavosLimite.nullable().optional(),
+  faturaInicialVencimento: dataSchema.nullable().optional(),
 });
 
 const corpoEdicao = z
@@ -149,8 +161,25 @@ const corpoEdicao = z
     diaFechamento: dia.nullable(),
     diaVencimento: dia.nullable(),
     contaVinculadaId: idSchema.nullable(),
+    faturaInicialCentavos: centavosLimite.nullable(),
+    faturaInicialVencimento: dataSchema.nullable(),
   })
   .partial();
+
+/** Fatura inicial: valor e vencimento juntos (sem valor, sem data). */
+function faturaInicial(
+  chave: Buffer,
+  id: string,
+  valor: number | null | undefined,
+  vencimento: string | null | undefined,
+) {
+  if (!valor) return { faturaInicialCifrado: null, faturaInicialVencimento: null };
+  if (!vencimento) throw erros.dadosInvalidos("Informe quando vence a fatura em aberto.");
+  return {
+    faturaInicialCifrado: cifrarCentavos(chave, valor, em("conta", id)("fatura_inicial_cifrado")),
+    faturaInicialVencimento: vencimento,
+  };
+}
 
 const corpoRepasses = z
   .array(z.object({ membroId: idSchema, limiteCentavos: centavosLimite }))
@@ -238,6 +267,9 @@ export function rotasContas(app: FastifyInstance, ctx: Contexto) {
       diaFechamento: cartao ? (d.diaFechamento ?? null) : null,
       diaVencimento: cartao ? (d.diaVencimento ?? null) : null,
       contaVinculadaId: cartao ? (d.contaVinculadaId ?? null) : null,
+      ...(cartao
+        ? faturaInicial(acc.chave, id, d.faturaInicialCentavos, d.faturaInicialVencimento)
+        : { faturaInicialCifrado: null, faturaInicialVencimento: null }),
       criadoPor: acc.autor,
       atualizadoPor: acc.autor,
     };
@@ -277,6 +309,18 @@ export function rotasContas(app: FastifyInstance, ctx: Contexto) {
         await validarVinculo(ctx, acc, atual.id, d.contaVinculadaId);
     }
     const depois = { ...antes, ...d };
+    const inicial = cartao
+      ? faturaInicial(
+          acc.chave,
+          atual.id,
+          depois.faturaInicialCentavos,
+          depois.faturaInicialVencimento,
+        )
+      : { faturaInicialCifrado: null, faturaInicialVencimento: null };
+    if (!inicial.faturaInicialCifrado) {
+      depois.faturaInicialCentavos = null;
+      depois.faturaInicialVencimento = null;
+    }
     await emTransacao(ctx, async (ctx) => {
       await ctx.db
         .update(conta)
@@ -301,6 +345,7 @@ export function rotasContas(app: FastifyInstance, ctx: Contexto) {
           diaFechamento: cartao ? depois.diaFechamento : null,
           diaVencimento: cartao ? depois.diaVencimento : null,
           contaVinculadaId: cartao ? depois.contaVinculadaId : null,
+          ...inicial,
           atualizadoEm: ctx.agora(),
           atualizadoPor: acc.autor,
         })

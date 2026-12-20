@@ -139,30 +139,53 @@ export async function dadosDoCorpo(
 }
 
 /**
+ * Valor de cada parcela. `total`: divide o valor e os centavos que sobram vão na 1ª
+ * (R$ 100 em 3× = 33,34 + 33,33 + 33,33); senão o valor já é o de cada parcela.
+ */
+export function valoresDasParcelas(valor: number, parcelas: number, total: boolean): number[] {
+  if (!total) return Array.from({ length: parcelas }, () => valor);
+  const base = Math.floor(valor / parcelas);
+  return Array.from({ length: parcelas }, (_, i) =>
+    i === 0 ? valor - base * (parcelas - 1) : base,
+  );
+}
+
+/**
  * Grava um lançamento (ou o grupo de parcelas, uma por mês a partir de `data`), audita cada
  * um e roda o alerta de limite. Chame dentro de `emTransacao`.
+ * `primeiraParcela` > 1 (compra que já vinha sendo paga): só grava dessa parcela em diante,
+ * a primeira delas em `data`. `valorTotal`: `valorCentavos` é o total da compra.
  */
 export async function inserirLancamentos(
   ctx: Contexto,
   acc: AcessoFin,
   req: FastifyRequest,
   d: DadosLancamento,
-  opcoes: { origem: Origem; parcelas?: number; contaPagarId?: string; id?: string },
+  opcoes: {
+    origem: Origem;
+    parcelas?: number;
+    primeiraParcela?: number;
+    valorTotal?: boolean;
+    contaPagarId?: string;
+    id?: string;
+  },
 ): Promise<LinhaLancamento[]> {
   const total = opcoes.parcelas ?? 1;
+  const primeira = opcoes.primeiraParcela ?? 1;
+  const valores = valoresDasParcelas(d.valorCentavos, total, opcoes.valorTotal ?? false);
   const grupoId = total > 1 ? novoId() : null;
   const criados: LinhaLancamento[] = [];
   const agora = ctx.agora();
-  for (let i = 0; i < total; i++) {
-    const id = i === 0 && opcoes.id ? opcoes.id : novoId();
+  for (let i = primeira - 1; i < total; i++) {
+    const id = criados.length === 0 && opcoes.id ? opcoes.id : novoId();
     const local = em("lancamento", id);
     const linha: LinhaLancamento = {
       id,
       familiaId: acc.fid,
       membroId: d.membroId,
       tipo: d.tipo,
-      valorCifrado: cifrarCentavos(acc.chave, d.valorCentavos, local("valor_cifrado")),
-      data: somarMeses(d.data, i),
+      valorCifrado: cifrarCentavos(acc.chave, valores[i]!, local("valor_cifrado")),
+      data: somarMeses(d.data, i - (primeira - 1)),
       descricaoCifrado: cifrarOpcional(acc.chave, d.descricao, local("descricao_cifrado")),
       favorecidoCifrado: cifrarOpcional(acc.chave, d.favorecido, local("favorecido_cifrado")),
       categoriaId: d.categoriaId,
@@ -211,6 +234,10 @@ async function lancamentoVisivel(ctx: Contexto, acc: AcessoFin, id: string) {
 
 const corpoNovo = camposLancamento.extend({
   parcelas: z.number().int().min(1).max(MAX_PARCELAS).default(1),
+  /** `total`: `valorCentavos` é o valor da compra, dividido nas parcelas. */
+  valorE: z.enum(["parcela", "total"]).default("parcela"),
+  /** Compra antiga: a parcela que cai na data informada (as anteriores não são gravadas). */
+  parcelaInicial: z.number().int().min(1).max(MAX_PARCELAS).default(1),
 });
 
 const corpoEdicao = camposLancamento
@@ -273,10 +300,19 @@ export function rotasLancamentos(app: FastifyInstance, ctx: Contexto) {
     const corpo = corpoNovo.parse(req.body);
     if (corpo.parcelas > 1 && corpo.tipo === "transferencia")
       throw erros.dadosInvalidos("Transferência não é parcelada.");
+    if (corpo.parcelaInicial > corpo.parcelas)
+      throw erros.dadosInvalidos("A parcela atual passa do número de parcelas.");
+    if (corpo.valorE === "total" && corpo.valorCentavos < corpo.parcelas)
+      throw erros.dadosInvalidos("Valor pequeno demais para essas parcelas.");
     const d = await dadosDoCorpo(ctx, acc, corpo);
     await validarLancamento(ctx, acc, d);
     const criados = await emTransacao(ctx, (ctx) =>
-      inserirLancamentos(ctx, acc, req, d, { origem: "manual", parcelas: corpo.parcelas }),
+      inserirLancamentos(ctx, acc, req, d, {
+        origem: "manual",
+        parcelas: corpo.parcelas,
+        primeiraParcela: corpo.parcelaInicial,
+        valorTotal: corpo.valorE === "total",
+      }),
     );
     return reply.status(201).send(lancamentoParaApi(acc.chave, criados[0]!));
   });

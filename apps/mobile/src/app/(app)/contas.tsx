@@ -13,7 +13,7 @@ import {
 import { Stack } from "expo-router/stack";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
-import { CampoLinha, CampoValor } from "../../componentes/CampoLinha";
+import { CampoData, CampoLinha, CampoValor } from "../../componentes/CampoLinha";
 import { Seletor } from "../../componentes/Seletor";
 import { api, ErroApi } from "../../lib/api";
 import { cartaoDaConta } from "../../lib/cartaoNaConta";
@@ -27,7 +27,29 @@ import {
   type Conta,
   type TipoConta,
 } from "../../lib/financas";
-import { mascaraCentavos, lerReais, paraCampo, reais } from "../../lib/formato";
+import {
+  dataBr,
+  hojeIso,
+  lerData,
+  lerReais,
+  mascaraCentavos,
+  paraCampo,
+  reais,
+} from "../../lib/formato";
+
+/** Próxima data com o dia de vencimento (hoje ou depois); dia 31 vira o último do mês. */
+function proximoVencimento(dia: number): string {
+  const [a, m, d] = hojeIso().split("-").map(Number) as [number, number, number];
+  let ano = a;
+  let mes = m;
+  const ultimo = (y: number, mm: number) => new Date(Date.UTC(y, mm, 0)).getUTCDate();
+  if (d > Math.min(dia, ultimo(ano, mes))) [ano, mes] = mes === 12 ? [ano + 1, 1] : [ano, mes + 1];
+  const dd = Math.min(dia, ultimo(ano, mes));
+  return `${ano}-${String(mes).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
+}
+
+const RODAPE_FATURA =
+  "Fatura em aberto: quanto a fatura atual já tem hoje (compras de antes do app). Compras novas no cartão somam na fatura certa pelo dia que fecha, e cada fatura aparece em A pagar.";
 import { recarregarCadastros } from "../../lib/useCadastros";
 import { useSessao } from "../../lib/sessao";
 import { useDados } from "../../lib/useDados";
@@ -126,7 +148,7 @@ export default function Contas() {
             </Grupo>
             <Grupo
               titulo="Cartões de crédito"
-              rodape="Cartões avulsos (sem conta). Cartão de uma conta corrente aparece embaixo dela. Compra no cartão conta como gasto no mês da compra."
+              rodape="Cartões avulsos (sem conta). Cartão de uma conta corrente aparece embaixo dela. Compra no cartão conta como gasto no mês da compra e entra na fatura pelo dia que fecha; cada fatura aparece em A pagar."
               recuoSeparador={58}
             >
               {cartoes.length ? (
@@ -183,6 +205,8 @@ function FormConta({
   const [limite, setLimite] = useState("");
   const [fechamento, setFechamento] = useState("");
   const [vencimento, setVencimento] = useState("");
+  const [faturaAberta, setFaturaAberta] = useState("");
+  const [faturaVenc, setFaturaVenc] = useState("");
   const [repasses, setRepasses] = useState<Record<string, string>>({});
   const [membros, setMembros] = useState<Membro[]>([]);
   const [erro, setErro] = useState<string | null>(null);
@@ -206,12 +230,16 @@ function FormConta({
     setFechamento(conta?.diaFechamento ? String(conta.diaFechamento) : "");
     setVencimento(conta?.diaVencimento ? String(conta.diaVencimento) : "");
     setVinculada(conta?.contaVinculadaId ?? null);
+    setFaturaAberta(paraCampo(conta?.faturaInicialCentavos ?? null));
+    setFaturaVenc(dataBr(conta?.faturaInicialVencimento));
     const k = conta ? cartaoDaConta(todas, conta.id) : undefined;
     setTemCartao(!!k);
     if (k) {
       setLimite(paraCampo(k.limiteCentavos ?? null));
       setFechamento(k.diaFechamento ? String(k.diaFechamento) : "");
       setVencimento(k.diaVencimento ? String(k.diaVencimento) : "");
+      setFaturaAberta(paraCampo(k.faturaInicialCentavos ?? null));
+      setFaturaVenc(dataBr(k.faturaInicialVencimento));
     }
     setRepasses(
       Object.fromEntries(
@@ -226,10 +254,19 @@ function FormConta({
 
   async function salvar() {
     if (!nome.trim()) return setErro("Dê um nome (ex.: Nubank Robson).");
+    const temFatura = (cartao || temCartao) && !!lerReais(faturaAberta);
+    if ((cartao || temCartao) && !Number(vencimento))
+      return setErro("Informe o dia que a fatura vence.");
+    const vencFatura = faturaVenc.trim()
+      ? lerData(faturaVenc)
+      : proximoVencimento(Number(vencimento));
+    if (temFatura && !vencFatura) return setErro("Data da fatura inválida. Use dd/mm/aaaa.");
     const dadosCartao = {
       limiteCentavos: lerReais(limite),
       diaFechamento: Number(fechamento) || null,
       diaVencimento: Number(vencimento) || null,
+      faturaInicialCentavos: temFatura ? lerReais(faturaAberta) : null,
+      faturaInicialVencimento: temFatura ? vencFatura : null,
     };
     const corpo = {
       nome: nome.trim(),
@@ -362,7 +399,7 @@ function FormConta({
             <Grupo
               rodape={
                 temCartao
-                  ? "Ao lançar um gasto nesta conta você escolhe Débito ou Crédito. Repasse e nome do cartão: toque nele na lista."
+                  ? `Ao lançar um gasto nesta conta você escolhe Débito ou Crédito. Repasse e nome do cartão: toque nele na lista.\n${RODAPE_FATURA}`
                   : "Ligue se esta conta também tem cartão de crédito (ex.: Nubank, Inter, C6)."
               }
             >
@@ -393,6 +430,16 @@ function FormConta({
                     keyboardType="number-pad"
                     placeholder="Ex.: 10"
                   />
+                  <CampoLinha
+                    rotulo="Fatura em aberto (R$)"
+                    value={faturaAberta}
+                    onChangeText={(t) => setFaturaAberta(mascaraCentavos(t))}
+                    keyboardType="number-pad"
+                    placeholder="Opcional"
+                  />
+                  {lerReais(faturaAberta) ? (
+                    <CampoData rotulo="Ela vence em" valor={faturaVenc} aoMudar={setFaturaVenc} />
+                  ) : null}
                 </>
               ) : null}
             </Grupo>
@@ -400,7 +447,7 @@ function FormConta({
         </>
       ) : (
         <>
-          <Grupo titulo="Cartão">
+          <Grupo titulo="Cartão" rodape={RODAPE_FATURA}>
             <Seletor
               rotulo="Fica na conta"
               valor={vinculada}
@@ -431,6 +478,16 @@ function FormConta({
               keyboardType="number-pad"
               placeholder="Ex.: 10"
             />
+            <CampoLinha
+              rotulo="Fatura em aberto (R$)"
+              value={faturaAberta}
+              onChangeText={(t) => setFaturaAberta(mascaraCentavos(t))}
+              keyboardType="number-pad"
+              placeholder="Opcional"
+            />
+            {lerReais(faturaAberta) ? (
+              <CampoData rotulo="Ela vence em" valor={faturaVenc} aoMudar={setFaturaVenc} />
+            ) : null}
           </Grupo>
           {membros.length > 1 ? (
             <Grupo

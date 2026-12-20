@@ -20,7 +20,10 @@ Origem: [design §7 e §7.1](../superpowers/specs/2026-12-15-cnt-organiza-design
 
 ## Regras
 
-- **Cartão:** compra conta como gasto **no mês da compra**. A **fatura** é gerada como conta a pagar; pagá-la é **transferência** (conta → cartão), não gasto novo.
+- **Cartão:** compra conta como gasto **no mês da compra**. Cada cartão (com dia de vencimento) tem **uma fatura por mês** em "A pagar" (`conta_pagar` com `cartao_id` e `fatura_mes`), criada e atualizada sozinha nas leituras (`faturas.ts`, `sincronizarFaturas`): valor = compras (despesas) − estornos (receitas no cartão) daquele ciclo + a **fatura inicial**. A compra cai na fatura pelo **dia de fechamento**: até o dia que fecha entra na fatura que fecha nesse mês; depois, na seguinte; vencimento depois do fechamento vence no mesmo mês, senão no seguinte (sem dia de fechamento: 7 dias antes do vencimento; dia 31 vira o último dia do mês). Pendente acompanha as compras (editar/excluir compra muda a fatura); a que zera fica **descartada** e volta se ganhar compra; **paga não muda**. A fatura não se edita, descarta nem exclui à mão (409): mexe-se nas compras.
+- **Fatura inicial** (cartão): o quanto a fatura atual já tinha ao cadastrar e quando vence (`fatura_inicial_cifrado`, `fatura_inicial_vencimento`). Entra na fatura daquele vencimento e **não é gasto** (não é lançamento).
+- **Pagar a fatura** é **transferência** conta → cartão (não é gasto novo: as compras já contaram) e exige a conta de onde sai (padrão: a conta onde o cartão fica). O saldo da conta pode ficar **negativo** (ex.: pagar antes do salário entrar).
+- **Parcelas:** 1 = à vista. O valor informado é o **total** (dividido; os centavos que sobram vão na 1ª: R$ 100 em 3× = 33,34 + 33,33 + 33,33) ou o **de cada parcela**. Uma parcela por mês, cada uma na fatura do seu mês. **Compra antiga:** "parcela desta data" N grava só da parcela N em diante (as anteriores já foram pagas).
 - **Transferência** entre contas não é gasto nem receita.
 - **Atrasadas** são destacadas e pedem pagar ou descartar.
 - Todo lançamento confirmado é editável e excluível (exclusão lógica).
@@ -33,17 +36,17 @@ Prefixo `/api/familias/:fid`, autenticação `Bearer`. Código em `apps/api/src/
 |---|---|
 | `GET /categorias` | Lista; família sem nenhuma categoria recebe a lista padrão na hora |
 | `POST /categorias`, `PATCH/DELETE /categorias/:id` | Admin ou adulto; exclusão lógica |
-| `GET /contas?mes` | Contas visíveis com `saldoCentavos`; cartão traz `limiteCentavos`, `usadoNoMesCentavos`, `repasses` e `contaVinculadaId` (aceito também em `POST`/`PATCH /contas`) |
+| `GET /contas?mes` | Contas visíveis com `saldoCentavos`; cartão traz `limiteCentavos`, `usadoNoMesCentavos`, `repasses` e `contaVinculadaId`, `faturaInicialCentavos` e `faturaInicialVencimento` (aceito também em `POST`/`PATCH /contas`) |
 | `POST /contas`, `PATCH/DELETE /contas/:id` | Dono, admin ou dev altera; `conjunta` e troca de dono só admin |
 | `PUT /contas/:id/repasses` | Substitui os repasses do cartão: `[{membroId, limiteCentavos}]` (dono ou admin) |
 | `GET /lancamentos?mes&contaId&categoriaId&escopo` | Lançamentos visíveis do mês |
-| `POST /lancamentos` | Cria; `parcelas>1` gera o grupo (`valorCentavos` = valor de cada parcela, uma por mês) |
+| `POST /lancamentos` | Cria; `parcelas>1` gera o grupo, uma por mês: `valorE` = `parcela` (padrão, `valorCentavos` é cada parcela) ou `total` (divide; resto na 1ª); `parcelaInicial` = N grava só da parcela N em diante, a N na `data` |
 | `PATCH/DELETE /lancamentos/:id` | Dono, admin ou dev; exclusão lógica |
 | `GET /contas-pagar?mes&status`, `GET /contas-pagar/atrasadas` | Lista (sem `mes`: todas) |
 | `POST /contas-pagar` | Cria; `recorrencia=mensal` gera 12 ocorrências, `anual` gera 2; `parcelas>1` gera N |
 | `PATCH /contas-pagar/:id?aplicar=esta\|futuras` | Edita uma ou ela + as pendentes seguintes do grupo. Data nova com `futuras`: as seguintes ficam no mesmo dia, um passo depois da outra; se for de compromisso, a data vira a âncora dele (`inicio` + `ancoraNumero`) e os vencimentos ainda não criados também seguem o dia novo. Remarcar um "uma vez" atualiza o compromisso. Pagas não mudam. Paga ou descartada → 409 (edite o lançamento) |
-| `POST /contas-pagar/:id/pagar` | Cria o lançamento (`origem=conta_pagar`) e marca paga, numa transação |
-| `POST /contas-pagar/:id/descartar`, `DELETE /contas-pagar/:id` | Descarta pendente / exclusão lógica |
+| `POST /contas-pagar/:id/pagar` | Cria o lançamento (`origem=conta_pagar`) e marca paga, numa transação. Fatura de cartão: lançamento é **transferência** `contaId` → cartão, sem categoria; sem conta → 400 |
+| `POST /contas-pagar/:id/descartar`, `DELETE /contas-pagar/:id` | Descarta pendente / exclusão lógica. Fatura de cartão (e `PATCH`) → 409 |
 | `GET /compromissos`, `GET /compromissos/:id` | Lista (com `proximoVencimento`) / detalhe com `historico` e `vencimentos`. Leituras de compromissos, contas a pagar e resumo geram os vencimentos que faltam e as renovações (idempotente) |
 | `POST /compromissos` | Cria (`tipo` unico/parcelado/recorrente, `inicio`, `periodicidade`, `parcelas` = prazo, `aoTerminar` encerrar/renovar/reajustar) |
 | `PATCH /compromissos/:id` | Edita; propaga aos vencimentos pendentes com data ≥ hoje |

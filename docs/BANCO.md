@@ -33,10 +33,10 @@ Ferramenta de migração: **Drizzle Kit** (`apps/api/drizzle/`). Schema em `apps
 | `ativacao_dev` | Códigos de ativação da conta dev (hash, validade, uso único) |
 | `auditoria` | Quem fez o quê, quando; antes/depois cifrados |
 | `categoria` | Categorias de despesa/receita da família: nome cifrado, ícone (estilo SF Symbols), cor, ordem. Família nova recebe a lista padrão |
-| `conta` | Contas e cartões: dono (`membro`), `conjunta`, tipo, banco, nome e saldo inicial cifrados; cartão: limite cifrado, dias de fechamento e vencimento e `conta_vinculada_id` (cartão que faz parte de uma conta corrente/poupança) |
+| `conta` | Contas e cartões: dono (`membro`), `conjunta`, tipo, banco, nome e saldo inicial cifrados; cartão: limite cifrado, dias de fechamento e vencimento e `conta_vinculada_id` (cartão que faz parte de uma conta corrente/poupança); cartão: fatura inicial cifrada e vencimento dela (`fatura_inicial_*`) |
 | `cartao_repasse` | Cartão repassado a outro membro com limite próprio (cifrado); único por cartão + membro |
 | `lancamento` | Despesa, receita ou transferência: valor, descrição e favorecido cifrados, `data` (`DATE`, em claro para filtro por mês), categoria, conta(s), escopo, método, origem, parcela/grupo, conta a pagar de origem |
-| `conta_pagar` | Vencimentos (o que se paga em cada data): descrição, favorecido e valor cifrados (valor nulo = a definir), vencimento, status, recorrência/parcelas (grupo), lançamento gerado ao pagar; `compromisso_id` + `ciclo` + `parcela_numero` (único) quando gerado por compromisso |
+| `conta_pagar` | Vencimentos (o que se paga em cada data): descrição, favorecido e valor cifrados (valor nulo = a definir), vencimento, status, recorrência/parcelas (grupo), lançamento gerado ao pagar; `compromisso_id` + `ciclo` + `parcela_numero` (único) quando gerado por compromisso; fatura de cartão: `cartao_id` + `fatura_mes` (únicos juntos) |
 | `compromisso` | O que se paga: descrição, favorecido e valor cifrados, tipo (unico/parcelado/recorrente), periodicidade, parcelas (prazo; nulo = sem prazo), ao terminar (encerrar/renovar/reajustar), ciclo atual e início, âncora das datas (`inicio` = data do vencimento `ancora_numero`; muda quando a data é remarcada), precisa de valor, status (ativo/encerrado) |
 | `compromisso_valor` | Histórico de valores de um compromisso (ciclo, desde, valor cifrado) |
 | `fitness_registro` | Dados de fitness de uma pessoa (dado de saúde): `tipo` (perfil, medida, exercicio, ficha, sessao, alimento, diario, receita, plano, agua), `data` em claro (filtro), `chave` (única por pessoa + tipo: um perfil por pessoa, uma água por dia) e todo o conteúdo em `dados_cifrado` (JSON cifrado). Só a própria pessoa lê; ver [modulos/fitness.md](modulos/fitness.md) |
@@ -84,3 +84,4 @@ Use a skill `organiza-banco`: backup antes, migração versionada, aplicar, regi
 | 2026-12-19 | `0008_compromisso_ancora` | `compromisso` ganha `ancora_numero` (int, padrão 1): remarcar a data de um vencimento e dos próximos |
 | 2026-12-19 | `0009_tarefas_mercado` | `tarefa.responsaveis` (JSON, copiado de `responsavel_id`, que sai) e `tarefa.tipo`; colunas de mercado em `tarefa_item`; tabelas `mercado_categoria`, `mercado_produto`, `mercado_lista`, `mercado_lista_item` |
 | 2026-12-19 | `0010_mercado_icone` | `mercado_produto` ganha `icone_cifrado` (varbinary, nulo) |
+| 2026-12-20 | `0011_faturas_cartao` | `conta.fatura_inicial_cifrado`/`fatura_inicial_vencimento`; `conta_pagar.cartao_id`/`fatura_mes` com índice único |

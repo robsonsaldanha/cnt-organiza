@@ -78,6 +78,13 @@
       "when": 1797733412905,
       "tag": "0010_mercado_icone",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "5",
+      "when": 1797738449459,
+      "tag": "0011_faturas_cartao",
+      "breakpoints": true
     }
   ]
 }
