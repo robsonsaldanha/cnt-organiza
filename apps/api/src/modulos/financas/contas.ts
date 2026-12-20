@@ -21,6 +21,7 @@ import {
   mesSchema,
 } from "./comum.js";
 import { BANCOS, TIPOS_CONTA } from "./listas.js";
+import { faturasPrevistas } from "./faturas-previstas.js";
 import { calcularSaldo, movimentosDasContas, usadoNoMes } from "./saldos.js";
 import {
   acessoFinancas,
@@ -88,6 +89,12 @@ export async function contasVisiveis(ctx: Contexto, acc: AcessoFin, mes: string)
     visiveis.map((v) => v.linha.id),
   );
   const idsVisiveis = new Set(visiveis.map((v) => v.linha.id));
+  const previstas = await faturasPrevistas(
+    ctx,
+    acc.chave,
+    acc.fid,
+    visiveis.filter((v) => v.veTudo && v.linha.tipo === "cartao_credito").map((v) => v.linha.id),
+  );
   return visiveis.map(({ linha, veTudo }) => {
     const basica = contaBasica(acc.chave, linha);
     // Vínculo só aparece se a conta ainda existe e a pessoa a vê.
@@ -120,6 +127,7 @@ export async function contasVisiveis(ctx: Contexto, acc: AcessoFin, mes: string)
         saldoCentavos: null,
         usadoNoMesCentavos: meu?.usadoNoMesCentavos ?? 0,
         repasses: meus,
+        faturasPrevistas: [],
         parcial: true,
       };
     }
@@ -128,6 +136,7 @@ export async function contasVisiveis(ctx: Contexto, acc: AcessoFin, mes: string)
       saldoCentavos: calcularSaldo(linha.id, b.saldoInicialCentavos, movs),
       usadoNoMesCentavos: cartao ? usadoNoMes(linha.id, mes, movs) : null,
       repasses: cartao ? meus : [],
+      faturasPrevistas: cartao ? (previstas.get(linha.id) ?? []) : [],
       parcial: false,
     };
   });

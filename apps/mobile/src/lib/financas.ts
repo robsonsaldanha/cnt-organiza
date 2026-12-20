@@ -30,6 +30,8 @@ export type Conta = {
   /** Cartão: fatura que já estava em aberto ao cadastrar e quando ela vence. */
   faturaInicialCentavos?: number | null;
   faturaInicialVencimento?: string | null;
+  /** Cartão: faturas já previstas por mês do vencimento (compras de antes do app). */
+  faturasPrevistas?: { mes: string; valorCentavos: number }[];
   /** Cartão que faz parte de uma conta corrente (null = cartão avulso). */
   contaVinculadaId?: string | null;
   usadoNoMesCentavos?: number | null;

@@ -35,6 +35,7 @@ Ferramenta de migração: **Drizzle Kit** (`apps/api/drizzle/`). Schema em `apps
 | `categoria` | Categorias de despesa/receita da família: nome cifrado, ícone (estilo SF Symbols), cor, ordem. Família nova recebe a lista padrão |
 | `conta` | Contas e cartões: dono (`membro`), `conjunta`, tipo, banco, nome e saldo inicial cifrados; cartão: limite cifrado, dias de fechamento e vencimento e `conta_vinculada_id` (cartão que faz parte de uma conta corrente/poupança); cartão: fatura inicial cifrada e vencimento dela (`fatura_inicial_*`) |
 | `cartao_repasse` | Cartão repassado a outro membro com limite próprio (cifrado); único por cartão + membro |
+| `cartao_fatura_prevista` | Fatura já prevista de um cartão por mês do vencimento (`mes` AAAA-MM, valor cifrado; único por cartão e mês). Entra na fatura, não é gasto |
 | `lancamento` | Despesa, receita ou transferência: valor, descrição e favorecido cifrados, `data` (`DATE`, em claro para filtro por mês), categoria, conta(s), escopo, método, origem, parcela/grupo, conta a pagar de origem |
 | `conta_pagar` | Vencimentos (o que se paga em cada data): descrição, favorecido e valor cifrados (valor nulo = a definir), vencimento, status, recorrência/parcelas (grupo), lançamento gerado ao pagar; `compromisso_id` + `ciclo` + `parcela_numero` (único) quando gerado por compromisso; fatura de cartão: `cartao_id` + `fatura_mes` (únicos juntos) |
 | `compromisso` | O que se paga: descrição, favorecido e valor cifrados, tipo (unico/parcelado/recorrente), periodicidade, parcelas (prazo; nulo = sem prazo), ao terminar (encerrar/renovar/reajustar), ciclo atual e início, âncora das datas (`inicio` = data do vencimento `ancora_numero`; muda quando a data é remarcada), precisa de valor, status (ativo/encerrado) |
@@ -85,3 +86,4 @@ Use a skill `organiza-banco`: backup antes, migração versionada, aplicar, regi
 | 2026-12-19 | `0009_tarefas_mercado` | `tarefa.responsaveis` (JSON, copiado de `responsavel_id`, que sai) e `tarefa.tipo`; colunas de mercado em `tarefa_item`; tabelas `mercado_categoria`, `mercado_produto`, `mercado_lista`, `mercado_lista_item` |
 | 2026-12-19 | `0010_mercado_icone` | `mercado_produto` ganha `icone_cifrado` (varbinary, nulo) |
 | 2026-12-20 | `0011_faturas_cartao` | `conta.fatura_inicial_cifrado`/`fatura_inicial_vencimento`; `conta_pagar.cartao_id`/`fatura_mes` com índice único |
+| 2026-12-20 | `0012_faturas_previstas` | Tabela `cartao_fatura_prevista` |

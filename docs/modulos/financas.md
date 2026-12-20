@@ -21,7 +21,8 @@ Origem: [design §7 e §7.1](../superpowers/specs/2026-12-15-cnt-organiza-design
 ## Regras
 
 - **Cartão:** compra conta como gasto **no mês da compra**. Cada cartão (com dia de vencimento) tem **uma fatura por mês** em "A pagar" (`conta_pagar` com `cartao_id` e `fatura_mes`), criada e atualizada sozinha nas leituras (`faturas.ts`, `sincronizarFaturas`): valor = compras (despesas) − estornos (receitas no cartão) daquele ciclo + a **fatura inicial**. A compra cai na fatura pelo **dia de fechamento**: até o dia que fecha entra na fatura que fecha nesse mês; depois, na seguinte; vencimento depois do fechamento vence no mesmo mês, senão no seguinte (sem dia de fechamento: 7 dias antes do vencimento; dia 31 vira o último dia do mês). Pendente acompanha as compras (editar/excluir compra muda a fatura); a que zera fica **descartada** e volta se ganhar compra; **paga não muda**. A fatura não se edita, descarta nem exclui à mão (409): mexe-se nas compras.
-- **Fatura inicial** (cartão): o quanto a fatura atual já tinha ao cadastrar e quando vence (`fatura_inicial_cifrado`, `fatura_inicial_vencimento`). Entra na fatura daquele vencimento e **não é gasto** (não é lançamento).
+- **Faturas já previstas** (cartão, tabela `cartao_fatura_prevista`): o valor de cada fatura futura que o app do banco mostra (compras de antes do app), por **mês do vencimento**. Entram na fatura daquele mês (vencimento no dia de vencimento do cartão) e **não são gasto**. No app: lista "Fatura jan/2027…" no cadastro do cartão (12 meses a partir da próxima fatura). Salvar o cartão pelo app grava a lista e zera a antiga "fatura inicial" (somada no mês dela).
+- **Fatura inicial** (antiga, só API): valor e vencimento de uma fatura em aberto (`fatura_inicial_cifrado`, `fatura_inicial_vencimento`); entra na fatura daquele vencimento e não é gasto.
 - **Pagar a fatura** é **transferência** conta → cartão (não é gasto novo: as compras já contaram) e exige a conta de onde sai (padrão: a conta onde o cartão fica). O saldo da conta pode ficar **negativo** (ex.: pagar antes do salário entrar).
 - **Parcelas:** 1 = à vista. O valor informado é o **total** (dividido; os centavos que sobram vão na 1ª: R$ 100 em 3× = 33,34 + 33,33 + 33,33) ou o **de cada parcela**. Uma parcela por mês, cada uma na fatura do seu mês. **Compra antiga:** "parcela desta data" N grava só da parcela N em diante (as anteriores já foram pagas).
 - **Transferência** entre contas não é gasto nem receita.
@@ -39,6 +40,7 @@ Prefixo `/api/familias/:fid`, autenticação `Bearer`. Código em `apps/api/src/
 | `GET /contas?mes` | Contas visíveis com `saldoCentavos`; cartão traz `limiteCentavos`, `usadoNoMesCentavos`, `repasses` e `contaVinculadaId`, `faturaInicialCentavos` e `faturaInicialVencimento` (aceito também em `POST`/`PATCH /contas`) |
 | `POST /contas`, `PATCH/DELETE /contas/:id` | Dono, admin ou dev altera; `conjunta` e troca de dono só admin |
 | `PUT /contas/:id/repasses` | Substitui os repasses do cartão: `[{membroId, limiteCentavos}]` (dono ou admin) |
+| `PUT /contas/:id/faturas-previstas` | Substitui as faturas previstas do cartão: `[{mes: "AAAA-MM", valorCentavos}]` (dono, admin ou dev; mês repetido → 400). `GET /contas` traz `faturasPrevistas` no cartão |
 | `GET /lancamentos?mes&contaId&categoriaId&escopo` | Lançamentos visíveis do mês |
 | `POST /lancamentos` | Cria; `parcelas>1` gera o grupo, uma por mês: `valorE` = `parcela` (padrão, `valorCentavos` é cada parcela) ou `total` (divide; resto na 1ª); `parcelaInicial` = N grava só da parcela N em diante, a N na `data` |
 | `PATCH/DELETE /lancamentos/:id` | Dono, admin ou dev; exclusão lógica |
@@ -91,6 +93,10 @@ Script único (não é tela), em duas etapas:
 2. **Na VPS:** `npm run importar-planilha -w apps/api -- <familiaId> <linhas.json>` mostra a **prévia** (totais, pessoas, categorias novas) sem gravar. Com `--gravar`, importa numa transação.
 
 O que vira o quê: cada linha é uma conta a pagar (paga ou em aberto, valor pode ser "a definir"); as pagas com valor ganham lançamento de origem `importacao`; parcelas da mesma dívida ficam no mesmo grupo. A pessoa da coluna "Responsável" é o membro de mesmo primeiro nome (cadastre antes). Recusa rodar duas vezes na mesma família. Um registro de auditoria resume o lote. Apague o `linhas.json` da VPS depois.
+
+## Ajuste pelo suporte (saldo de hoje e faturas previstas)
+
+Quando a família pede para o suporte lançar os números de partida: na VPS, `npm run ajustar-financas -w apps/api` lista as famílias; `-- <familiaId>` lista contas e cartões (id, saldo, dias, faturas previstas); `-- <familiaId> <ajuste.json>` mostra a **prévia** e `--gravar` grava. O `ajuste.json` (`{"saldos": {"<contaId>": centavosHoje}, "faturas": {"<cartaoId>": {"AAAA-MM": centavos}}}`) fica só na VPS e é apagado depois. O saldo informado é o de **hoje**: o saldo inicial vira saldo de hoje − lançamentos já feitos. As faturas substituem a lista do cartão (e tiram a "fatura inicial"). Autoria da conta de suporte; acesso e cada mudança auditados.
 
 ## Futuro
 

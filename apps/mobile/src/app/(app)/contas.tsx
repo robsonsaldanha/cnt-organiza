@@ -13,7 +13,7 @@ import {
 import { Stack } from "expo-router/stack";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
-import { CampoData, CampoLinha, CampoValor } from "../../componentes/CampoLinha";
+import { CampoLinha, CampoValor } from "../../componentes/CampoLinha";
 import { Seletor } from "../../componentes/Seletor";
 import { api, ErroApi } from "../../lib/api";
 import { cartaoDaConta } from "../../lib/cartaoNaConta";
@@ -27,15 +27,7 @@ import {
   type Conta,
   type TipoConta,
 } from "../../lib/financas";
-import {
-  dataBr,
-  hojeIso,
-  lerData,
-  lerReais,
-  mascaraCentavos,
-  paraCampo,
-  reais,
-} from "../../lib/formato";
+import { hojeIso, lerReais, mascaraCentavos, paraCampo, reais, somarMes } from "../../lib/formato";
 
 /** Próxima data com o dia de vencimento (hoje ou depois); dia 31 vira o último do mês. */
 function proximoVencimento(dia: number): string {
@@ -49,7 +41,34 @@ function proximoVencimento(dia: number): string {
 }
 
 const RODAPE_FATURA =
-  "Fatura em aberto: quanto a fatura atual já tem hoje (compras de antes do app). Compras novas no cartão somam na fatura certa pelo dia que fecha, e cada fatura aparece em A pagar.";
+  "Faturas já previstas: o valor de cada fatura que o app do banco mostra hoje (compras de antes deste app). Não contam como gasto. Compras novas no cartão somam na fatura certa pelo dia que fecha, e cada fatura aparece em A pagar.";
+
+const ABREV = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+/** "2027-01" → "Jan/2027" */
+function rotuloMes(mes: string): string {
+  const nome = ABREV[Number(mes.slice(5, 7)) - 1]!;
+  return `${nome[0]!.toUpperCase()}${nome.slice(1)}/${mes.slice(0, 4)}`;
+}
+
+/** Meses mostrados: os 12 a partir da próxima fatura, mais os que já têm valor. */
+function mesesDaLista(dia: number, previstas: Record<string, string>): string[] {
+  const primeiro = proximoVencimento(dia || 10).slice(0, 7);
+  const meses = new Set(Array.from({ length: 12 }, (_, i) => somarMes(primeiro, i)));
+  for (const [m, v] of Object.entries(previstas)) if (v.trim()) meses.add(m);
+  return [...meses].sort();
+}
+
+/** Valores do cartão em campos (a antiga "fatura em aberto" entra no mês dela). */
+function previstasDoCartao(k: Conta | undefined | null): Record<string, string> {
+  const r: Record<string, number> = {};
+  for (const p of k?.faturasPrevistas ?? []) r[p.mes] = (r[p.mes] ?? 0) + p.valorCentavos;
+  if (k?.faturaInicialCentavos && k.faturaInicialVencimento) {
+    const m = k.faturaInicialVencimento.slice(0, 7);
+    r[m] = (r[m] ?? 0) + k.faturaInicialCentavos;
+  }
+  return Object.fromEntries(Object.entries(r).map(([m, v]) => [m, paraCampo(v)]));
+}
+
 import { recarregarCadastros } from "../../lib/useCadastros";
 import { useSessao } from "../../lib/sessao";
 import { useDados } from "../../lib/useDados";
@@ -205,8 +224,7 @@ function FormConta({
   const [limite, setLimite] = useState("");
   const [fechamento, setFechamento] = useState("");
   const [vencimento, setVencimento] = useState("");
-  const [faturaAberta, setFaturaAberta] = useState("");
-  const [faturaVenc, setFaturaVenc] = useState("");
+  const [previstas, setPrevistas] = useState<Record<string, string>>({});
   const [repasses, setRepasses] = useState<Record<string, string>>({});
   const [membros, setMembros] = useState<Membro[]>([]);
   const [erro, setErro] = useState<string | null>(null);
@@ -230,16 +248,14 @@ function FormConta({
     setFechamento(conta?.diaFechamento ? String(conta.diaFechamento) : "");
     setVencimento(conta?.diaVencimento ? String(conta.diaVencimento) : "");
     setVinculada(conta?.contaVinculadaId ?? null);
-    setFaturaAberta(paraCampo(conta?.faturaInicialCentavos ?? null));
-    setFaturaVenc(dataBr(conta?.faturaInicialVencimento));
+    setPrevistas(conta?.tipo === "cartao_credito" ? previstasDoCartao(conta) : {});
     const k = conta ? cartaoDaConta(todas, conta.id) : undefined;
     setTemCartao(!!k);
     if (k) {
       setLimite(paraCampo(k.limiteCentavos ?? null));
       setFechamento(k.diaFechamento ? String(k.diaFechamento) : "");
       setVencimento(k.diaVencimento ? String(k.diaVencimento) : "");
-      setFaturaAberta(paraCampo(k.faturaInicialCentavos ?? null));
-      setFaturaVenc(dataBr(k.faturaInicialVencimento));
+      setPrevistas(previstasDoCartao(k));
     }
     setRepasses(
       Object.fromEntries(
@@ -254,19 +270,18 @@ function FormConta({
 
   async function salvar() {
     if (!nome.trim()) return setErro("Dê um nome (ex.: Nubank Robson).");
-    const temFatura = (cartao || temCartao) && !!lerReais(faturaAberta);
     if ((cartao || temCartao) && !Number(vencimento))
       return setErro("Informe o dia que a fatura vence.");
-    const vencFatura = faturaVenc.trim()
-      ? lerData(faturaVenc)
-      : proximoVencimento(Number(vencimento));
-    if (temFatura && !vencFatura) return setErro("Data da fatura inválida. Use dd/mm/aaaa.");
+    const listaPrevistas = Object.entries(previstas)
+      .map(([mes, v]) => ({ mes, valorCentavos: lerReais(v) ?? 0 }))
+      .filter((p) => p.valorCentavos > 0);
     const dadosCartao = {
       limiteCentavos: lerReais(limite),
       diaFechamento: Number(fechamento) || null,
       diaVencimento: Number(vencimento) || null,
-      faturaInicialCentavos: temFatura ? lerReais(faturaAberta) : null,
-      faturaInicialVencimento: temFatura ? vencFatura : null,
+      // A lista por mês substitui a antiga "fatura em aberto".
+      faturaInicialCentavos: null,
+      faturaInicialVencimento: null,
     };
     const corpo = {
       nome: nome.trim(),
@@ -282,14 +297,16 @@ function FormConta({
       const salva = conta
         ? await api<Conta>(`${financas.base(fid)}/contas/${conta.id}`, { metodo: "PATCH", corpo })
         : await api<Conta>(`${financas.base(fid)}/contas`, { corpo });
+      let cartaoId: string | null = cartao ? (salva?.id ?? null) : null;
       if (!cartao && podeTerCartao && salva?.id) {
         if (temCartao && cartaoAtual) {
+          cartaoId = cartaoAtual.id;
           await api(`${financas.base(fid)}/contas/${cartaoAtual.id}`, {
             metodo: "PATCH",
             corpo: dadosCartao,
           });
         } else if (temCartao) {
-          await api(`${financas.base(fid)}/contas`, {
+          const novo = await api<Conta>(`${financas.base(fid)}/contas`, {
             corpo: {
               nome: `${nome.trim()} crédito`,
               tipo: "cartao_credito",
@@ -300,6 +317,7 @@ function FormConta({
               contaVinculadaId: salva.id,
             },
           });
+          cartaoId = novo?.id ?? null;
         } else if (cartaoAtual) {
           // Desligar não apaga o cartão: ele vira avulso, com o histórico intacto.
           await api(`${financas.base(fid)}/contas/${cartaoAtual.id}`, {
@@ -308,6 +326,11 @@ function FormConta({
           });
         }
       }
+      if (cartaoId)
+        await api(`${financas.base(fid)}/contas/${cartaoId}/faturas-previstas`, {
+          metodo: "PUT",
+          corpo: listaPrevistas,
+        });
       const lista = Object.entries(repasses)
         .filter(([, v]) => v.trim())
         .map(([membroId, v]) => ({ membroId, limiteCentavos: lerReais(v) ?? 0 }));
@@ -346,6 +369,21 @@ function FormConta({
       setOcupado(false);
     }
   }
+
+  const camposPrevistas = (
+    <Grupo titulo="Faturas já previstas" rodape={RODAPE_FATURA}>
+      {mesesDaLista(Number(vencimento), previstas).map((m) => (
+        <CampoLinha
+          key={m}
+          rotulo={rotuloMes(m)}
+          value={previstas[m] ?? ""}
+          onChangeText={(t) => setPrevistas((p) => ({ ...p, [m]: mascaraCentavos(t) }))}
+          keyboardType="number-pad"
+          placeholder="R$ 0,00"
+        />
+      ))}
+    </Grupo>
+  );
 
   return (
     <Folha
@@ -399,7 +437,7 @@ function FormConta({
             <Grupo
               rodape={
                 temCartao
-                  ? `Ao lançar um gasto nesta conta você escolhe Débito ou Crédito. Repasse e nome do cartão: toque nele na lista.\n${RODAPE_FATURA}`
+                  ? "Ao lançar um gasto nesta conta você escolhe Débito ou Crédito. Repasse e nome do cartão: toque nele na lista."
                   : "Ligue se esta conta também tem cartão de crédito (ex.: Nubank, Inter, C6)."
               }
             >
@@ -430,24 +468,15 @@ function FormConta({
                     keyboardType="number-pad"
                     placeholder="Ex.: 10"
                   />
-                  <CampoLinha
-                    rotulo="Fatura em aberto (R$)"
-                    value={faturaAberta}
-                    onChangeText={(t) => setFaturaAberta(mascaraCentavos(t))}
-                    keyboardType="number-pad"
-                    placeholder="Opcional"
-                  />
-                  {lerReais(faturaAberta) ? (
-                    <CampoData rotulo="Ela vence em" valor={faturaVenc} aoMudar={setFaturaVenc} />
-                  ) : null}
                 </>
               ) : null}
             </Grupo>
           ) : null}
+          {podeTerCartao && temCartao ? camposPrevistas : null}
         </>
       ) : (
         <>
-          <Grupo titulo="Cartão" rodape={RODAPE_FATURA}>
+          <Grupo titulo="Cartão">
             <Seletor
               rotulo="Fica na conta"
               valor={vinculada}
@@ -478,17 +507,8 @@ function FormConta({
               keyboardType="number-pad"
               placeholder="Ex.: 10"
             />
-            <CampoLinha
-              rotulo="Fatura em aberto (R$)"
-              value={faturaAberta}
-              onChangeText={(t) => setFaturaAberta(mascaraCentavos(t))}
-              keyboardType="number-pad"
-              placeholder="Opcional"
-            />
-            {lerReais(faturaAberta) ? (
-              <CampoData rotulo="Ela vence em" valor={faturaVenc} aoMudar={setFaturaVenc} />
-            ) : null}
           </Grupo>
+          {camposPrevistas}
           {membros.length > 1 ? (
             <Grupo
               titulo="Repassar para"
