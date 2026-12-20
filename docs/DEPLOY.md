@@ -117,3 +117,4 @@ Feita uma vez (2026-12-16). Se um dia precisar repetir (ex.: restaurar um backup
 | 2026-12-19 | Datas de compromisso e teclado (#38) | Backup `20261219-1710`, migração `0008_compromisso_ancora` (só ADD COLUMN), API reiniciada, site publicado, atualização automática para o app 0.5.0 (opcional, `d9e13d5c`). |
 | 2026-12-19 | Pagar embaixo (#40) | Só app: site e atualização automática para o app 0.5.0 (opcional, `1ce188ce`); API sem mudança. |
 | 2026-12-19 | Tarefas: responsáveis e Mercado (#42) | Backup `20261219-2030`, migração `0009_tarefas_mercado`, API, site e atualização automática para o app 0.5.0 (`bc1599ac`). |
+| 2026-12-19 | Sem leitura de notificações (#44) | API (sem migração), site, atualização automática para o app 0.5.0 (`b855f829`) e APK 0.5.0 build 55 (sem o módulo nativo). |
