@@ -15,7 +15,9 @@ export function Linha({
   corValor,
   icone,
   corIcone,
+  esquerda,
   aoTocar,
+  aoSegurar,
   seta,
   destrutiva,
   direita,
@@ -28,7 +30,11 @@ export function Linha({
   corValor?: string;
   icone?: NomeIcone;
   corIcone?: string;
+  /** Elemento à esquerda no lugar do ícone (ex.: imagem). */
+  esquerda?: ReactNode;
   aoTocar?: () => void;
+  /** Toque longo. */
+  aoSegurar?: () => void;
   seta?: boolean;
   destrutiva?: boolean;
   direita?: ReactNode;
@@ -50,7 +56,9 @@ export function Linha({
         <View style={[estilos.icone, { backgroundColor: corIcone ?? cor.primaria }]}>
           <Ionicons name={icone} size={17} color="#fff" />
         </View>
-      ) : null}
+      ) : (
+        esquerda
+      )}
       <View style={estilos.meio}>
         <Texto numberOfLines={1} style={destrutiva ? { color: cor.perigo } : undefined}>
           {titulo}
@@ -76,10 +84,11 @@ export function Linha({
       ) : null}
     </View>
   );
-  if (!aoTocar || desativada) return conteudo(false);
+  if ((!aoTocar && !aoSegurar) || desativada) return conteudo(false);
   return (
     <Pressable
       onPress={aoTocar}
+      onLongPress={aoSegurar}
       accessibilityRole="button"
       accessibilityLabel={acessibilidade ?? titulo}
     >
