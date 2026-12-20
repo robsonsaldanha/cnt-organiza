@@ -6,7 +6,6 @@ import { rotasCompromissos } from "./compromissos.js";
 import { rotasContasPagar } from "./contas-pagar.js";
 import { rotasLancamentos } from "./lancamentos.js";
 import { rotasResumo } from "./resumo.js";
-import { rotasSugestoes } from "./sugestoes.js";
 
 /** Todas as rotas de finanças (prefixo `/api/familias/:fid`). */
 export function rotasFinancas(app: FastifyInstance, ctx: Contexto) {
@@ -16,5 +15,4 @@ export function rotasFinancas(app: FastifyInstance, ctx: Contexto) {
   rotasContasPagar(app, ctx);
   rotasCompromissos(app, ctx);
   rotasResumo(app, ctx);
-  rotasSugestoes(app, ctx);
 }

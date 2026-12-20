@@ -113,23 +113,8 @@ export default function Ajustes() {
             </Grupo>
           ) : null}
 
-          {Platform.OS === "android" ? (
-            <Grupo
-              titulo="Celular"
-              rodape="O app lê só as notificações dos bancos que você escolher. O texto não sai do celular."
-            >
-              <Linha
-                icone="notifications"
-                corIcone="#ff3b30"
-                titulo="Notificações dos bancos"
-                aoTocar={() => router.push("/notificacoes")}
-              />
-            </Grupo>
-          ) : (
-            <Grupo
-              titulo="Celular"
-              rodape="Instale no Android para registrar gastos a partir das notificações do banco."
-            >
+          {Platform.OS !== "android" ? (
+            <Grupo titulo="Celular" rodape="Instale no Android para usar o app no celular.">
               <Linha
                 icone="logo-android"
                 corIcone="#34c759"
@@ -137,7 +122,7 @@ export default function Ajustes() {
                 aoTocar={() => router.push("/baixar-app")}
               />
             </Grupo>
-          )}
+          ) : null}
 
           {eu.eDev ? (
             <Grupo titulo="Suporte">

@@ -2,7 +2,7 @@
  * Regras das atualizações do app Android.
  *
  * Dois tipos:
- * - **Código do app** (telas, regras, leitores de banco): chega pelo expo-updates, sem APK novo.
+ * - **Código do app** (telas, regras): chega pelo expo-updates, sem APK novo.
  * - **APK novo**: só quando muda a parte nativa (novo módulo, permissão). O servidor diz o
  *   build publicado e o mínimo exigido.
  *

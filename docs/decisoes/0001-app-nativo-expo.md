@@ -18,6 +18,6 @@ App nativo com **Expo (React Native) + Expo Router**, gerando APK Android e buil
 
 ## Consequências
 
-- Mudanças nativas (leitor de notificações) exigem novo APK; o resto chega por OTA.
+- Mudanças nativas exigem novo APK; o resto chega por OTA. (O leitor de notificações, motivo original do app nativo, saiu em 2026-12-19: [0006](0006-sem-leitura-de-notificacoes.md).)
 - Os componentes do cnt-front-end (CSS) não são reaproveitados direto: portamos os tokens.
 - Publicar na Play Store no futuro exige justificar o acesso a notificações.

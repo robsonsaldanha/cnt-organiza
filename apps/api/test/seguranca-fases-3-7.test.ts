@@ -94,27 +94,4 @@ describe("melhorias de segurança das fases 3 a 7", () => {
     );
     expect((await c.adminApi.get("/lancamentos?mes=2026-12")).json()[0].contaId).toBe(minha.id);
   });
-
-  it("sugestão numa conta conjunta excluída deixa de aparecer para os outros", async () => {
-    const c = await casal(amb);
-    const conj = (
-      await c.adminApi.post("/contas", {
-        nome: "Conjunta",
-        tipo: "corrente",
-        banco: "nubank",
-        conjunta: true,
-      })
-    ).json();
-    await c.adminApi.post("/sugestoes", {
-      banco: "nubank",
-      tipo: "despesa",
-      valorCentavos: 4590,
-      estabelecimento: "Padaria",
-      dataHora: "2026-12-14T13:05:00-03:00",
-      contaId: conj.id,
-    });
-    expect((await c.esposaApi.get("/sugestoes")).json()).toHaveLength(1);
-    expect((await c.adminApi.del(`/contas/${conj.id}`)).statusCode).toBe(204);
-    expect((await c.esposaApi.get("/sugestoes")).json()).toHaveLength(0);
-  });
 });

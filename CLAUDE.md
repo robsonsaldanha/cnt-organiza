@@ -6,7 +6,7 @@ App de organização pessoal e familiar (finanças, rotinas, tarefas). App Andro
 
 ## Regras inegociáveis
 
-1. **Nada é lançado sozinho.** Todo gasto ou recebimento vindo de notificação bancária vira *sugestão* e só vira lançamento quando um humano confirma.
+1. **Nada é lançado sozinho.** Todo lançamento é manual: alguém digita e salva. A leitura de notificações dos bancos foi removida (decisão do Robson, [ADR 0006](docs/decisoes/0006-sem-leitura-de-notificacoes.md)).
 2. **Nada é apagado de verdade.** Toda exclusão é lógica (`excluido_em`, `excluido_por`). Só a conta dev reativa.
 3. **Dados sensíveis cifrados** na aplicação (AES-256-GCM, chave por família). Nunca em texto claro no banco nem em log.
 4. **Repo público: nenhum segredo versionado.** Sem `.env`, chaves, senhas, e-mails reais, IP da VPS ou dados financeiros. Dados privados ficam em `_privado/` (ignorado pelo git).
@@ -17,7 +17,7 @@ App de organização pessoal e familiar (finanças, rotinas, tarefas). App Andro
 
 ## Stack
 
-- Monorepo **npm workspaces**: `apps/api` (Node + TypeScript + Fastify + Drizzle + MySQL), `apps/mobile` (Expo + Expo Router, Android e web), `packages/ui` (design system iOS), `packages/shared` (tipos, schemas Zod, leitores de notificação).
+- Monorepo **npm workspaces**: `apps/api` (Node + TypeScript + Fastify + Drizzle + MySQL), `apps/mobile` (Expo + Expo Router, Android e web), `packages/ui` (design system iOS), `packages/shared` (tipos, schemas Zod, regras).
 - Testes: Vitest. Lint: ESLint + Prettier. CI: GitHub Actions.
 - Servidor: VPS acessada por `ssh cnt-vps` (host/porta na config SSH local). MySQL já existente; banco e usuário **exclusivos** deste projeto, usuário MySQL só `@'localhost'`. **Proibido alterar qualquer configuração do MySQL** (decisão do Robson: outros sistemas dependem dele).
 

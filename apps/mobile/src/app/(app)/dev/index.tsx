@@ -54,7 +54,6 @@ const ENTIDADES: { valor: string; rotulo: string }[] = [
   { valor: "conta_pagar", rotulo: "Contas a pagar" },
   { valor: "conta", rotulo: "Contas e cartões" },
   { valor: "categoria", rotulo: "Categorias" },
-  { valor: "sugestao", rotulo: "Sugestões" },
   { valor: "membro", rotulo: "Membros" },
   { valor: "visibilidade", rotulo: "Visibilidade" },
   { valor: "cartao_repasse", rotulo: "Repasses de cartão" },

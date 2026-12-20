@@ -65,7 +65,7 @@ export function lancamentoParaApi(chave: Buffer, l: LinhaLancamento) {
   };
 }
 
-/** Campos editáveis de um lançamento (corpo do POST, do PATCH e do confirmar sugestão). */
+/** Campos editáveis de um lançamento (corpo do POST e do PATCH). */
 export const camposLancamento = z.object({
   tipo: z.enum(TIPOS_LANCAMENTO),
   valorCentavos: centavosPositivo,

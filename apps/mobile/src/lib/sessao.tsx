@@ -9,7 +9,6 @@ import {
 } from "react";
 import { api, definirAoPerderSessao, guardarSessao, limparSessao, renovar } from "./api";
 import { limparLembretes } from "./lembretes";
-import { limparNotificacoesLocais } from "./notificacoes";
 import { lerRefresh } from "./armazenamento";
 
 export type Papel = "admin_familia" | "adulto" | "dependente";
@@ -73,7 +72,6 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
     if (refresh)
       await api("/api/auth/sair", { corpo: { refresh }, semSessao: true }).catch(() => undefined);
     await limparSessao();
-    limparNotificacoesLocais();
     void limparLembretes().catch(() => undefined);
     setEstado({ carregando: false, eu: null });
   }, []);

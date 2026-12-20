@@ -14,7 +14,7 @@ Referência: `docs/SEGURANCA.md` e `docs/PERMISSOES.md`.
 3. **Permissão:** toda rota nova checa sessão + papel + família + visibilidade "A vê B". Existe teste que prova o **acesso negado** (outra família, adulto sem permissão).
 4. **Auditoria:** toda escrita nova grava auditoria (antes/depois cifrados). Acesso da conta dev a dados de família é auditado.
 5. **Exclusão lógica:** nenhum `DELETE` de domínio; consultas filtram `excluido_em IS NULL`.
-6. **Confirmação humana:** nada vindo de notificação vira lançamento sem confirmação.
+6. **Lançamento manual:** nada vira lançamento sem alguém digitar e salvar (o app não lê notificações).
 7. **Logs:** nenhum log imprime corpo de requisição, valor, descrição, e-mail ou token.
 8. **Entrada:** toda entrada validada com Zod na API.
 9. **Senhas:** argon2id; temporária expira em 48h e força troca.

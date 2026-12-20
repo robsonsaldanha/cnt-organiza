@@ -82,13 +82,6 @@ describe("migração da cifra para v2 (AAD)", () => {
       contaId: conta.id,
     });
     await c.adminApi.post("/contas-pagar", { descricao: "Luz", vencimento: "2026-12-20" });
-    await c.esposaApi.post("/sugestoes", {
-      banco: "nubank",
-      tipo: "despesa",
-      valorCentavos: 4590,
-      estabelecimento: "Padaria",
-      dataHora: "2026-12-14T13:05:00-03:00",
-    });
 
     const fotografar = async () => ({
       eu: (
@@ -100,7 +93,6 @@ describe("migração da cifra para v2 (AAD)", () => {
       contas: (await c.adminApi.get("/contas?mes=2026-12")).json(),
       lancamentos: (await c.adminApi.get("/lancamentos?mes=2026-12")).json(),
       pagar: (await c.adminApi.get("/contas-pagar")).json(),
-      sugestoes: (await c.esposaApi.get("/sugestoes")).json(),
       categorias: (await c.adminApi.get("/categorias")).json(),
       membros: (await c.adminApi.get("/membros")).json(),
       auditoria: (

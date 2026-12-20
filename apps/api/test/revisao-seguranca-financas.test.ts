@@ -46,30 +46,6 @@ describe("revisão de segurança — finanças", () => {
     expect((await c.esposaApi.post(`/contas-pagar/${familia.id}/pagar`, {})).statusCode).toBe(200);
   });
 
-  it("confirmar sugestão contra conta individual alheia também é recusado", async () => {
-    const c = await casal(amb);
-    await liberar(c, c.esposa.membroId, c.adminMembroId);
-    const cp = (
-      await c.adminApi.post("/contas-pagar", {
-        descricao: "Academia",
-        valorCentavos: 9900,
-        vencimento: "2026-12-20",
-        escopo: "individual",
-      })
-    ).json();
-    const s = (
-      await c.esposaApi.post("/sugestoes", {
-        banco: "nubank",
-        tipo: "despesa",
-        valorCentavos: 9900,
-        estabelecimento: "Academia",
-        dataHora: "2026-12-20T10:00:00-03:00",
-      })
-    ).json();
-    const r = await c.esposaApi.post(`/sugestoes/${s.id}/confirmar`, { contaPagarId: cp.id });
-    expect(r.statusCode).toBe(403);
-  });
-
   it("quem usa cartão por repasse vê só o próprio limite e uso, nunca os números do dono", async () => {
     const c = await casal(amb);
     const cartao = (
@@ -122,20 +98,16 @@ describe("revisão de segurança — finanças", () => {
     expect(dono).toMatchObject({ limiteCentavos: 500000, usadoNoMesCentavos: 123000 });
   });
 
-  it("compras iguais de duas pessoas na mesma janela viram duas sugestões", async () => {
+  it("leitura de notificação dos bancos foi removida: não há sugestões a criar nem a confirmar", async () => {
     const c = await casal(amb);
-    const notif = {
+    const r = await c.adminApi.post("/sugestoes", {
       banco: "nubank",
       tipo: "despesa",
       valorCentavos: 2500,
       estabelecimento: "Lanchonete",
       dataHora: "2026-12-14T12:01:00-03:00",
-    };
-    const a = await c.adminApi.post("/sugestoes", notif);
-    const b = await c.esposaApi.post("/sugestoes", { ...notif, estabelecimento: "Farmácia" });
-    expect(a.statusCode).toBe(201);
-    expect(b.statusCode).toBe(201);
-    expect(b.json().id).not.toBe(a.json().id);
-    expect(b.json().estabelecimento).toBe("Farmácia");
+    });
+    expect(r.statusCode).toBe(404);
+    expect((await c.adminApi.get("/sugestoes")).statusCode).toBe(404);
   });
 });

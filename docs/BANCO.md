@@ -50,7 +50,7 @@ Ferramenta de migração: **Drizzle Kit** (`apps/api/drizzle/`). Schema em `apps
 | `mercado_produto` | Item do cadastro de mercado da família: nome cifrado, categoria, unidade padrão |
 | `mercado_lista` | Lista de compras salva ("Mercado do mês"): nome cifrado |
 | `mercado_lista_item` | Item de lista salva: produto, quantidade, unidade, ordem |
-| `sugestao` | Gasto/recebimento vindo de notificação, aguardando confirmação humana; `chave_dedup` (HMAC de banco + valor + janela de 10 min + conta) única por família |
+| `sugestao` | **Sem uso desde 2026-12-19** (leitura de notificações removida; dados antigos mantidos). Era gasto/recebimento vindo de notificação, aguardando confirmação humana; `chave_dedup` (HMAC de banco + valor + janela de 10 min + conta) única por família |
 
 ## Testes de integração
 

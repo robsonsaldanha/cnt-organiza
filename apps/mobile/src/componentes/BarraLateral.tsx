@@ -2,7 +2,6 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Texto, useLayout, useTema, type NomeIcone } from "@organiza/ui";
 import { router, usePathname, type Href } from "expo-router";
 import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { useContagemConfirmar } from "../lib/contagem";
 import { useSessao } from "../lib/sessao";
 
 import MARCA from "../../assets/marca.png";
@@ -24,13 +23,6 @@ const PRINCIPAIS: Item[] = [
     titulo: "Lançamentos",
     icone: "list-outline",
     iconeAtivo: "list",
-    soFamilia: true,
-  },
-  {
-    rota: "/financas/confirmar",
-    titulo: "A confirmar",
-    icone: "notifications-outline",
-    iconeAtivo: "notifications",
     soFamilia: true,
   },
   {
@@ -104,7 +96,6 @@ export function BarraLateral() {
   const { amplo } = useLayout();
   const { eu, familia, ehAdmin } = useSessao();
   const caminho = usePathname();
-  const aConfirmar = useContagemConfirmar();
 
   const visivel = (i: Item) =>
     (!i.soFamilia || !!familia) && (!i.soAdmin || ehAdmin) && (!i.soDev || !!eu?.eDev);
@@ -112,7 +103,6 @@ export function BarraLateral() {
   const botao = (i: Item) => {
     const ativo = caminho === i.rota || caminho.startsWith(`${i.rota}/`);
     const corItem = ativo ? cor.primaria : cor.texto;
-    const selo = i.rota === "/financas/confirmar" && aConfirmar > 0 ? aConfirmar : null;
     return (
       <Pressable
         key={i.rota}
@@ -133,12 +123,7 @@ export function BarraLateral() {
           },
         ]}
       >
-        <View>
-          <Ionicons name={ativo ? i.iconeAtivo : i.icone} size={22} color={corItem} />
-          {selo !== null && !amplo ? (
-            <View style={[estilos.seloPonto, { borderColor: cor.superficie }]} />
-          ) : null}
-        </View>
+        <Ionicons name={ativo ? i.iconeAtivo : i.icone} size={22} color={corItem} />
         {amplo ? (
           <Texto
             style={{ flex: 1, color: corItem, fontWeight: ativo ? "600" : "400" }}
@@ -146,13 +131,6 @@ export function BarraLateral() {
           >
             {i.titulo}
           </Texto>
-        ) : null}
-        {selo !== null && amplo ? (
-          <View style={estilos.selo}>
-            <Texto variante="legenda" style={{ color: "#fff", fontWeight: "600" }}>
-              {String(selo)}
-            </Texto>
-          </View>
         ) : null}
       </Pressable>
     );
@@ -226,25 +204,6 @@ const estilos = StyleSheet.create({
   itemCompacto: { justifyContent: "center", paddingHorizontal: 0 },
   divisor: { height: StyleSheet.hairlineWidth, marginVertical: 10, marginHorizontal: 8 },
   secao: { marginLeft: 12, marginBottom: 4, letterSpacing: 0.4 },
-  selo: {
-    minWidth: 20,
-    height: 20,
-    borderRadius: 10,
-    paddingHorizontal: 6,
-    backgroundColor: "#ff3b30",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  seloPonto: {
-    position: "absolute",
-    top: -2,
-    right: -4,
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    borderWidth: 2,
-    backgroundColor: "#ff3b30",
-  },
   rodape: {
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingVertical: 12,
