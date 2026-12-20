@@ -119,3 +119,4 @@ Feita uma vez (2026-12-16). Se um dia precisar repetir (ex.: restaurar um backup
 | 2026-12-19 | Tarefas: responsáveis e Mercado (#42) | Backup `20261219-2030`, migração `0009_tarefas_mercado`, API, site e atualização automática para o app 0.5.0 (`bc1599ac`). |
 | 2026-12-19 | Sem leitura de notificações (#44) | API (sem migração), site, atualização automática para o app 0.5.0 (`b855f829`) e APK 0.5.0 build 55 (sem o módulo nativo). |
 | 2026-12-20 | Mercado: liga/desliga, ícones e data (#46) | Backup `20261220-0003`, migração `0010_mercado_icone`, API, site e atualização automática para o app 0.5.0 (`88bd620d`). |
+| 2026-12-20 | Faturas do cartão e parcelas (#48) | Backup `20261220-0132`, migração `0011_faturas_cartao`, API, site e atualização automática para o app 0.5.0 (`0bf400b5`). |
