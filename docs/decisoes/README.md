@@ -11,3 +11,4 @@ Formato: **Contexto · Decisão · Alternativas · Consequências · Quem decidi
 | [0003](0003-npm-workspaces.md) | Monorepo com npm workspaces | aceita |
 | [0004](0004-atualizacoes-do-app.md) | Atualizações do app Android pelo próprio servidor | aceita |
 | [0005](0005-cifra-com-aad.md) | Cifra com AAD (tabela, coluna, id) e subchaves | aceita |
+| [0006](0006-sem-leitura-de-notificacoes.md) | Sem leitura de notificações: todo lançamento é manual | aceita |

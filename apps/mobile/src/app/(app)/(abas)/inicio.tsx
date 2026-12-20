@@ -17,7 +17,6 @@ import { BotaoMais } from "../../../componentes/BotaoMais";
 import { corpoLancamento, FormLancamento } from "../../../componentes/FormLancamento";
 import { SeletorMes } from "../../../componentes/SeletorMes";
 import { api } from "../../../lib/api";
-import { atualizarContagem } from "../../../lib/contagem";
 import { financas, type Totais } from "../../../lib/financas";
 import { mesAtual, reais } from "../../../lib/formato";
 import { useSessao } from "../../../lib/sessao";
@@ -219,7 +218,6 @@ export default function Inicio() {
             corpo: { ...corpoLancamento(d), origem: "manual" },
           });
           setNovo(false);
-          atualizarContagem();
           void recarregar();
         }}
       />

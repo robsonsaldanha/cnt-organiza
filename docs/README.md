@@ -17,7 +17,7 @@ Cada arquivo aqui descreve **como uma parte do sistema funciona hoje**. Se o có
 | [modulos/financas.md](modulos/financas.md) | Contas, cartões, lançamentos, contas a pagar |
 | [modulos/fitness.md](modulos/fitness.md) | Perfil, metas, treino, alimentação (TACO) e evolução |
 | [modulos/tarefas.md](modulos/tarefas.md) | Listas, kanban, rotinas, captura rápida, lembretes, relatórios, mercado |
-| [modulos/notificacoes-bancarias.md](modulos/notificacoes-bancarias.md) | Leitura de notificações e confirmação |
+| [modulos/notificacoes-bancarias.md](modulos/notificacoes-bancarias.md) | Removido: lançamentos são só manuais |
 | [modulos/usuarios.md](modulos/usuarios.md) | Login, senhas temporárias, tela de usuários |
 | [modulos/painel-dev.md](modulos/painel-dev.md) | Painel de suporte da conta dev |
 | [decisoes/](decisoes/README.md) | Decisões técnicas (ADRs) |
@@ -37,7 +37,6 @@ Cada arquivo aqui descreve **como uma parte do sistema funciona hoje**. Se o có
 | `apps/api/src/modulos/financas/**`, telas de finanças | `modulos/financas.md` |
 | `apps/api/src/modulos/fitness/**`, `packages/shared/src/fitness/**`, telas de fitness | `modulos/fitness.md` |
 | `apps/api/src/modulos/tarefas/**`, telas de tarefas, captura rápida | `modulos/tarefas.md` |
-| Leitores de notificação, módulo nativo | `modulos/notificacoes-bancarias.md` |
 | Painel dev, auditoria, lixeira | `modulos/painel-dev.md` |
 | `packages/ui/**`, tokens, componentes | `DESIGN-SYSTEM.md` |
 | Estrutura de pastas, dependências grandes | `ARQUITETURA.md` |

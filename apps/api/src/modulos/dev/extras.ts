@@ -15,7 +15,6 @@ import { contaBasica } from "../financas/contas.js";
 import { contaPagarParaApi } from "../financas/contas-pagar.js";
 import { decifrarCentavos, em } from "../financas/comum.js";
 import { lancamentoParaApi } from "../financas/lancamentos.js";
-import { sugestaoParaApi } from "../financas/sugestoes.js";
 import { listaParaApi, tarefaParaApi } from "../tarefas/comum.js";
 import { dadosSenhaTemporaria, nomeDe } from "../usuarios.js";
 
@@ -28,7 +27,6 @@ export const ENTIDADES_LIXEIRA = [
   "cartao_repasse",
   "lancamento",
   "conta_pagar",
-  "sugestao",
   "tarefa_lista",
   "tarefa",
 ] as const;
@@ -74,8 +72,6 @@ async function dadosLegiveis(
       return lancamentoParaApi(chave, linha as Parameters<typeof lancamentoParaApi>[1]);
     case "conta_pagar":
       return contaPagarParaApi(chave, linha as Parameters<typeof contaPagarParaApi>[1]);
-    case "sugestao":
-      return sugestaoParaApi(chave, linha as Parameters<typeof sugestaoParaApi>[1]);
     case "tarefa_lista":
       return listaParaApi(chave, linha as Parameters<typeof listaParaApi>[1]);
     case "tarefa":

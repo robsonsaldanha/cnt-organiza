@@ -97,22 +97,6 @@ export type CompromissoDetalhe = Compromisso & {
   historico: { ciclo: number; desde: string; valorCentavos: number }[];
   vencimentos: ContaPagar[];
 };
-export type Sugestao = {
-  id: string;
-  banco: Banco;
-  tipo: "despesa" | "receita";
-  valorCentavos: number;
-  estabelecimento: string | null;
-  dataHora: string;
-  contaId: string | null;
-  metodo?: Metodo | null;
-  contaPagarProvavel?: {
-    id: string;
-    descricao: string;
-    valorCentavos: number | null;
-    vencimento: string;
-  } | null;
-};
 export type Totais = {
   entradasCentavos: number;
   saidasCentavos: number;
@@ -183,6 +167,5 @@ export const financas = {
   compromisso: (fid: string, id: string) =>
     api<CompromissoDetalhe>(`${base(fid)}/compromissos/${id}`),
   resumo: (fid: string, mes: string) => api<Resumo>(`${base(fid)}/resumo?mes=${mes}`),
-  sugestoes: (fid: string) => api<Sugestao[]>(`${base(fid)}/sugestoes?status=pendente`),
   base,
 };

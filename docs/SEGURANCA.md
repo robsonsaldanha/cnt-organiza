@@ -9,9 +9,9 @@ Origem: [design §9–10](superpowers/specs/2026-12-15-cnt-organiza-design.md#10
 - **Cada valor fica amarrado ao seu lugar** (AAD = tabela, coluna e id da linha): um valor cifrado copiado para outra linha ou coluna não decifra. Ver [ADR 0005](decisoes/0005-cifra-com-aad.md).
 - Campos cifrados: valores, descrições, estabelecimentos, observações, dados pessoais (nome, telefone etc.). Colunas cifradas terminam em `_cifrado`. Avisos de uma família usam a chave da família; os demais, a do sistema.
 - E-mail de login: **hash HMAC** para busca + versão cifrada.
-- **Uma chave HMAC por uso:** e-mail usa `CHAVE_HMAC`; IP da auditoria, link do APK e deduplicação de sugestões usam subchaves derivadas dela (HKDF), cada uma só para o seu uso.
+- **Uma chave HMAC por uso:** e-mail usa `CHAVE_HMAC`; IP da auditoria, link do APK e deduplicação de sugestões (recurso removido; a subchave ficou) usam subchaves derivadas dela (HKDF), cada uma só para o seu uso.
 - Não é ponta a ponta: a API decifra para calcular totais, permitir suporte e visibilidade configurável. A **privacidade entre adultos é garantida por permissão + auditoria**. Ver [ADR 0002](decisoes/0002-chave-por-familia.md).
-- Notificações bancárias são interpretadas **no celular**; o texto bruto nunca sai do aparelho.
+- O app **não lê notificações** dos bancos (removido em 2026-12-19, [ADR 0006](decisoes/0006-sem-leitura-de-notificacoes.md)); todo lançamento é manual.
 
 ## Senhas e acesso
 

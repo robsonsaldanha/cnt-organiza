@@ -38,7 +38,7 @@ No app (`apps/mobile/src/componentes`): `Seletor` (lista de escolha numa folha),
 
 ## Navegação
 
-Tab bar inferior por módulo: **Início · Finanças · Tarefas · Fitness · Ajustes**. Finanças (`/financas/...`) junta Lançamentos, A confirmar e A pagar com um seletor no topo (`SeletorFinancas`; contador de "A confirmar" no ícone da aba); os endereços antigos (`/lancamentos`, `/confirmar`, `/pagar`) redirecionam. No PC a barra lateral mostra cada tela separada. Pilha com gesto de voltar para as telas internas (contas, categorias, usuários, visibilidade, notificações, painel de suporte).
+Tab bar inferior por módulo: **Início · Finanças · Tarefas · Fitness · Ajustes**. Finanças (`/financas/...`) junta Lançamentos e A pagar com um seletor no topo (`SeletorFinancas`; contador de "A confirmar" no ícone da aba); os endereços antigos (`/lancamentos`, `/confirmar`, `/pagar`) redirecionam. No PC a barra lateral mostra cada tela separada. Pilha com gesto de voltar para as telas internas (contas, categorias, usuários, visibilidade, notificações, painel de suporte).
 
 ## Web
 

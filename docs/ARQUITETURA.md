@@ -10,7 +10,7 @@ apps/
   mobile/     Expo + Expo Router → APK Android e build web
 packages/
   ui/         design system iOS em React Native (tokens do cnt-front-end)
-  shared/     tipos, schemas Zod, leitores de notificação bancária
+  shared/     tipos, schemas Zod, regras compartilhadas
 docs/         cérebro do projeto
 scripts/      verificadores (links, skills) e utilitários
 .claude/skills/  skills organiza-*

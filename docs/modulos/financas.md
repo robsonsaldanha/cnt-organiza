@@ -22,7 +22,6 @@ Origem: [design §7 e §7.1](../superpowers/specs/2026-12-15-cnt-organiza-design
 
 - **Cartão:** compra conta como gasto **no mês da compra**. A **fatura** é gerada como conta a pagar; pagá-la é **transferência** (conta → cartão), não gasto novo.
 - **Transferência** entre contas não é gasto nem receita.
-- **Notificação × conta a pagar:** se uma notificação de pagamento bate com conta pendente próxima do vencimento, a sugestão oferece "marcar como paga" em vez de criar lançamento novo.
 - **Atrasadas** são destacadas e pedem pagar ou descartar.
 - Todo lançamento confirmado é editável e excluível (exclusão lógica).
 
@@ -51,10 +50,6 @@ Prefixo `/api/familias/:fid`, autenticação `Bearer`. Código em `apps/api/src/
 | `POST /compromissos/:id/valor` | Valor novo depois do reajuste (409 se não está esperando): preenche os vencimentos sem valor dos períodos renovados |
 | `POST /compromissos/:id/encerrar`, `DELETE /compromissos/:id` | Encerra / exclusão lógica; ambos descartam os pendentes de hoje em diante |
 | `GET /resumo?mes` | Entradas, saídas e por categoria (família e individual), a pagar, atrasadas, faturas, saldos |
-| `GET /sugestoes?status`, `GET /sugestoes/contagem` | "A confirmar" (padrão `pendente`) |
-| `POST /sugestoes` | Do celular; a mesma notificação em 10 min devolve a existente (200); traz `contaPagarProvavel` (valor ±1%, vencimento ±5 dias) |
-| `POST /sugestoes/:id/confirmar` | Corpo de lançamento (tudo editável) ou `{contaPagarId}` (paga a conta); transação |
-| `POST /sugestoes/:id/descartar` | |
 
 Rotas do dev: `GET /api/dev/familias` (famílias com membros), `GET /api/dev/lixeira?entidade&familiaId&pagina` (excluídos decifrados), `POST /api/dev/usuarios/:id/resetar-senha`; `POST /api/dev/reativar` aceita as entidades de finanças. Todo acesso do dev a dados de família é auditado (`acesso_dev`).
 
@@ -63,9 +58,7 @@ Rotas do dev: `GET /api/dev/familias` (famílias com membros), `GET /api/dev/lix
 - Lançamento e conta a pagar `escopo=familia`: todos os membros. `individual`: dono + quem [`podeVer`](../PERMISSOES.md) o dono. Fora da visão → 404.
 - Conta pessoal: dono + quem `podeVer` o dono + (cartão) membro com repasse, que só vê o próprio repasse: a API devolve o cartão com `parcial: true`, sem saldo e com o limite e o uso do mês **dele**; o cartão não entra nas faturas nem na lista de contas do resumo dessa pessoa. Conjunta: todos.
 - Lançamento da família numa conta que a pessoa não vê: o gasto aparece, mas sem a conta (`contaId` nulo); filtrar por essa conta → 400.
-- Sugestão em conta conjunta excluída volta a ser vista só por quem recebeu.
 - "A vê B" é só leitura: A não paga, edita nem descarta conta individual de B (403). Conta a pagar da família qualquer adulto paga.
-- Sugestão: quem recebeu; se a conta for conjunta ou cartão repassado, todos que usam a conta. Ao confirmar, o lançamento fica no nome de quem recebeu.
 - O dev vê tudo (suporte), sempre auditado.
 
 ### Alerta de limite
@@ -78,7 +71,6 @@ Despesa em cartão repassado que deixa o uso do mês do membro **acima** do limi
 |---|---|
 | **Início** | Saldo nas contas, entradas e saídas do mês, contas atrasadas e a pagar, faturas, gastos por categoria (barras). Alterna Família / Meus individuais. Botão + lança. |
 | **Lançamentos** | Lista do mês agrupada por dia, filtro Todos/Família/Individuais. Toque edita ou exclui. Os vencimentos pendentes do mês aparecem em cinza como **previsto** (ou em vermelho, **atrasado**) e não entram em total nenhum; tocar leva a "A pagar". |
-| **A confirmar** | Sugestões vindas das notificações dos bancos. Toque abre o formulário preenchido; Salvar confirma, Descartar descarta. Se parecer pagamento de uma conta a pagar, oferece "Marcar essa conta como paga". |
 | **A pagar** | Vencimentos do mês: atrasados, pendentes e pagos. Aviso "renovou: informe o valor novo". Toque em pendente abre a folha do vencimento: "Editar" no topo à direita (data ou valor, só este ou "Aplicar às próximas"); Ver compromisso e Descartar; botão "Pagar" fixo embaixo (gera o lançamento). + e a linha "Novo compromisso" criam um compromisso. |
 | Compromissos (barra lateral, Ajustes e topo de "A pagar") | Ativos e encerrados com o prazo ("Todo mês por 12 meses · renova com reajuste depois de 12/2027") e o próximo vencimento. Linha "Novo compromisso" no topo da lista (além de "Adicionar"). Toque: valor, prazo, próximos vencimentos (até 12, cada um abre a edição de data e valor, só dele ou dele e dos próximos), histórico de valores, valor novo, Editar, Encerrar, Excluir. |
 | Ajustes › Contas e cartões | Contas com saldo; cartões com limite, fechamento, vencimento e repasses por membro. |

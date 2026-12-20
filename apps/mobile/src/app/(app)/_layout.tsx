@@ -3,7 +3,6 @@ import { Redirect } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { View } from "react-native";
 import { BarraLateral } from "../../componentes/BarraLateral";
-import { useLeitorNotificacoes } from "../../lib/useLeitorNotificacoes";
 import { useLembretesTarefas } from "../../lib/useTarefasBase";
 import { useSessao } from "../../lib/sessao";
 
@@ -12,7 +11,6 @@ export default function AreaLogada() {
   const { carregando, eu } = useSessao();
   const { cor } = useTema();
   const { largo } = useLayout();
-  useLeitorNotificacoes();
   useLembretesTarefas();
   if (carregando) return <Carregando />;
   if (!eu) return <Redirect href="/entrar" />;

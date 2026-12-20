@@ -2,7 +2,6 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useLayout, useTema, type NomeIcone } from "@organiza/ui";
 import { Tabs } from "expo-router/js-tabs";
 import { Platform, StyleSheet, type ColorValue } from "react-native";
-import { useContagemConfirmar } from "../../../lib/contagem";
 import { useSessao } from "../../../lib/sessao";
 
 function icone(nome: NomeIcone, nomeAtivo: NomeIcone) {
@@ -15,7 +14,6 @@ function icone(nome: NomeIcone, nomeAtivo: NomeIcone) {
 export default function Abas() {
   const { cor } = useTema();
   const { familia } = useSessao();
-  const aConfirmar = useContagemConfirmar();
   const semFamilia = !familia;
   const { largo } = useLayout();
   return (
@@ -45,8 +43,6 @@ export default function Abas() {
         options={{
           title: "Finanças",
           tabBarIcon: icone("wallet-outline", "wallet"),
-          tabBarBadge: aConfirmar > 0 ? aConfirmar : undefined,
-          tabBarBadgeStyle: { backgroundColor: "#ff3b30" },
           href: semFamilia ? null : undefined,
         }}
       />

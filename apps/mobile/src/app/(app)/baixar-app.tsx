@@ -62,7 +62,6 @@ export default function BaixarApp() {
           <Linha titulo="2. Abra o arquivo baixado" />
           <Linha titulo={'3. Se o Android pedir, permita "instalar apps desta fonte"'} />
           <Linha titulo="4. Entre com seu e-mail e senha" />
-          <Linha titulo="5. Em Ajustes › Notificações dos bancos, ligue os seus bancos" />
         </Grupo>
         <Texto
           variante="nota"
