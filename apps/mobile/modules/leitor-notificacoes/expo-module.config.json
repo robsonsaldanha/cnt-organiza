@@ -1,6 +1,0 @@
-{
-  "platforms": ["android"],
-  "android": {
-    "modules": ["br.com.cntoficial.organiza.leitor.LeitorNotificacoesModule"]
-  }
-}
