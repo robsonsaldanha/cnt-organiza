@@ -14,11 +14,24 @@ import {
 } from "../lib/formato";
 
 /** Campo dentro de uma linha de lista agrupada: rótulo à esquerda, texto à direita (padrão iOS). */
-export function CampoLinha({ rotulo, ...props }: TextInputProps & { rotulo: string }) {
+export function CampoLinha({
+  rotulo,
+  detalhe,
+  ...props
+}: TextInputProps & { rotulo: string; /** Linha pequena sob o rótulo. */ detalhe?: string }) {
   const { cor } = useTema();
   return (
     <View style={estilos.linha}>
-      <Texto style={estilos.rotulo}>{rotulo}</Texto>
+      {detalhe ? (
+        <View style={estilos.rotuloComDetalhe}>
+          <Texto>{rotulo}</Texto>
+          <Texto variante="legenda" cor="suave">
+            {detalhe}
+          </Texto>
+        </View>
+      ) : (
+        <Texto style={estilos.rotulo}>{rotulo}</Texto>
+      )}
       <TextInput
         placeholderTextColor={cor.textoDesativado}
         selectionColor={cor.primaria}
@@ -207,6 +220,7 @@ const estilos = StyleSheet.create({
     gap: 12,
   },
   rotulo: { width: 110 },
+  rotuloComDetalhe: { width: 150 },
   campo: { flex: 1, fontSize: 17, paddingVertical: 12, textAlign: "right" },
   valorBloco: {
     flexDirection: "row",

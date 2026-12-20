@@ -208,6 +208,16 @@ describe("faturas do cartão", () => {
       faturasPrevistas: unknown[];
     }[];
     expect(contas.find((x) => x.id === cartao.id)!.faturasPrevistas).toHaveLength(2);
+    // O cartão mostra o total de cada fatura (previsto + compras no app).
+    expect(
+      (contas as unknown as { id: string; faturas: { mes: string; valorCentavos: number }[] }[])
+        .find((x) => x.id === cartao.id)!
+        .faturas.map((f) => [f.mes, f.valorCentavos]),
+    ).toEqual([
+      ["2026-12", 70000],
+      ["2027-01", 29146],
+      ["2027-02", 11427],
+    ]);
     // Não é gasto: o resumo de janeiro não tem nada.
     expect((await c.adminApi.get("/resumo?mes=2027-01")).json().familia.saidasCentavos).toBe(0);
 
